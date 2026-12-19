@@ -1,6 +1,6 @@
 # Code of Conduct
 
-We welcome participation in the Airports project from people with different
+We welcome participation in the Volarisca project from people with different
 backgrounds and experience. Treat others with respect, communicate in good
 faith, and keep discussion focused on the project.
 

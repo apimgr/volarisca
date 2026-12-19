@@ -1,6 +1,6 @@
-# Airports API Documentation
+# Volarisca API Documentation
 
-Complete API reference for the Airports API Server.
+Complete API reference for the Volarisca API Server.
 
 ## Base URLs
 
@@ -839,4 +839,4 @@ curl -q -LSsf https://YOUR_SERVER/api/{api_version}/airports/KJFK.txt
 
 - **Documentation home**: [index.md](./index.md)
 - **Security & operations**: [security.md](./security.md), [admin.md](./admin.md)
-- **Issues**: https://github.com/apimgr/airports/issues
+- **Issues**: https://github.com/apimgr/volarisca/issues

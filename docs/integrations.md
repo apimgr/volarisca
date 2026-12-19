@@ -55,7 +55,7 @@ from `data.trivy.source` and stored under
 
 ## Airport Dataset — embedded
 
-The 48,069 small, medium, and large airport records are baked into the binary at compile time from the [OurAirports](https://ourairports.com/data/) public dataset. The snapshot is commit `a9426f7711df70678dfb745ceaa3d8891bf98328`, retrieved 2026-11-27. Timezone identifiers are joined by airport ident from [mwgg/Airports](https://github.com/mwgg/Airports), commit `a89e4e0dda9d9878337e2da190ebe1ef1d6af705`, retrieved 2026-11-27; unmatched records omit timezone. There is **no runtime fetch** of airport data. Updating the dataset requires rebuilding the binary and shipping a new release. See the [project license](https://github.com/apimgr/airports/blob/main/LICENSE.md) for source terms and changes.
+The 48,069 small, medium, and large airport records are baked into the binary at compile time from the [OurAirports](https://ourairports.com/data/) public dataset. The snapshot is commit `a9426f7711df70678dfb745ceaa3d8891bf98328`, retrieved 2026-11-27. Timezone identifiers are joined by airport ident from [mwgg/Airports](https://github.com/mwgg/Airports), commit `a89e4e0dda9d9878337e2da190ebe1ef1d6af705`, retrieved 2026-11-27; unmatched records omit timezone. There is **no runtime fetch** of airport data. Updating the dataset requires rebuilding the binary and shipping a new release. See the [project license](https://github.com/apimgr/volarisca/blob/main/LICENSE.md) for source terms and changes.
 
 ## TLS Certificates — Let's Encrypt (optional)
 
@@ -135,7 +135,7 @@ available from the server help page.
 `GET /api/autodiscover` returns the standard `{"ok":true,"data":{...}}`
 envelope. Its `data` includes the project name and version, the current API
 version, CLI binary versions and checksums, and public origins for
-`airports-cli` and other programmatic clients. The CLI uses it to verify each
+`volarisca-cli` and other programmatic clients. The CLI uses it to verify each
 candidate server URL and accepts only a document whose `data.name` is
 `airports`. Tor and I2P addresses appear only when that overlay is enabled and
 its `server.tor.expose` or `server.i2p.expose` setting is true.

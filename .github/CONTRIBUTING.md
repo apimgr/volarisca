@@ -5,7 +5,7 @@
 Use Docker for Go commands; the local machine does not need a Go toolchain.
 
 ```sh
-git clone https://github.com/apimgr/airports.git
+git clone https://github.com/apimgr/volarisca.git
 cd airports
 make help
 make test
@@ -30,6 +30,6 @@ configuration updates.
 ## Security reports
 
 Do not open a public issue for a vulnerability. Use
-[GitHub private vulnerability reporting](https://github.com/apimgr/airports/security/advisories/new).
+[GitHub private vulnerability reporting](https://github.com/apimgr/volarisca/security/advisories/new).
 For a vulnerability in a running instance, see its `/server/security` page or
 the canonical `/.well-known/security.txt` endpoint.

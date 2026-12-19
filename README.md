@@ -1,16 +1,16 @@
-# ✈️ Airports API
+# ✈️ Volarisca API
 
 Global airport information API — 48,069 small, medium, and large airports worldwide, single static Go binary with embedded data.
 
-[![CI](https://github.com/apimgr/airports/actions/workflows/ci.yml/badge.svg)](https://github.com/apimgr/airports/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/apimgr/airports)](https://github.com/apimgr/airports/releases)
-[![License](https://img.shields.io/github/license/apimgr/airports)](LICENSE.md)
+[![CI](https://github.com/apimgr/volarisca/actions/workflows/ci.yml/badge.svg)](https://github.com/apimgr/volarisca/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/apimgr/volarisca)](https://github.com/apimgr/volarisca/releases)
+[![License](https://img.shields.io/github/license/apimgr/volarisca)](LICENSE.md)
 [![Docs](https://readthedocs.org/projects/apimgr-airports/badge/?version=latest)](https://apimgr-airports.readthedocs.io)
-[![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker)](https://github.com/apimgr/airports/pkgs/container/airports)
+[![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker)](https://github.com/apimgr/volarisca/pkgs/container/airports)
 
 ## About
 
-Airports is a full-stack Go web application providing comprehensive global airport information. It serves data on 48,069 small, medium, and large airports — ICAO/IATA codes, names, city, country, coordinates, elevation, and type — through a versioned REST API, GraphQL endpoint, and a server-side rendered web UI. The homepage links to caller GeoIP lookup and airport search; the GeoIP page shows nearby airports when location data is available. All airport data is embedded in the binary at build time; GeoIP databases are downloaded on first run and auto-updated weekly. The application ships as a self-contained static binary; Tor and I2P integrations use their respective local daemons when available.
+Volarisca is a full-stack Go web application providing comprehensive global airport information. It serves data on 48,069 small, medium, and large airports — ICAO/IATA codes, names, city, country, coordinates, elevation, and type — through a versioned REST API, GraphQL endpoint, and a server-side rendered web UI. The homepage links to caller GeoIP lookup and airport search; the GeoIP page shows nearby airports when location data is available. All airport data is embedded in the binary at build time; GeoIP databases are downloaded on first run and auto-updated weekly. The application ships as a self-contained static binary; Tor and I2P integrations use their respective local daemons when available.
 
 **No login accounts or separate admin interface. Public airport-data and server-information reads are unauthenticated. The operator token can be restored as the system owner's primary for moderation and linked-token management; ordinary owners manage their own tokens. MCP uses linked owner tokens, and metrics use per-service bearer tokens. The airport dataset remains read-only.**
 
@@ -25,7 +25,7 @@ Airports is a full-stack Go web application providing comprehensive global airpo
 - **GraphQL** endpoint for flexible queries
 - **Web UI** — dark/light/auto theme, mobile-first, PWA-capable
 - **Localized UI and CLI** — eight languages; see the [translation guide](docs/translating.md)
-- **CLI client** — `airports-cli` for terminal queries
+- **CLI client** — `volarisca-cli` for terminal queries
 - **Self-contained** — single static binary with embedded assets and dataset; Tor and I2P integrations use their local daemons when available
 - **Auto-updates** — weekly GeoIP database refresh via built-in scheduler
 - **Multi-platform** — Linux, macOS, Windows, FreeBSD (amd64 & arm64)
@@ -44,7 +44,7 @@ Map tile behavior, attribution, and privacy details are documented in [Airport m
 
 ```bash
 # Download production compose file
-curl -q -LSsf -O https://raw.githubusercontent.com/apimgr/airports/main/docker/docker-compose.yml
+curl -q -LSsf -O https://raw.githubusercontent.com/apimgr/volarisca/main/docker/docker-compose.yml
 
 # Start
 docker compose up -d
@@ -67,9 +67,9 @@ The server listens on `172.17.0.1:64580` (Docker bridge only). Place a reverse p
 
 ```bash
 # Download for Linux amd64
-curl -q -LSsf -o airports https://github.com/apimgr/airports/releases/latest/download/airports-linux-amd64
+curl -q -LSsf -o airports https://github.com/apimgr/volarisca/releases/latest/download/airports-linux-amd64
 chmod +x airports
-sudo mv airports /usr/local/bin/airports
+sudo mv airports /usr/local/bin/volarisca
 
 # Install and start systemd service
 sudo airports --service --install
@@ -79,30 +79,30 @@ sudo airports --service start
 sudo airports --status
 ```
 
-**Root run** uses `/etc/apimgr/airports`, `/var/lib/apimgr/airports`, `/var/log/apimgr/airports`.
-**User run** uses `~/.config/apimgr/airports`, `~/.local/share/apimgr/airports`, and `~/.local/state/apimgr/airports/log`.
+**Root run** uses `/etc/apimgr/volarisca`, `/var/lib/apimgr/volarisca`, `/var/log/apimgr/volarisca`.
+**User run** uses `~/.config/apimgr/volarisca`, `~/.local/share/apimgr/volarisca`, and `~/.local/state/apimgr/volarisca/log`.
 If system-service escalation is declined or unavailable, Linux systemd and macOS install a per-user service, and Windows creates a Task Scheduler logon task. Linux with another init system and BSD print user-mode instructions. See [installation](docs/installation.md) for details.
 
 ---
 
-## Client (`airports-cli`)
+## Client (`volarisca-cli`)
 
 ```bash
 # Download for Linux amd64
-curl -q -LSsf -o airports-cli https://github.com/apimgr/airports/releases/latest/download/airports-cli-linux-amd64
-chmod +x airports-cli
-sudo mv airports-cli /usr/local/bin/airports-cli
+curl -q -LSsf -o volarisca-cli https://github.com/apimgr/volarisca/releases/latest/download/volarisca-cli-linux-amd64
+chmod +x volarisca-cli
+sudo mv volarisca-cli /usr/local/bin/volarisca-cli
 
 # First run in a terminal: configure the server URL and open the interactive client
-airports-cli
+volarisca-cli
 
 # Examples
-airports-cli get KJFK
-airports-cli search "New York"
-airports-cli JFK
-airports-cli --limit 10 "New York"
-airports-cli nearby 40.63 -73.77 10
-airports-cli --server https://YOUR_SERVER health
+volarisca-cli get KJFK
+volarisca-cli search "New York"
+volarisca-cli JFK
+volarisca-cli --limit 10 "New York"
+volarisca-cli nearby 40.63 -73.77 10
+volarisca-cli --server https://YOUR_SERVER health
 ```
 
 With no command, the client opens a TUI in a terminal or a native GUI in a supported local desktop session when built with `-tags gui`. The TUI includes a general API explorer. Command output defaults to JSON; use `--format text` for plain text. Color output respects `NO_COLOR`.
@@ -286,7 +286,7 @@ curl -q -LSsf -H "Accept: application/geo+json" http://YOUR_SERVER/api/{api_vers
 **Requirements:** Docker and Make. No Go toolchain is needed on the local machine; all builds run in Docker.
 
 ```bash
-git clone https://github.com/apimgr/airports.git
+git clone https://github.com/apimgr/volarisca.git
 cd airports
 
 make help      # List the supported targets

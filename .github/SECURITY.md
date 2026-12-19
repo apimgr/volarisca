@@ -8,7 +8,7 @@ to the latest release before reporting an issue.
 ## Report a vulnerability
 
 GitHub private vulnerability reporting is the primary channel:
-[Report a vulnerability](https://github.com/apimgr/airports/security/advisories/new).
+[Report a vulnerability](https://github.com/apimgr/volarisca/security/advisories/new).
 Do not file vulnerabilities as public bug reports. On GitLab, Gitea, Forgejo,
 or other mirrors, report privately through the GitHub origin repository above.
 The security email at [security@apimgr.us](mailto:security@apimgr.us) is a

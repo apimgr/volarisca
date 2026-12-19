@@ -1,13 +1,13 @@
-# Airports API
+# Volarisca API
 
-Welcome to the documentation for the **Airports API** — a single static Go binary serving 48,069 airports via REST, GraphQL, and a server-side rendered web UI.
+Welcome to the documentation for the **Volarisca API** — a single static Go binary serving 48,069 airports via REST, GraphQL, and a server-side rendered web UI.
 
 ## Quick links
 
 - [Installation](installation.md) — Docker, binary, systemd
 - [Configuration](configuration.md) — every setting
 - [API reference](api.md) — REST + GraphQL endpoints
-- [CLI reference](cli.md) — `airports` and `airports-cli`
+- [CLI reference](cli.md) — `airports` and `volarisca-cli`
 - [Admin & operations](admin.md) — service lifecycle, backups, monitoring
 - [Security model](security.md) — what's authenticated, what isn't, and why
 - [External integrations](integrations.md) — GeoIP, Tor, I2P, MCP, ACME, SMTP
@@ -38,7 +38,7 @@ docker run --rm -d \
   -p 172.17.0.1:64580:80 \
   -v ./volumes/config:/config:z \
   -v ./volumes/data:/data:z \
-  ghcr.io/apimgr/airports:latest
+  ghcr.io/apimgr/volarisca:latest
 
 curl -q -LSsf http://172.17.0.1:64580/api/v1/airports/KJFK
 ```
@@ -47,6 +47,6 @@ See [installation.md](installation.md) for binary installs and systemd integrati
 
 ## Repository
 
-- Source: <https://github.com/apimgr/airports>
-- Issues: <https://github.com/apimgr/airports/issues>
-- License: MIT ([LICENSE.md](https://github.com/apimgr/airports/blob/main/LICENSE.md))
+- Source: <https://github.com/apimgr/volarisca>
+- Issues: <https://github.com/apimgr/volarisca/issues>
+- License: MIT ([LICENSE.md](https://github.com/apimgr/volarisca/blob/main/LICENSE.md))

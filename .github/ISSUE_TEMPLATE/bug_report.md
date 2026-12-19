@@ -7,7 +7,7 @@ assignees: ""
 
 ## Version and commit
 
-- Airports version:
+- Volarisca version:
 - Commit or image tag:
 
 ## Environment
@@ -38,4 +38,4 @@ private machine details before posting.
 ## Possible security impact
 
 Could this issue affect confidentiality, integrity, or availability? If yes,
-do not continue here; use [private vulnerability reporting](https://github.com/apimgr/airports/security/advisories/new).
+do not continue here; use [private vulnerability reporting](https://github.com/apimgr/volarisca/security/advisories/new).

@@ -15,7 +15,7 @@ Optional:
 ## Clone and Build
 
 ```bash
-git clone https://github.com/apimgr/airports.git
+git clone https://github.com/apimgr/volarisca.git
 cd airports
 
 make help         # list the six supported targets
@@ -44,7 +44,7 @@ toolchain image. Documentation can be built with `mkdocs build` after installing
 │   ├── main.go           # Thin process entry point
 │   ├── app/              # Server startup, CLI dispatch and app tests
 │   ├── server/           # HTTP server, routes, handlers, middleware and templates
-│   ├── client/           # airports-cli source
+│   ├── client/           # volarisca-cli source
 │   ├── config/           # Configuration loading and validation
 │   ├── airports/         # Airport dataset and query behavior
 │   ├── data/             # Embedded airport JSON
@@ -160,10 +160,10 @@ For local Makefile builds, `VERSION` overrides a non-empty `release.txt`; when n
 
 ## Reporting Issues
 
-- Bugs: https://github.com/apimgr/airports/issues
-- Vulnerabilities: https://github.com/apimgr/airports/security/advisories/new
+- Bugs: https://github.com/apimgr/volarisca/issues
+- Vulnerabilities: https://github.com/apimgr/volarisca/security/advisories/new
 - Security email: <security@apimgr.us> (secondary contact only; see [security.md](./security.md))
 
 ## License
 
-MIT — see [LICENSE.md](https://github.com/apimgr/airports/blob/main/LICENSE.md).
+MIT — see [LICENSE.md](https://github.com/apimgr/volarisca/blob/main/LICENSE.md).

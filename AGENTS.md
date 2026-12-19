@@ -1,4 +1,4 @@
-# airports — Project Memory
+# Volarisca — Project Memory
 
 This project uses the AI.md specification system.
 
@@ -21,5 +21,5 @@ mapping.
 
 ## Project identity
 
-- name: airports · org: apimgr · binary: airports · client: airports-cli
+- name: volarisca · org: apimgr · binary: volarisca · client: volarisca-cli
 - license: MIT

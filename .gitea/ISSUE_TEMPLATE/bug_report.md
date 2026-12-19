@@ -1,6 +1,6 @@
 ## Version and commit
 
-- Airports version:
+- Volarisca version:
 - Commit or image tag:
 
 ## Environment
@@ -26,4 +26,4 @@ and private host details.
 ## Possible security impact
 
 If this may be a vulnerability, do not post details publicly. Report it at
-https://github.com/apimgr/airports/security/advisories/new.
+https://github.com/apimgr/volarisca/security/advisories/new.

@@ -18,8 +18,8 @@ drop-in files. Credentials are stored in `secrets.yml`.
 
 | Platform | Default path |
 |----------|--------------|
-| Linux (system) | `/etc/apimgr/airports/server.yml` |
-| Linux (user) | `~/.config/apimgr/airports/server.yml` |
+| Linux (system) | `/etc/apimgr/volarisca/server.yml` |
+| Linux (user) | `~/.config/apimgr/volarisca/server.yml` |
 | macOS | `~/Library/Application Support/airports/server.yml` |
 | Windows | `%APPDATA%\airports\server.yml` |
 | Container | `/config/airports/server.yml` |
@@ -552,7 +552,7 @@ cache:
   pool_size: 10
   min_idle: 2
   timeout: 5s
-  prefix: "airports:"
+  prefix: "volarisca:"
   ttl: 1h
 ```
 
@@ -698,7 +698,7 @@ logs:
     forward_debug: false
     address: ""
     transport: udp
-    app_name: airports
+    app_name: volarisca
     facility: user
     tls_verify_peer: true
     tls_ca_file: ""

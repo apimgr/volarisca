@@ -1,6 +1,6 @@
 ## Project description
 
-Airports is a full-stack Go web application providing comprehensive global airport information. It serves data on 48,069 small, medium, and large airports worldwide — ICAO/IATA codes, names, city, country, coordinates, elevation, and type — through a versioned REST API, GraphQL endpoint, and a server-side rendered web UI. GeoIP integration detects the caller's location to surface nearby airports on the home page. The web UI renders airport locations on OpenStreetMap tiles (no API key required). All airport data is embedded in the binary at build time; GeoIP databases are downloaded on first run and auto-updated weekly. Deployed as a single self-contained static binary.
+Volarisca is a full-stack Go web application providing comprehensive global airport information. It serves data on 48,069 small, medium, and large airports worldwide — ICAO/IATA codes, names, city, country, coordinates, elevation, and type — through a versioned REST API, GraphQL endpoint, and a server-side rendered web UI. GeoIP integration detects the caller's location to surface nearby airports on the home page. The web UI renders airport locations on OpenStreetMap tiles (no API key required). All airport data is embedded in the binary at build time; GeoIP databases are downloaded on first run and auto-updated weekly. Deployed as a single self-contained static binary.
 
 ### Tagline
 
@@ -8,15 +8,15 @@ Global airport reference data.
 
 ## Project variables
 
-project_name: airports
+project_name: volarisca
 project_org: apimgr
-internal_name: airports
+internal_name: volarisca
 internal_org: apimgr
-app_name: Airports API
-repo: https://github.com/apimgr/airports
+app_name: Volarisca API
+repo: https://github.com/apimgr/volarisca
 license: MIT
-binary: airports
-client_binary: airports-cli
+binary: volarisca
+client_binary: volarisca-cli
 owner_token: airports_owner_token_qwhzkfta
 owner_token_legacy: airports_owner_token_6kP9qV2x
 resource_label: airport
@@ -36,7 +36,7 @@ resource_label_plural: airports
 - Full web frontend (server-side Go templates, dark/light/auto theme, PWA, mobile-first)
 - Public server pages for About, Help, Health, Privacy, Preferences, Terms, Contact, DPO, Security, security reporting, and MCP setup; machine-readable mirrors follow AI.md
 - Public sitemap and Atom/RSS discovery feeds (empty when the read-only product has no public items)
-- CLI client (`airports-cli`) for querying from the terminal
+- CLI client (`volarisca-cli`) for querying from the terminal
 - OpenAPI/Swagger docs at `/api/{api_version}/server/swagger`
 - GraphQL POST and read-only GET at `/api/{api_version}/server/graphql`, with current-version POST and GET aliases at `/api/graphql`
 - Map view of airport locations on OpenStreetMap tiles (no API key) for single airport, search results, and radius/bounding-box query results — server-rendered no-JS baseline (coordinates table + static OSM link), progressively enhanced to an interactive pan/zoom map when JavaScript is available
@@ -60,7 +60,7 @@ There are no login accounts or user roles. Public page reads and airport-data re
 | **Owner-token holder** | Manages the anonymous owner's token set and uses linked tokens for MCP; this is a credential-based owner identity, not a login account |
 | **Server operator** | Configures the server through local files and CLI; may use the system-owner browser token for resource moderation and linked-token management; no separate admin interface |
 
-The Airports project has no owner-managed airport records: its airport dataset is embedded and read-only. The reserved system owner has no project resource rows by default. Private security reports remain managed through their dedicated tracking and operator workflow, not owner-token ownership.
+The Volarisca project has no owner-managed airport records: its airport dataset is embedded and read-only. The reserved system owner has no project resource rows by default. Private security reports remain managed through their dedicated tracking and operator workflow, not owner-token ownership.
 
 The server operator uses local configuration files and the CLI (`airports --service`, `airports --maintenance`, `airports --config`) to manage the process. Resource moderation and linked-token management use the existing browser pages with the operator token restored as the system owner; there is no separate web admin console.
 

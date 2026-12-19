@@ -1,9 +1,9 @@
 # CLI Reference
 
-The Airports project ships two binaries:
+The Volarisca project ships two binaries:
 
 - `airports` — the HTTP server (also includes operational subcommands).
-- `airports-cli` — a terminal client that queries any running Airports server.
+- `volarisca-cli` — a terminal client that queries any running Airports server.
 
 ## `airports` — Server Binary
 
@@ -87,7 +87,7 @@ The server reads release files from `{data_dir}/cli/` (or
 CLI binaries plus `version.txt` and `sha256.txt` there from a release. The
 server recomputes checksums before advertising or serving a binary;
 `/api/autodiscover` lists each verified platform's version and SHA-256.
-Downloads from `/cli/binaries/airports-cli-{os}-{arch}` are public by default;
+Downloads from `/cli/binaries/volarisca-cli-{os}-{arch}` are public by default;
 set `cli.binary_download.require_auth: true` to require the server operator
 token.
 
@@ -123,21 +123,21 @@ airports scheduler history <id>        # show a task's execution history
 ```bash
 airports                                # start with defaults
 airports --port 9000 --debug            # dev run on alt port with debug
-airports --config /etc/apimgr/airports  # use alternate config directory
+airports --config /etc/apimgr/volarisca  # use alternate config directory
 sudo airports --service --install
 sudo airports --service start
 airports --backup /var/backups/airports/backup.tar.gz
 airports --update check
 ```
 
-## `airports-cli` — Client Binary
+## `volarisca-cli` — Client Binary
 
 A standalone terminal client. It does not bundle any airport data of its own — the server is the source of truth.
 
 ### Synopsis
 
 ```
-airports-cli [flags] <command> [args...]
+volarisca-cli [flags] <command> [args...]
 ```
 
 ### Commands
@@ -145,14 +145,14 @@ airports-cli [flags] <command> [args...]
 | Command | Description |
 |---------|-------------|
 | `search <query>` | Free-text search by name, city, or code |
-| `<query>` | Bare arguments are treated as a free-text search (for example, `airports-cli JFK`) |
+| `<query>` | Bare arguments are treated as a free-text search (for example, `volarisca-cli JFK`) |
 | `get <code>` | Fetch a single airport by ICAO or IATA code |
 | `nearby <lat> <lon> [n]` | N closest airports to a coordinate (optional result count) |
 | `health` | Show server health status |
 
 ### Interactive mode
 
-Starting `airports-cli` without a command selects the interface from the current environment. A terminal opens the TUI, which includes search, airport lookup, nearby airports, health, version, connection setup, and a general API explorer. A supported local desktop session opens the native GUI when the client was built with `-tags gui`; otherwise it falls back to the TUI when a terminal is available. Headless sessions show command help and require a command. When `src/client/gui` exists, `make build` and release workflows produce separate optional `airports-cli-gui-{os}-{arch}` artifacts for Linux, macOS, and Windows. These depend on the platform system loader and remain separate from static CLI updates.
+Starting `volarisca-cli` without a command selects the interface from the current environment. A terminal opens the TUI, which includes search, airport lookup, nearby airports, health, version, connection setup, and a general API explorer. A supported local desktop session opens the native GUI when the client was built with `-tags gui`; otherwise it falls back to the TUI when a terminal is available. Headless sessions show command help and require a command. When `src/client/gui` exists, `make build` and release workflows produce separate optional `volarisca-cli-gui-{os}-{arch}` artifacts for Linux, macOS, and Windows. These depend on the platform system loader and remain separate from static CLI updates.
 
 The CLI resolves and verifies a server in this order: `--server`,
 `AIRPORTS_SERVER_PRIMARY`, `DOMAIN` with optional `PORT`, `server.primary` in
@@ -194,24 +194,24 @@ client does not map other `AIRPORTS_*` names to configuration.
 ### Shell Integration
 
 ```
-airports-cli --shell completions [SHELL]  # print shell completions
-airports-cli --shell init [SHELL]         # print shell init command
-airports-cli --shell help                 # show shell help
+volarisca-cli --shell completions [SHELL]  # print shell completions
+volarisca-cli --shell init [SHELL]         # print shell init command
+volarisca-cli --shell help                 # show shell help
 ```
 
 ### Configuration
 
-Server URL, token, color, language, and the default search limit are saved to `~/.config/apimgr/airports/cli.yml` (or the profile named by `--config`), with the server URL stored under `server.primary` and the limit under `defaults.limit`. Command-line flags take precedence over environment and saved values. Supported client environment variables are `AIRPORTS_SERVER_PRIMARY`, `DOMAIN`, `PORT`, `AIRPORTS_SERVER_TIMEOUT`, `AIRPORTS_TOKEN`, `AIRPORTS_OUTPUT_FORMAT`, `AIRPORTS_OUTPUT_COLOR`, `AIRPORTS_OUTPUT_EMOJI`, and `AIRPORTS_DEBUG`; there is no environment override for the default search limit or API version. There is no localhost fallback: interactive setup verifies `/api/autodiscover` before saving a URL, and non-interactive use requires a candidate that passes server discovery.
+Server URL, token, color, language, and the default search limit are saved to `~/.config/apimgr/volarisca/cli.yml` (or the profile named by `--config`), with the server URL stored under `server.primary` and the limit under `defaults.limit`. Command-line flags take precedence over environment and saved values. Supported client environment variables are `AIRPORTS_SERVER_PRIMARY`, `DOMAIN`, `PORT`, `AIRPORTS_SERVER_TIMEOUT`, `AIRPORTS_TOKEN`, `AIRPORTS_OUTPUT_FORMAT`, `AIRPORTS_OUTPUT_COLOR`, `AIRPORTS_OUTPUT_EMOJI`, and `AIRPORTS_DEBUG`; there is no environment override for the default search limit or API version. There is no localhost fallback: interactive setup verifies `/api/autodiscover` before saving a URL, and non-interactive use requires a candidate that passes server discovery.
 
 ### Examples
 
 ```bash
-airports-cli search "kennedy"
-airports-cli JFK
-airports-cli --limit 10 "New York"
-airports-cli get KJFK
-airports-cli nearby 40.7128 -74.0060 5
-airports-cli --server https://airports.example.com health
-airports-cli --format yaml get JFK
-airports-cli --shell completions bash > /etc/bash_completion.d/airports-cli
+volarisca-cli search "kennedy"
+volarisca-cli JFK
+volarisca-cli --limit 10 "New York"
+volarisca-cli get KJFK
+volarisca-cli nearby 40.7128 -74.0060 5
+volarisca-cli --server https://airports.example.com health
+volarisca-cli --format yaml get JFK
+volarisca-cli --shell completions bash > /etc/bash_completion.d/volarisca-cli
 ```
