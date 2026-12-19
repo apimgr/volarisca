@@ -6,7 +6,7 @@ Global airport information API — 48,069 small, medium, and large airports worl
 [![Release](https://img.shields.io/github/v/release/apimgr/volarisca)](https://github.com/apimgr/volarisca/releases)
 [![License](https://img.shields.io/github/license/apimgr/volarisca)](LICENSE.md)
 [![Docs](https://readthedocs.org/projects/apimgr-airports/badge/?version=latest)](https://apimgr-airports.readthedocs.io)
-[![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker)](https://github.com/apimgr/volarisca/pkgs/container/airports)
+[![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker)](https://github.com/apimgr/volarisca/pkgs/container/volarisca)
 
 ## About
 
@@ -67,16 +67,16 @@ The server listens on `172.17.0.1:64580` (Docker bridge only). Place a reverse p
 
 ```bash
 # Download for Linux amd64
-curl -q -LSsf -o airports https://github.com/apimgr/volarisca/releases/latest/download/airports-linux-amd64
-chmod +x airports
-sudo mv airports /usr/local/bin/volarisca
+curl -q -LSsf -o volarisca https://github.com/apimgr/volarisca/releases/latest/download/volarisca-linux-amd64
+chmod +x volarisca
+sudo mv volarisca /usr/local/bin/volarisca
 
 # Install and start systemd service
-sudo airports --service --install
-sudo airports --service start
+sudo volarisca --service --install
+sudo volarisca --service start
 
 # Check status
-sudo airports --status
+sudo volarisca --status
 ```
 
 **Root run** uses `/etc/apimgr/volarisca`, `/var/lib/apimgr/volarisca`, `/var/log/apimgr/volarisca`.

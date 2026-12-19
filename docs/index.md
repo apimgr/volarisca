@@ -7,7 +7,7 @@ Welcome to the documentation for the **Volarisca API** — a single static Go bi
 - [Installation](installation.md) — Docker, binary, systemd
 - [Configuration](configuration.md) — every setting
 - [API reference](api.md) — REST + GraphQL endpoints
-- [CLI reference](cli.md) — `airports` and `volarisca-cli`
+- [CLI reference](cli.md) — `volarisca` and `volarisca-cli`
 - [Admin & operations](admin.md) — service lifecycle, backups, monitoring
 - [Security model](security.md) — what's authenticated, what isn't, and why
 - [External integrations](integrations.md) — GeoIP, Tor, I2P, MCP, ACME, SMTP

@@ -7,7 +7,7 @@ The Volarisca API ships as a single self-contained static binary with the airpor
 ```bash
 mkdir -p volumes/config volumes/data
 docker run --rm -d \
-  --name airports \
+  --name volarisca \
   -p 172.17.0.1:64580:80 \
   -v ./volumes/config:/config:z \
   -v ./volumes/data:/data:z \
@@ -34,32 +34,32 @@ Download the platform binary from the [latest release](https://github.com/apimgr
 
 | Platform | Asset |
 |----------|-------|
-| Linux x86_64 | `airports-linux-amd64` |
-| Linux ARM64 | `airports-linux-arm64` |
-| macOS Intel | `airports-darwin-amd64` |
-| macOS Apple Silicon | `airports-darwin-arm64` |
-| Windows x86_64 | `airports-windows-amd64.exe` |
-| Windows ARM64 | `airports-windows-arm64.exe` |
-| FreeBSD x86_64 | `airports-freebsd-amd64` |
-| FreeBSD ARM64 | `airports-freebsd-arm64` |
+| Linux x86_64 | `volarisca-linux-amd64` |
+| Linux ARM64 | `volarisca-linux-arm64` |
+| macOS Intel | `volarisca-darwin-amd64` |
+| macOS Apple Silicon | `volarisca-darwin-arm64` |
+| Windows x86_64 | `volarisca-windows-amd64.exe` |
+| Windows ARM64 | `volarisca-windows-arm64.exe` |
+| FreeBSD x86_64 | `volarisca-freebsd-amd64` |
+| FreeBSD ARM64 | `volarisca-freebsd-arm64` |
 
 ```bash
-curl -q -LSsf -o airports-linux-amd64 \
-  https://github.com/apimgr/volarisca/releases/latest/download/airports-linux-amd64
+curl -q -LSsf -o volarisca-linux-amd64 \
+  https://github.com/apimgr/volarisca/releases/latest/download/volarisca-linux-amd64
 curl -q -LSsf -o sha256.txt \
   https://github.com/apimgr/volarisca/releases/latest/download/sha256.txt
-grep '  airports-linux-amd64$' sha256.txt | sha256sum -c -
-sudo install -m 0755 airports-linux-amd64 /usr/local/bin/volarisca
+grep '  volarisca-linux-amd64$' sha256.txt | sha256sum -c -
+sudo install -m 0755 volarisca-linux-amd64 /usr/local/bin/volarisca
 ```
 
-Verify with `airports --version`.
+Verify with `volarisca --version`.
 
 ## First Run
 
 Run the binary with no arguments:
 
 ```bash
-airports
+volarisca
 ```
 
 On first run the binary will:
@@ -77,9 +77,9 @@ On first run the binary will:
 The binary can install and manage its own systemd unit:
 
 ```bash
-sudo airports --service --install
-sudo airports --service start
-sudo airports --status
+sudo volarisca --service --install
+sudo volarisca --service start
+sudo volarisca --status
 ```
 
 Logs are written to journald and to `/var/log/apimgr/volarisca/`.
@@ -87,33 +87,33 @@ Logs are written to journald and to `/var/log/apimgr/volarisca/`.
 If you decline the privilege prompt or cannot escalate, Linux systemd installs a user unit instead:
 
 ```bash
-airports --service --install
-airports --status
+volarisca --service --install
+volarisca --status
 ```
 
-The user unit is stored in `~/.config/systemd/user/airports.service`, runs as your account, and uses your user config/data paths. It can bind only ports `1024` and higher. It starts at login; enable systemd lingering separately if it must survive logout.
+The user unit is stored in `~/.config/systemd/user/volarisca.service`, runs as your account, and uses your user config/data paths. It can bind only ports `1024` and higher. It starts at login; enable systemd lingering separately if it must survive logout.
 
-On Linux with OpenRC, runit, s6, or SysVinit, no user service is installed. The command prints how to start the server with `airports --daemon` or ask an administrator to install the system service.
+On Linux with OpenRC, runit, s6, or SysVinit, no user service is installed. The command prints how to start the server with `volarisca --daemon` or ask an administrator to install the system service.
 
 ## launchd Service (macOS)
 
 ```bash
-sudo airports --service --install
-sudo airports --service start
+sudo volarisca --service --install
+sudo volarisca --service start
 ```
 
-The launchd plist is installed at `/Library/LaunchDaemons/io.github.apimgr.airports.plist`.
+The launchd plist is installed at `/Library/LaunchDaemons/io.github.apimgr.volarisca.plist`.
 
 Without admin access, the same install command creates a LaunchAgent in `~/Library/LaunchAgents/`, runs as your account, and writes logs under `~/Library/Logs/apimgr/volarisca/`.
 
 ## Windows Service
 
 ```powershell
-airports --service --install
-airports --service start
+volarisca --service --install
+volarisca --service start
 ```
 
-Without administrator access, install creates and starts a Task Scheduler task named `airports` at the current user's logon.
+Without administrator access, install creates and starts a Task Scheduler task named `volarisca` at the current user's logon.
 
 ## Build from Source
 
@@ -134,7 +134,7 @@ docker pull ghcr.io/apimgr/volarisca:latest
 docker compose -f docker/docker-compose.yml up -d
 
 # Binary self-update (downloads, verifies, replaces in place)
-sudo airports --update
+sudo volarisca --update
 ```
 
 The self-update path refuses to run inside Docker — pull the new image instead.
@@ -142,7 +142,7 @@ The self-update path refuses to run inside Docker — pull the new image instead
 ## Uninstall
 
 ```bash
-sudo airports --service --uninstall   # remove service and all server data (confirms first)
+sudo volarisca --service --uninstall   # remove service and all server data (confirms first)
 sudo rm /usr/local/bin/volarisca         # remove binary
 rm -rf ~/.config/apimgr/volarisca ~/.local/share/apimgr/volarisca ~/.cache/apimgr/volarisca
 ```

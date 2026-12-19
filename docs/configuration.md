@@ -731,7 +731,7 @@ compliance:
 
 The standards have different requirements and should only be enabled when the
 operator has configured the corresponding controls. See [security.md](./security.md)
-for the security model and `airports --maintenance compliance report` for the
+for the security model and `volarisca --maintenance compliance report` for the
 effective configured requirements.
 
 ## Environment Variables

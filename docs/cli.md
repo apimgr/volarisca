@@ -2,27 +2,27 @@
 
 The Volarisca project ships two binaries:
 
-- `airports` — the HTTP server (also includes operational subcommands).
+- `volarisca` — the HTTP server (also includes operational subcommands).
 - `volarisca-cli` — a terminal client that queries any running Airports server.
 
-## `airports` — Server Binary
+## `volarisca` — Server Binary
 
 ### Synopsis
 
 ```
-airports [flags]
-airports --service <subcommand>
-airports --update check|yes|branch <name>
-airports --maintenance email test [--to ADDRESS] [--dry-run]
-airports --maintenance tor <operation>
-airports --maintenance security export TRACKING_ID [--output FILE]
-airports --maintenance secret rotate <name>
-airports --maintenance token [list|revoke <prefix> [--yes]]
-airports --maintenance scheduler history <task>
-airports --version
+volarisca [flags]
+volarisca --service <subcommand>
+volarisca --update check|yes|branch <name>
+volarisca --maintenance email test [--to ADDRESS] [--dry-run]
+volarisca --maintenance tor <operation>
+volarisca --maintenance security export TRACKING_ID [--output FILE]
+volarisca --maintenance secret rotate <name>
+volarisca --maintenance token [list|revoke <prefix> [--yes]]
+volarisca --maintenance scheduler history <task>
+volarisca --version
 ```
 
-Running `airports` with no flags starts the server in the foreground, creating defaults on first run.
+Running `volarisca` with no flags starts the server in the foreground, creating defaults on first run.
 
 ### Flags
 
@@ -65,9 +65,9 @@ Running `airports` with no flags starts the server in the foreground, creating d
 ### Shell Integration
 
 ```
-airports --shell completions [SHELL]  # print shell completions
-airports --shell init [SHELL]         # print shell init command
-airports --shell help                 # show shell help
+volarisca --shell completions [SHELL]  # print shell completions
+volarisca --shell init [SHELL]         # print shell init command
+volarisca --shell help                 # show shell help
 ```
 
 `SHELL` is auto-detected from `$SHELL` when omitted.
@@ -75,9 +75,9 @@ airports --shell help                 # show shell help
 ### Update Commands
 
 ```
-airports --update check        # check for updates
-airports --update yes          # install available updates
-airports --update branch NAME  # set update branch (stable, beta, devel; daily/rolling/dev/development alias devel)
+volarisca --update check        # check for updates
+volarisca --update yes          # install available updates
+volarisca --update branch NAME  # set update branch (stable, beta, devel; daily/rolling/dev/development alias devel)
 ```
 
 ### CLI Binary Downloads
@@ -94,14 +94,14 @@ token.
 ### Service Subcommands
 
 ```
-airports --service --install   # install, enable, and start a system or user service
-airports --service --uninstall # remove service and all server data (confirms first)
-airports --service start
-airports --service stop
-airports --service restart
-airports --service reload      # reload configuration
-airports --service --disable   # stop and disable the service
-airports --service --help
+volarisca --service --install   # install, enable, and start a system or user service
+volarisca --service --uninstall # remove service and all server data (confirms first)
+volarisca --service start
+volarisca --service stop
+volarisca --service restart
+volarisca --service reload      # reload configuration
+volarisca --service --disable   # stop and disable the service
+volarisca --service --help
 ```
 
 The binary auto-detects the local service manager: systemd, OpenRC, SysVinit, runit, launchd, FreeBSD rc, or Windows Service.
@@ -110,24 +110,24 @@ If system-service escalation is declined or unavailable, Linux systemd installs 
 ### Scheduler Subcommands
 
 ```
-airports scheduler list                # list all scheduled tasks
-airports scheduler show <id>           # show a task's detailed status
-airports scheduler run <id>            # run a task immediately
-airports scheduler enable <id>         # enable a task
-airports scheduler disable <id>        # disable a task
-airports scheduler history <id>        # show a task's execution history
+volarisca scheduler list                # list all scheduled tasks
+volarisca scheduler show <id>           # show a task's detailed status
+volarisca scheduler run <id>            # run a task immediately
+volarisca scheduler enable <id>         # enable a task
+volarisca scheduler disable <id>        # disable a task
+volarisca scheduler history <id>        # show a task's execution history
 ```
 
 ### Examples
 
 ```bash
-airports                                # start with defaults
-airports --port 9000 --debug            # dev run on alt port with debug
-airports --config /etc/apimgr/volarisca  # use alternate config directory
-sudo airports --service --install
-sudo airports --service start
-airports --backup /var/backups/airports/backup.tar.gz
-airports --update check
+volarisca                                # start with defaults
+volarisca --port 9000 --debug            # dev run on alt port with debug
+volarisca --config /etc/apimgr/volarisca  # use alternate config directory
+sudo volarisca --service --install
+sudo volarisca --service start
+volarisca --backup /var/backups/volarisca/backup.tar.gz
+volarisca --update check
 ```
 
 ## `volarisca-cli` — Client Binary
@@ -211,7 +211,7 @@ volarisca-cli JFK
 volarisca-cli --limit 10 "New York"
 volarisca-cli get KJFK
 volarisca-cli nearby 40.7128 -74.0060 5
-volarisca-cli --server https://airports.example.com health
+volarisca-cli --server https://volarisca.example.com health
 volarisca-cli --format yaml get JFK
 volarisca-cli --shell completions bash > /etc/bash_completion.d/volarisca-cli
 ```

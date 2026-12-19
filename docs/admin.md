@@ -2,11 +2,11 @@
 
 ## No Web Admin Panel
 
-**Airports has no admin web panel, login accounts, or login flow.** Public airport data is read-only. Anonymous owner identities use owner tokens; metrics endpoints use service-specific bearer tokens, and the Tor process-control routes accept loopback callers only.
+**Volarisca has no admin web panel, login accounts, or login flow.** Public airport data is read-only. Anonymous owner identities use owner tokens; metrics endpoints use service-specific bearer tokens, and the Tor process-control routes accept loopback callers only.
 
 All operator tasks happen out-of-band via:
 
-- The `airports` CLI (service install, backup, restore, update, security report maintenance, config display)
+- The `volarisca` CLI (service install, backup, restore, update, security report maintenance, config display)
 - `server.yml`, area drop-ins in `yaml.d/`, and the separate `secrets.yml` file
 - The machine's service manager (`systemctl`, `launchctl`, etc.)
 
@@ -16,18 +16,18 @@ If you are looking for "how do I log into the admin panel?", there is no answer 
 
 | Task | Tool |
 |------|------|
-| Start / stop / restart | `airports --service {start,stop,restart}` |
-| View live status | `airports --status` |
+| Start / stop / restart | `volarisca --service {start,stop,restart}` |
+| View live status | `volarisca --status` |
 | View health | `curl -q -LSsf http://YOUR_SERVER/server/healthz` |
-| Tail logs | `journalctl -u airports` |
+| Tail logs | `journalctl -u volarisca` |
 | Change config | Edit `server.yml` or a relevant file in `yaml.d/`; the server watches for changes |
-| Run backup | `airports --backup` |
-| Restore | `airports --maintenance restore <archive.tar.gz>` |
-| Upgrade | `airports --update` or `docker pull` |
+| Run backup | `volarisca --backup` |
+| Restore | `volarisca --maintenance restore <archive.tar.gz>` |
+| Upgrade | `volarisca --update` or `docker pull` |
 | Check config | Start the server with the intended configuration; invalid settings warn and use defaults, while malformed `server.token` fails closed for authentication and conflicting legacy DNS provider aliases report `config_conflict` in degraded health |
-| Show config | `airports --config show` (secrets masked) |
-| Test email | `airports --maintenance email test` |
-| Manage Tor | `airports --maintenance tor status` |
+| Show config | `volarisca --config show` (secrets masked) |
+| Test email | `volarisca --maintenance email test` |
+| Manage Tor | `volarisca --maintenance tor status` |
 
 ## Where Things Live
 
@@ -72,9 +72,9 @@ database; a remote-database archive supplies application secrets only when the
 remote database has no application data.
 
 ```bash
-airports --backup                                    # writes to {data_dir}/backups/
-airports --backup /mnt/external/backups/             # custom destination
-airports --maintenance restore /mnt/external/backups/airports-2026-05-15T03-00-00Z.tar.gz
+volarisca --backup                                    # writes to {data_dir}/backups/
+volarisca --backup /mnt/external/backups/             # custom destination
+volarisca --maintenance restore /mnt/external/backups/airports-2026-05-15T03-00-00Z.tar.gz
 ```
 
 Automated backups can be enabled via the scheduler block in `server.yml`.
@@ -87,11 +87,11 @@ can list reports, inspect non-report metadata, and advance a report using the
 maintenance CLI:
 
 ```bash
-airports --maintenance security list
-airports --maintenance security list --status triaged
-airports --maintenance security show sec_0123456789abcdef
-airports --maintenance security export sec_0123456789abcdef --output /secure/path/sec_0123456789abcdef.asc
-airports --maintenance security update sec_0123456789abcdef --status confirmed --comment "Fix is in progress"
+volarisca --maintenance security list
+volarisca --maintenance security list --status triaged
+volarisca --maintenance security show sec_0123456789abcdef
+volarisca --maintenance security export sec_0123456789abcdef --output /secure/path/sec_0123456789abcdef.asc
+volarisca --maintenance security update sec_0123456789abcdef --status confirmed --comment "Fix is in progress"
 ```
 
 These commands require root or the configured `server.token`. `show` never
@@ -108,26 +108,26 @@ Root-secret rotation and PGP private-key export/import/deletion also require
 typed confirmation. The operator token is re-prompted for sensitive operations.
 
 ```bash
-airports --maintenance pgp generate
-airports --maintenance pgp rotate
-airports --maintenance pgp publish
-airports --maintenance pgp export public
-airports --maintenance pgp export private /secure/path/pgp-private.asc
-airports --maintenance pgp import /secure/path/pgp-private.asc
-airports --maintenance pgp delete
+volarisca --maintenance pgp generate
+volarisca --maintenance pgp rotate
+volarisca --maintenance pgp publish
+volarisca --maintenance pgp export public
+volarisca --maintenance pgp export private /secure/path/pgp-private.asc
+volarisca --maintenance pgp import /secure/path/pgp-private.asc
+volarisca --maintenance pgp delete
 
-airports --maintenance secret rotate installation_secret
-airports --maintenance secret rotate encryption_key
-airports --maintenance secret rotate metrics.prometheus
-airports --maintenance secret rotate metrics.grafana
-airports --maintenance secret rotate metrics.loki
-airports --maintenance token
-airports --maintenance token list
-airports --maintenance token revoke PREFIX [--yes]
-airports --maintenance data export --owner PREFIX --output airports-export.json
-airports --maintenance data delete --owner PREFIX
-airports --maintenance compliance report
-airports --maintenance scheduler history backup_daily
+volarisca --maintenance secret rotate installation_secret
+volarisca --maintenance secret rotate encryption_key
+volarisca --maintenance secret rotate metrics.prometheus
+volarisca --maintenance secret rotate metrics.grafana
+volarisca --maintenance secret rotate metrics.loki
+volarisca --maintenance token
+volarisca --maintenance token list
+volarisca --maintenance token revoke PREFIX [--yes]
+volarisca --maintenance data export --owner PREFIX --output airports-export.json
+volarisca --maintenance data delete --owner PREFIX
+volarisca --maintenance compliance report
+volarisca --maintenance scheduler history backup_daily
 ```
 
 The compliance report lists enabled standards and current configuration facts:
@@ -160,7 +160,7 @@ primary-token revocation deletes the owner, all tokens, and its resources in
 one database transaction. `--yes` skips the typed confirmation for scripts.
 
 Data exports contain owner and token metadata plus owned resources, never token
-values or hashes. Airports currently has no owner-owned resource records.
+values or hashes. Volarisca currently has no owner-owned resource records.
 Deletion removes the owner's tokens and record transactionally and retains only
 an anonymized compliance event. PGP rotation re-encrypts retained report bodies;
 deleting the PGP key makes PGP-encrypted reports unreadable, so the command
@@ -174,7 +174,7 @@ publicly. Prometheus, Grafana, and Loki pull use independent bearer tokens,
 generated into `secrets.yml` at startup when missing. Loki push credentials are
 issued by the remote service and must be set by the operator. Rotate a generated
 token with
-`airports --maintenance secret rotate metrics.{prometheus|grafana|loki}`; the
+`volarisca --maintenance secret rotate metrics.{prometheus|grafana|loki}`; the
 replacement is written to `secrets.yml` and is not printed. Send the token in
 `Authorization: Bearer <token>`; query-string tokens are not accepted.
 
@@ -226,7 +226,7 @@ the same per-service authentication rule.
 
 - **Health endpoint**: `GET /server/healthz` (HTML for browsers, human-readable text for CLI clients) or `GET /api/{api_version}/server/healthz` (JSON by default, machine-readable dot-notation text for `.txt`, `Accept: text/plain`, or non-interactive API clients).
 - **About endpoint**: `GET /server/about` shows the project description, features, links, and version.
-- **Docker healthcheck**: built in (`airports --status`).
+- **Docker healthcheck**: built in (`volarisca --status`).
 
 ## Scheduler
 
@@ -248,7 +248,7 @@ The binary includes its own scheduler — **never depend on cron or systemd time
 | Tor health | `*/10 * * * *` | Check the configured Tor service |
 
 Schedules and enablement are configurable under `server.scheduler.tasks`.
-Inspect recent runs with `airports --maintenance scheduler history <task>`;
+Inspect recent runs with `volarisca --maintenance scheduler history <task>`;
 this command requires root or the configured `server.token`.
 
 ## Reverse Proxy
@@ -263,7 +263,7 @@ There is no mandatory telemetry or phone-home. Optional analytics can be configu
 
 - GeoIP database and checksum updates (`github.com` release assets)
 - ACME certificate issuance (`acme-v02.api.letsencrypt.org`) when TLS-ACME is enabled
-- Update checks (`api.github.com`) when `airports --update` is invoked
+- Update checks (`api.github.com`) when `volarisca --update` is invoked
 - Public IPv4 and IPv6 discovery (each family independently tries `ifcfg.us`, `ifconfig.co`, `ifconfig.me`, `api.ipify.org`, `icanhazip.com`, then `checkip.amazonaws.com`)
 
 All outbound endpoints are documented in [integrations.md](./integrations.md).

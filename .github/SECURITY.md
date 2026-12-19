@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are provided for the latest published Airports release. Update
+Security fixes are provided for the latest published Volarisca release. Update
 to the latest release before reporting an issue.
 
 ## Report a vulnerability

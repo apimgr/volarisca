@@ -62,7 +62,7 @@ There are no login accounts or user roles. Public page reads and airport-data re
 
 The Volarisca project has no owner-managed airport records: its airport dataset is embedded and read-only. The reserved system owner has no project resource rows by default. Private security reports remain managed through their dedicated tracking and operator workflow, not owner-token ownership.
 
-The server operator uses local configuration files and the CLI (`airports --service`, `airports --maintenance`, `airports --config`) to manage the process. Resource moderation and linked-token management use the existing browser pages with the operator token restored as the system owner; there is no separate web admin console.
+The server operator uses local configuration files and the CLI (`volarisca --service`, `volarisca --maintenance`, `volarisca --config`) to manage the process. Resource moderation and linked-token management use the existing browser pages with the operator token restored as the system owner; there is no separate web admin console.
 
 ### Data model & sensitivity
 
@@ -180,7 +180,7 @@ Each public read is listed with its operation-derived GraphQL field. The `.txt` 
 | Method | Path | Description | GraphQL field |
 |--------|------|-------------|---------------|
 | GET | `/api/{api_version}/homepage` | Return localized homepage content. | `homepage` |
-| GET | `/api/{api_version}/airports` | List airports with pagination and optional result limits. | `airports` |
+| GET | `/api/{api_version}/airports` | List airports with pagination and optional result limits. | `volarisca` |
 | GET | `/api/{api_version}/airports/{ident}` | Retrieve one airport by ICAO/IATA identifier. | `airport` |
 | GET | `/api/{api_version}/airports/search` | Search airports by supported text fields with pagination. | `searchAirports` |
 | GET | `/api/{api_version}/airports/nearby` | Find airports near supplied coordinates. | `nearbyAirports` |

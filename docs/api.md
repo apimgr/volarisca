@@ -71,7 +71,7 @@ These pages use the same airport data as the API and remain usable without JavaS
 ## Discovery and Syndication
 
 The public frontend also serves `GET /sitemap.xml`, `GET /feed.xml` (Atom
-1.0), and `GET /rss.xml` (RSS 2.0). Airports has no public user-created
+1.0), and `GET /rss.xml` (RSS 2.0). Volarisca has no public user-created
 content, so both feeds are valid and currently contain zero entries. URLs are
 absolute for the current request hostname; feed responses support `ETag`,
 `Last-Modified`, and conditional requests.
@@ -616,7 +616,7 @@ arguments to the REST handler and returns its data object, including `data`,
 `center`, `radius`, `radiusUnit`, `units`, and `count`. Its default units and
 radius therefore match the REST endpoint.
 
-The public query fields are `get`, `health`, `homepage`, `settings`, `airports`,
+The public query fields are `get`, `health`, `homepage`, `settings`, `volarisca`,
 `airport`, `searchAirports`, `nearbyAirports`, `airportsWithin`,
 `autocompleteAirports`, `countries`, `statesCountry`, `airportStats`,
 `geoipCaller`, `geoipLookup`, `geoipAirportsNearby`, `apiAutodiscover`,
@@ -715,7 +715,7 @@ enabled, and `/vars` when `server.debug.runtime_endpoints` is enabled.
 
 ## Model Context Protocol
 
-Airports exposes its API operations as tools over Streamable HTTP. Every
+Volarisca exposes its API operations as tools over Streamable HTTP. Every
 request requires an `Authorization: Bearer` linked owner token created for
 that client; never use the primary owner token or operator token
 (`server.token`). Cookies are ignored. Token management and token issuance are

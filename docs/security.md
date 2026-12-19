@@ -2,7 +2,7 @@
 
 ## Posture in One Sentence
 
-Airports is a public, read-only airport reference API. There are **no login accounts** and **no admin panel**. Public page and airport-data reads are unauthenticated. Anonymous owner identities use primary and linked tokens; MCP and metrics require their appropriate tokens, and owner-token management is scoped to the primary owner token. A small set of Tor process-control routes is available only to loopback callers for CLI-to-server communication. Abuse prevention rests on rate limiting, request-size limits, strict input validation, and transport hardening.
+Volarisca is a public, read-only airport reference API. There are **no login accounts** and **no admin panel**. Public page and airport-data reads are unauthenticated. Anonymous owner identities use primary and linked tokens; MCP and metrics require their appropriate tokens, and owner-token management is scoped to the primary owner token. A small set of Tor process-control routes is available only to loopback callers for CLI-to-server communication. Abuse prevention rests on rate limiting, request-size limits, strict input validation, and transport hardening.
 
 ## What Exists
 
@@ -17,7 +17,7 @@ Airports is a public, read-only airport reference API. There are **no login acco
 | Metrics (`/server/metrics/{service}`, `/api/metrics/{service}`, `/api/{api_version}/server/metrics/{service}`, `/metrics/{service}`) | Per-service bearer token | Network ACL is additional defense in depth; unauthenticated access is not allowed |
 | `/server/healthz` | None | Public |
 | Tor control (`/server/tor/*`) | Loopback peer | Internal CLI-to-server channel; remote peers receive 404 |
-| Service CLI (`airports --service ...`) | OS user privilege | Requires sudo where needed |
+| Service CLI (`volarisca --service ...`) | OS user privilege | Requires sudo where needed |
 
 ## Trust Boundaries
 

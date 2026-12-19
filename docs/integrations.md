@@ -137,7 +137,7 @@ envelope. Its `data` includes the project name and version, the current API
 version, CLI binary versions and checksums, and public origins for
 `volarisca-cli` and other programmatic clients. The CLI uses it to verify each
 candidate server URL and accepts only a document whose `data.name` is
-`airports`. Tor and I2P addresses appear only when that overlay is enabled and
+`volarisca`. Tor and I2P addresses appear only when that overlay is enabled and
 its `server.tor.expose` or `server.i2p.expose` setting is true.
 
 ## SMTP — Outbound Email (optional)
@@ -189,7 +189,7 @@ receivers can deduplicate them. After the final failure, the server logs
 
 ## Self-Update — GitHub Releases
 
-Manual `airports --update check|yes` checks GitHub Releases for the configured
+Manual `volarisca --update check|yes` checks GitHub Releases for the configured
 channel; `yes` downloads the matching `{os}/{arch}` binary, verifies its
 SHA-256 checksum, and replaces the executable. The built-in daily `update_check`
 task also checks releases. With `auto_install: true`, a server started as root
