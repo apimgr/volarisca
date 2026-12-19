@@ -16,7 +16,7 @@ Optional:
 
 ```bash
 git clone https://github.com/apimgr/volarisca.git
-cd airports
+cd volarisca
 
 make help         # list the six supported targets
 make build        # build debug binaries for all supported platforms

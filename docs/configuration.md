@@ -20,9 +20,9 @@ drop-in files. Credentials are stored in `secrets.yml`.
 |----------|--------------|
 | Linux (system) | `/etc/apimgr/volarisca/server.yml` |
 | Linux (user) | `~/.config/apimgr/volarisca/server.yml` |
-| macOS | `~/Library/Application Support/airports/server.yml` |
-| Windows | `%APPDATA%\airports\server.yml` |
-| Container | `/config/airports/server.yml` |
+| macOS | `~/Library/Application Support/apimgr/volarisca/server.yml` |
+| Windows | `%APPDATA%\apimgr\volarisca\server.yml` |
+| Container | `/config/volarisca/server.yml` |
 
 Override the config directory with `--config /path/to/dir` or `CONFIG_DIR=/path/to/dir`
 (the server always reads `server.yml` from within that directory).

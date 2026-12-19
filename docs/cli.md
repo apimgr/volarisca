@@ -3,7 +3,7 @@
 The Volarisca project ships two binaries:
 
 - `volarisca` — the HTTP server (also includes operational subcommands).
-- `volarisca-cli` — a terminal client that queries any running Airports server.
+- `volarisca-cli` — a terminal client that queries any running Volarisca server.
 
 ## `volarisca` — Server Binary
 
@@ -157,7 +157,7 @@ Starting `volarisca-cli` without a command selects the interface from the curren
 The CLI resolves and verifies a server in this order: `--server`,
 `AIRPORTS_SERVER_PRIMARY`, `DOMAIN` with optional `PORT`, `server.primary` in
 `cli.yml`, then the embedded `OfficialSite`. Each URL must answer
-`GET {url}/api/autodiscover` with the Airports discovery document. Invalid
+`GET {url}/api/autodiscover` with the Volarisca discovery document. Invalid
 configured/default URLs are skipped; an invalid explicit flag or environment
 URL is an error. If no candidate works, an interactive CLI opens setup, while
 noninteractive commands report the URLs tried and require a working source.

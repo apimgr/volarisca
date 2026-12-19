@@ -6,7 +6,7 @@ Use Docker for Go commands; the local machine does not need a Go toolchain.
 
 ```sh
 git clone https://github.com/apimgr/volarisca.git
-cd airports
+cd volarisca
 make help
 make test
 make build

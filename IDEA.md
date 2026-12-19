@@ -180,7 +180,7 @@ Each public read is listed with its operation-derived GraphQL field. The `.txt` 
 | Method | Path | Description | GraphQL field |
 |--------|------|-------------|---------------|
 | GET | `/api/{api_version}/homepage` | Return localized homepage content. | `homepage` |
-| GET | `/api/{api_version}/airports` | List airports with pagination and optional result limits. | `volarisca` |
+| GET | `/api/{api_version}/airports` | List airports with pagination and optional result limits. | `airports` |
 | GET | `/api/{api_version}/airports/{ident}` | Retrieve one airport by ICAO/IATA identifier. | `airport` |
 | GET | `/api/{api_version}/airports/search` | Search airports by supported text fields with pagination. | `searchAirports` |
 | GET | `/api/{api_version}/airports/nearby` | Find airports near supplied coordinates. | `nearbyAirports` |

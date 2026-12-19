@@ -121,7 +121,7 @@ The build runs entirely inside Docker — you do not need Go installed on the lo
 
 ```bash
 git clone https://github.com/apimgr/volarisca.git
-cd airports
+cd volarisca
 make build        # build debug binaries for all supported platforms
 make release      # build production binaries and checksums locally
 ```

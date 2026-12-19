@@ -287,7 +287,7 @@ curl -q -LSsf -H "Accept: application/geo+json" http://YOUR_SERVER/api/{api_vers
 
 ```bash
 git clone https://github.com/apimgr/volarisca.git
-cd airports
+cd volarisca
 
 make help      # List the supported targets
 make build     # Build debug binaries for all supported platforms

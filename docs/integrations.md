@@ -77,7 +77,7 @@ server:
     letsencrypt:
       enabled: true
       email: ops@example.com
-      domains: [airports.example.com]
+      domains: [volarisca.example.com]
       challenge: http-01
 ```
 
@@ -154,7 +154,7 @@ server:
         username: user@example.com
         tls: auto
       from:
-        email: airports@example.com
+        email: volarisca@example.com
 ```
 
 Store `server.notifications.email.smtp.password` in `secrets.yml`. SMTP

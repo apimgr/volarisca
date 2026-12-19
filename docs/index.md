@@ -34,7 +34,7 @@ Welcome to the documentation for the **Volarisca API** — a single static Go bi
 
 ```bash
 docker run --rm -d \
-  --name airports \
+  --name volarisca \
   -p 172.17.0.1:64580:80 \
   -v ./volumes/config:/config:z \
   -v ./volumes/data:/data:z \
