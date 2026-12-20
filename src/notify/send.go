@@ -19,7 +19,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 // ErrSuppressScheduler is wrapped into a scheduled task's returned error by

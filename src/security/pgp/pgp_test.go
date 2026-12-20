@@ -15,10 +15,10 @@ func TestGenerateAndSerializeOpenPGPKeys(t *testing.T) {
 	if _, err := Generate(" ", "security@example.test", now); err == nil {
 		t.Fatal("Generate accepted an empty identity")
 	}
-	if _, err := Generate("Airports Security", " ", now); err == nil {
+	if _, err := Generate("Volarisca Security", " ", now); err == nil {
 		t.Fatal("Generate accepted an empty email")
 	}
-	keys, err := Generate("Airports Security", "security@example.test", now)
+	keys, err := Generate("Volarisca Security", "security@example.test", now)
 	if err != nil {
 		t.Fatalf("Generate() error = %v", err)
 	}

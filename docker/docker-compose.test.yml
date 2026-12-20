@@ -8,11 +8,11 @@ x-logging: &default-logging
   driver: json-file
 
 services:
-  airports:
-    image: ghcr.io/apimgr/airports:devel
+  volarisca:
+    image: ghcr.io/apimgr/volarisca:devel
     container_name: ${TEST_RUN_NAME:?set by the test script}-app
     pull_policy: always
-    hostname: airports
+    hostname: volarisca
     restart: "no"
     logging: *default-logging
     environment:
@@ -20,25 +20,25 @@ services:
       DEBUG: true
       MODE: development
       TZ: ${TZ:-America/New_York}
-      CACHE_URL: valkey://airports-cache:6379
+      CACHE_URL: valkey://volarisca-cache:6379
     volumes:
       - ./volumes/config:/config:z
       - ./volumes/data:/data:z
     ports:
       - "${HOST_BIND_ADDRESS:-172.17.0.1}:${TEST_HOST_PORT:?set by the test script}:80"
     healthcheck:
-      test: ["CMD", "/usr/local/bin/airports", "--status"]
+      test: ["CMD", "/usr/local/bin/volarisca", "--status"]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 90s
     depends_on:
-      airports-cache:
+      volarisca-cache:
         condition: service_healthy
     networks:
-      - airports
+      - volarisca
 
-  airports-cache:
+  volarisca-cache:
     image: valkey/valkey:alpine
     container_name: ${TEST_RUN_NAME:?set by the test script}-cache
     pull_policy: always
@@ -53,9 +53,9 @@ services:
       retries: 3
       start_period: 30s
     networks:
-      - airports
+      - volarisca
 
 networks:
-  airports:
+  volarisca:
     name: ${TEST_RUN_NAME:?set by the test script}
     external: false

@@ -2,7 +2,7 @@
 // It describes requirements; it does not certify that the application meets them.
 package compliance
 
-import "github.com/apimgr/airports/src/config"
+import "github.com/apimgr/volarisca/src/config"
 
 // EffectiveRequirements contains the matrix requirements that have a defined
 // strictest-value rule. A zero value means the enabled standards define no

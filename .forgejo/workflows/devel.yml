@@ -21,8 +21,8 @@ permissions:
   contents: read
 
 env:
-  PROJECT_NAME: airports
-  INTERNAL_NAME: airports
+  PROJECT_NAME: volarisca
+  INTERNAL_NAME: volarisca
 
 jobs:
   # Compute VERSION once — matrix legs must never each compute their own value.
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Verify generated API snapshots
         run: |
-          PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/airports"
+          PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/volarisca"
           mkdir -p "$PROJECT_TMP_DIR/runs"
           RUN_DIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/forgejo-devel-api-XXXXXX")
           trap 'rm -r -- "$RUN_DIR"' EXIT

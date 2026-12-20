@@ -25,13 +25,13 @@ func cliLogFilePath() string {
 			}
 			localAppData = filepath.Join(home, "AppData", "Local")
 		}
-		return filepath.Join(localAppData, "apimgr", "airports", "log", "cli.log")
+		return filepath.Join(localAppData, "apimgr", "volarisca", "log", "cli.log")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		return ""
 	}
-	return filepath.Join(home, ".local", "log", "apimgr", "airports", "cli.log")
+	return filepath.Join(home, ".local", "log", "apimgr", "volarisca", "cli.log")
 }
 
 func writeCLIAudit(event, fields string) {

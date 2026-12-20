@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 	"github.com/redis/go-redis/v9"
 )
 

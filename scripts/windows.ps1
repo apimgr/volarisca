@@ -1,18 +1,18 @@
-# Airports API Server - Windows Installation Script
+# Volarisca API Server - Windows Installation Script
 # Organization: apimgr
-# Project: airports
+# Project: volarisca
 
 #Requires -RunAsAdministrator
 
 $ErrorActionPreference = "Stop"
 
 # Configuration
-$Project = "airports"
+$Project = "volarisca"
 $Org = "apimgr"
 $Repo = "https://github.com/$Org/$Project"
 $BinaryName = "$Project.exe"
 $ServiceName = $Project
-$ServiceDisplayName = "Airports API Server"
+$ServiceDisplayName = "Volarisca API Server"
 
 # Directories
 $ProgramData = $env:ProgramData
@@ -115,7 +115,7 @@ function Install-Service {
 }
 
 # Main installation
-function Install-Airports {
+function Install-Volarisca {
     Write-Info "Installing $Project..."
 
     Create-Directories
@@ -134,7 +134,7 @@ function Install-Airports {
 }
 
 # Uninstall
-function Uninstall-Airports {
+function Uninstall-Volarisca {
     Write-Info "Uninstalling $Project..."
 
     # Stop and remove service
@@ -164,7 +164,7 @@ function Uninstall-Airports {
 $action = if ($args.Count -gt 0) { $args[0] } else { "install" }
 
 switch ($action.ToLower()) {
-    "install"   { Install-Airports }
-    "uninstall" { Uninstall-Airports }
+    "install"   { Install-Volarisca }
+    "uninstall" { Uninstall-Volarisca }
     default     { Write-Host "Usage: .\windows.ps1 [install|uninstall]"; exit 1 }
 }

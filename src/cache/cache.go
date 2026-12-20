@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 // ErrNotFound is returned by Get when the key does not exist or has expired.

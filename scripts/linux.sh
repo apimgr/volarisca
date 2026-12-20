@@ -1,12 +1,12 @@
 #!/bin/bash
-# Airports API Server - Linux Installation Script
+# Volarisca API Server - Linux Installation Script
 # Organization: apimgr
-# Project: airports
+# Project: volarisca
 
 set -e
 
 # Configuration
-PROJECT="airports"
+PROJECT="volarisca"
 ORG="apimgr"
 REPO="https://github.com/${ORG}/${PROJECT}"
 BINARY_NAME="${PROJECT}"
@@ -108,7 +108,7 @@ install_systemd() {
 
     cat > "/etc/systemd/system/${SERVICE_NAME}.service" << EOF
 [Unit]
-Description=Airports API Server
+Description=Volarisca API Server
 Documentation=${REPO}
 After=network.target
 
@@ -170,7 +170,7 @@ install_openrc() {
 #!/sbin/openrc-run
 
 name="${SERVICE_NAME}"
-description="Airports API Server"
+description="Volarisca API Server"
 command="${INSTALL_DIR}/${BINARY_NAME}"
 command_user="${PROJECT}"
 command_background="yes"

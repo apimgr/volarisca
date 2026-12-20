@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func TestLoadConfiguredHostsBlocklistProtectsLocalAddresses(t *testing.T) {

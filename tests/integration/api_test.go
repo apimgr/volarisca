@@ -7,9 +7,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/apimgr/airports/src/airports"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/server"
+	"github.com/apimgr/volarisca/src/airports"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/server"
 )
 
 // Sample dataset is shared with src/airports/testdata/ - read at test
@@ -123,7 +123,7 @@ func TestHealthEndpoint(t *testing.T) {
 		t.Fatalf("Create request: %v", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "airports-cli/integration-test")
+	req.Header.Set("User-Agent", "volarisca-cli/integration-test")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("Request failed: %v", err)

@@ -39,7 +39,7 @@ echo "✓ All licenses are compatible"
 echo "Generating license report in a temporary directory..."
 license_tmp_root=${TMPDIR:-/tmp}/apimgr
 mkdir -p "$license_tmp_root"
-license_report_dir=$(mktemp -d "$license_tmp_root/airports-XXXXXX")
+license_report_dir=$(mktemp -d "$license_tmp_root/volarisca-XXXXXX")
 trap 'rm -rf "$license_report_dir"' EXIT
 go-licenses csv ./src/... "${license_ignores[@]}" > "$license_report_dir/licenses.csv"
 go-licenses save ./src/... "${license_ignores[@]}" --save_path="$license_report_dir/third_party_licenses"

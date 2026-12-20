@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/apimgr/airports/src/common/urlvars"
-	"github.com/apimgr/airports/src/config"
-	graphqlpkg "github.com/apimgr/airports/src/graphql"
-	"github.com/apimgr/airports/src/mode"
-	swaggerpkg "github.com/apimgr/airports/src/swagger"
+	"github.com/apimgr/volarisca/src/common/urlvars"
+	"github.com/apimgr/volarisca/src/config"
+	graphqlpkg "github.com/apimgr/volarisca/src/graphql"
+	"github.com/apimgr/volarisca/src/mode"
+	swaggerpkg "github.com/apimgr/volarisca/src/swagger"
 	"github.com/go-chi/chi/v5"
 )
 

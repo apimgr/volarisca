@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run tests with coverage
         run: |
-          PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/airports"
+          PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/volarisca"
           mkdir -p "$PROJECT_TMP_DIR/runs"
           COVDIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/gitea-test-XXXXXX")
           trap 'rm -r -- "$COVDIR"' EXIT
@@ -105,8 +105,8 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
         run: |
           LDFLAGS="-s -w -X 'main.Version=${{ env.VERSION }}' -X 'main.CommitID=${{ env.COMMIT_ID }}' -X 'main.BuildEpoch=${{ env.BUILD_EPOCH }}' -X 'main.OfficialSite=${{ env.OFFICIAL_SITE }}'"
-          go build -buildvcs=false -trimpath -ldflags "$LDFLAGS" -o "/tmp/airports-server-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}" ./src
-          go build -buildvcs=false -trimpath -ldflags "$LDFLAGS" -o "/tmp/airports-cli-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}" ./src/client
+          go build -buildvcs=false -trimpath -ldflags "$LDFLAGS" -o "/tmp/volarisca-server-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}" ./src
+          go build -buildvcs=false -trimpath -ldflags "$LDFLAGS" -o "/tmp/volarisca-cli-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}" ./src/client
 
   secret-scan:
     runs-on: ubuntu-latest
@@ -159,15 +159,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build image for scanning
-        run: docker build -t airports:scan -f docker/Dockerfile .
+        run: docker build -t volarisca:scan -f docker/Dockerfile .
       - name: Run Alpine binary suite
         if: hashFiles('docker/Dockerfile') != ''
         run: bash tests/run_tests.sh
       - name: Verify runtime image and Tor health
-        run: DOCKER_TEST_IMAGE=airports:scan bash tests/image.sh
+        run: DOCKER_TEST_IMAGE=volarisca:scan bash tests/image.sh
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: airports:scan
+          image-ref: volarisca:scan
           format: table
           exit-code: '1'
           severity: CRITICAL,HIGH

@@ -13,15 +13,15 @@ import (
 	"testing"
 	"time"
 
-	cachepkg "github.com/apimgr/airports/src/cache"
-	"github.com/apimgr/airports/src/config"
-	dbpkg "github.com/apimgr/airports/src/db"
+	cachepkg "github.com/apimgr/volarisca/src/cache"
+	"github.com/apimgr/volarisca/src/config"
+	dbpkg "github.com/apimgr/volarisca/src/db"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
 func openRateLimitTestDB(t *testing.T, databaseURL string) dbpkg.Handle {
 	t.Helper()
-	database, err := dbpkg.Open(config.DatabaseConfig{Driver: "sqlite", URL: databaseURL}, "airports-test")
+	database, err := dbpkg.Open(config.DatabaseConfig{Driver: "sqlite", URL: databaseURL}, "volarisca-test")
 	if err != nil {
 		t.Fatalf("db.Open: %v", err)
 	}

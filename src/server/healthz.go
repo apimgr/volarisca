@@ -13,16 +13,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apimgr/airports/src/backup"
-	cachepkg "github.com/apimgr/airports/src/cache"
-	commonformat "github.com/apimgr/airports/src/common/format"
-	commonhttp "github.com/apimgr/airports/src/common/httputil"
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/config"
-	dbpkg "github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/i2p"
-	"github.com/apimgr/airports/src/scheduler"
-	"github.com/apimgr/airports/src/tor"
+	"github.com/apimgr/volarisca/src/backup"
+	cachepkg "github.com/apimgr/volarisca/src/cache"
+	commonformat "github.com/apimgr/volarisca/src/common/format"
+	commonhttp "github.com/apimgr/volarisca/src/common/httputil"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/config"
+	dbpkg "github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/i2p"
+	"github.com/apimgr/volarisca/src/scheduler"
+	"github.com/apimgr/volarisca/src/tor"
 )
 
 // healthCheckTimeout bounds every individual component probe (database,

@@ -1,7 +1,7 @@
 // Package shellcompl implements the shared --shell completions / --shell init
 // / --shell help universal flag per AI.md PART 32 "Shell Completions
-// (Built-in, NON-NEGOTIABLE)". Both the airports server binary and the
-// airports-cli client binary call into this package so completion scripts
+// (Built-in, NON-NEGOTIABLE)". Both the Volarisca server binary and the
+// volarisca-cli client binary call into this package so completion scripts
 // are generated identically and stay in sync with the actual binary name.
 package shellcompl
 

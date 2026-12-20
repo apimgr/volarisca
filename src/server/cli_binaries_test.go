@@ -32,7 +32,7 @@ func writeCLIReleaseFixture(t *testing.T, directory, binary string, contents []b
 }
 
 func TestCLIReleaseCatalogAndDownloadUseProvisionedFiles(t *testing.T) {
-	const binary = "airports-cli-linux-amd64"
+	const binary = "volarisca-cli-linux-amd64"
 	assetBytes := []byte("cli fixture bytes")
 	assetChecksum := sha256.Sum256(assetBytes)
 	s := newTestServer(t)
@@ -66,7 +66,7 @@ func TestCLIBinaryCatalogRejectsChecksumMismatchAndEmptyDirectoryIs404(t *testin
 	if got := s.cliReleaseVersions(httptest.NewRequest(http.MethodGet, "/api/autodiscover", nil)); len(got) != 0 {
 		t.Fatalf("empty release directory metadata = %v, want empty", got)
 	}
-	const binary = "airports-cli-linux-amd64"
+	const binary = "volarisca-cli-linux-amd64"
 	directory := filepath.Join(s.dataDir, "cli")
 	writeCLIReleaseFixture(t, directory, binary, []byte("wrong payload"), strings.Repeat("a", 64))
 	if got := s.cliReleaseVersions(httptest.NewRequest(http.MethodGet, "/api/autodiscover", nil)); len(got) != 0 {
@@ -87,9 +87,9 @@ func TestCLIBinaryDownloadRequiresOperatorTokenWhenConfigured(t *testing.T) {
 	s := newTestServer(t)
 	s.config.CLI.BinaryDownload.RequireAuth = true
 	setTestOperatorToken(s, "operator-secret")
-	r := httptest.NewRequest(http.MethodGet, "/cli/binaries/airports-cli-linux-amd64", nil)
+	r := httptest.NewRequest(http.MethodGet, "/cli/binaries/volarisca-cli-linux-amd64", nil)
 	routeContext := chi.NewRouteContext()
-	routeContext.URLParams.Add("binary", "airports-cli-linux-amd64")
+	routeContext.URLParams.Add("binary", "volarisca-cli-linux-amd64")
 	r = r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, routeContext))
 	w := httptest.NewRecorder()
 	s.handleCLIBinaryDownload(w, r)
@@ -102,7 +102,7 @@ func TestParseCLIReleaseBinaryRejectsUnknownNames(t *testing.T) {
 	if _, ok := parseCLIReleaseBinary("../../secret"); ok {
 		t.Fatal("parseCLIReleaseBinary() accepted path traversal")
 	}
-	if platform, ok := parseCLIReleaseBinary("airports-cli-windows-amd64.exe"); !ok || platform != "windows-amd64" {
+	if platform, ok := parseCLIReleaseBinary("volarisca-cli-windows-amd64.exe"); !ok || platform != "windows-amd64" {
 		t.Fatalf("parseCLIReleaseBinary() = %q, %v, want windows-amd64, true", platform, ok)
 	}
 }
@@ -111,8 +111,8 @@ func TestCLIChecksumsAreValidated(t *testing.T) {
 	if !isHexSHA256(strings.Repeat("a", 64)) || isHexSHA256(strings.Repeat("z", 64)) {
 		t.Fatal("isHexSHA256() did not distinguish hexadecimal from non-hexadecimal digests")
 	}
-	checksums := parseCLIChecksumFile([]byte(strings.Repeat("a", 64) + " *airports-cli-linux-amd64\nnot-a-checksum  bad\n"))
-	if checksums["airports-cli-linux-amd64"] != strings.Repeat("a", 64) || len(checksums) != 1 {
+	checksums := parseCLIChecksumFile([]byte(strings.Repeat("a", 64) + " *volarisca-cli-linux-amd64\nnot-a-checksum  bad\n"))
+	if checksums["volarisca-cli-linux-amd64"] != strings.Repeat("a", 64) || len(checksums) != 1 {
 		t.Fatalf("parsed checksums = %v", checksums)
 	}
 }

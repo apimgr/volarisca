@@ -5,10 +5,10 @@ import (
 	"os"
 	"strings"
 
-	commonbanner "github.com/apimgr/airports/src/common/banner"
-	"github.com/apimgr/airports/src/common/display"
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/terminal"
+	commonbanner "github.com/apimgr/volarisca/src/common/banner"
+	"github.com/apimgr/volarisca/src/common/display"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/terminal"
 )
 
 type ServerBannerInfo struct {
@@ -88,7 +88,7 @@ func keyFallback(key string) string {
 
 func makeBanner(info ServerBannerInfo) commonbanner.Banner {
 	if info.AppName == "" {
-		info.AppName = "airports"
+		info.AppName = "volarisca"
 	}
 	if info.Version == "" {
 		info.Version = "unknown"

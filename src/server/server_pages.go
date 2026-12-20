@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/urlvars"
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/urlvars"
+	"github.com/apimgr/volarisca/src/config"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -50,7 +50,7 @@ func (s *Server) handleServerAbout(w http.ResponseWriter, r *http.Request) {
 			i18n.TranslateText(lang, "about.feature_cli"),
 			i18n.TranslateText(lang, "about.feature_binary"),
 		},
-		"Repo":    "https://github.com/apimgr/airports",
+		"Repo":    "https://github.com/apimgr/volarisca",
 		"License": "MIT",
 		"Version": Version,
 	})
@@ -1031,7 +1031,7 @@ func defaultAboutMarkdown(lang string) string {
 	for _, feature := range features {
 		fmt.Fprintf(&list, "- %s\n", feature)
 	}
-	return fmt.Sprintf("# %s\n\n%s\n\n%s\n\n## %s\n\n%s\n\n## %s\n\n- [GitHub](https://github.com/apimgr/airports)\n- [Help and API documentation](/server/help)\n- [Swagger UI](/server/docs/swagger)\n- [GraphQL playground](/server/docs/graphql)\n",
+	return fmt.Sprintf("# %s\n\n%s\n\n%s\n\n## %s\n\n%s\n\n## %s\n\n- [GitHub](https://github.com/apimgr/volarisca)\n- [Help and API documentation](/server/help)\n- [Swagger UI](/server/docs/swagger)\n- [GraphQL playground](/server/docs/graphql)\n",
 		i18n.TranslateText(lang, "about.title"), i18n.TranslateText(lang, "about.tagline"),
 		i18n.TranslateText(lang, "about.description"), i18n.TranslateText(lang, "about.features_heading"),
 		strings.TrimSpace(list.String()), i18n.TranslateText(lang, "about.links_heading"))
@@ -1042,7 +1042,7 @@ func defaultAboutMarkdown(lang string) string {
 // handleAutodiscover returns the public discovery contract from AI.md PART 14.
 func (s *Server) handleAutodiscover(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]interface{}{
-		"name":    "airports",
+		"name":    "volarisca",
 		"version": Version,
 		"api": map[string]interface{}{
 			"current_version": s.config.Server.APIVersion,

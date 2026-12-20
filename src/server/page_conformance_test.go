@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 	xhtml "golang.org/x/net/html"
 )
 

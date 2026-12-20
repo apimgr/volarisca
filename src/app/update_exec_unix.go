@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/apimgr/airports/src/svcmgr"
+	"github.com/apimgr/volarisca/src/svcmgr"
 	"golang.org/x/sys/unix"
 )
 

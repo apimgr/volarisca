@@ -1,6 +1,6 @@
 package tui
 
-import "github.com/apimgr/airports/src/common/terminal"
+import "github.com/apimgr/volarisca/src/common/terminal"
 
 type LayoutConfig struct {
 	ShowBorders    bool

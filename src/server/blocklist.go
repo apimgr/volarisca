@@ -21,11 +21,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apimgr/airports/src/common/datasource"
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/urlutil"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/common/datasource"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/urlutil"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/paths"
 	"golang.org/x/net/idna"
 	"golang.org/x/net/publicsuffix"
 )
@@ -620,7 +620,7 @@ func downloadNetsetFileContext(ctx context.Context, dest, url string) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "airports-server/blocklist-updater")
+	req.Header.Set("User-Agent", "volarisca-server/blocklist-updater")
 	req.Header.Set("Accept-Encoding", "gzip")
 
 	resp, err := client.Do(req)

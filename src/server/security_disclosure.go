@@ -27,7 +27,7 @@ import (
 	"sync"
 	"time"
 
-	dbpkg "github.com/apimgr/airports/src/db"
+	dbpkg "github.com/apimgr/volarisca/src/db"
 	"github.com/go-chi/chi/v5/middleware"
 )
 

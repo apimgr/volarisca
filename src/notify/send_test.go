@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 // fakeSMTPServer is a minimal SMTP server sufficient to satisfy net/smtp's
@@ -113,7 +113,7 @@ func testConfigWithSMTP(host string, port int) *config.ApplicationConfig {
 	cfg.Server.Notifications.Email.SMTP.Host = host
 	cfg.Server.Notifications.Email.SMTP.Port = port
 	cfg.Server.Notifications.Email.SMTP.TLS = "none"
-	cfg.Server.Notifications.Email.From.Name = "Airports"
+	cfg.Server.Notifications.Email.From.Name = "Volarisca API"
 	cfg.Server.Notifications.Email.From.Email = "no-reply@example.com"
 	return cfg
 }
@@ -174,7 +174,7 @@ func TestSendDeliversToFakeServer(t *testing.T) {
 	host, port, srv := startFakeSMTPServer(t)
 	cfg := testConfigWithSMTP(host, port)
 
-	err := Send(cfg, "", "test", "recipient@example.com", map[string]string{"app_name": "Airports"})
+	err := Send(cfg, "", "test", "recipient@example.com", map[string]string{"app_name": "Volarisca API"})
 	if err != nil {
 		t.Fatalf("Send: %v", err)
 	}
@@ -187,7 +187,7 @@ func TestSendDeliversToFakeServer(t *testing.T) {
 		if !strings.Contains(transcript, "recipient@example.com") {
 			t.Errorf("transcript missing recipient: %q", transcript)
 		}
-		if !strings.Contains(transcript, "Subject: [TEST] Test Email - Airports") {
+		if !strings.Contains(transcript, "Subject: [TEST] Test Email - Volarisca API") {
 			t.Errorf("transcript missing [TEST] subject prefix: %q", transcript)
 		}
 	case <-time.After(3 * time.Second):
@@ -198,7 +198,7 @@ func TestSendDeliversToFakeServer(t *testing.T) {
 func TestSendSecurityReportSummaryUsesSummaryOnlyEmail(t *testing.T) {
 	host, port, srv := startFakeSMTPServer(t)
 	cfg := testConfigWithSMTP(host, port)
-	details := "Tracking ID: sec_0123456789abcdef\nSeverity: critical\nComponent: API\nRead with: airports --maintenance security show sec_0123456789abcdef"
+	details := "Tracking ID: sec_0123456789abcdef\nSeverity: critical\nComponent: API\nRead with: volarisca --maintenance security show sec_0123456789abcdef"
 	if err := SendSecurityReportSummary(cfg, "", "security@example.com", details); err != nil {
 		t.Fatalf("SendSecurityReportSummary: %v", err)
 	}
@@ -234,7 +234,7 @@ func TestSendWithReplyToKeepsContactEmailOutOfMessageBody(t *testing.T) {
 
 	select {
 	case transcript := <-srv.received:
-		if !strings.Contains(transcript, `From: "Airports" <no-reply@example.com>`) {
+		if !strings.Contains(transcript, `From: "Volarisca API" <no-reply@example.com>`) {
 			t.Errorf("message did not use the configured sender: %q", transcript)
 		}
 		if !strings.Contains(transcript, "Reply-To: <"+senderEmail+">") {
@@ -247,7 +247,7 @@ func TestSendWithReplyToKeepsContactEmailOutOfMessageBody(t *testing.T) {
 		if strings.Contains(transcript[separator+2:], senderEmail) {
 			t.Errorf("submitter email appeared in the message body: %q", transcript)
 		}
-		if !strings.Contains(transcript, "Subject: [airports contact] Airport data correction") {
+		if !strings.Contains(transcript, "Subject: [Volarisca API contact] Airport data correction") {
 			t.Errorf("message subject is missing the required contact prefix: %q", transcript)
 		}
 	case <-time.After(3 * time.Second):
@@ -285,7 +285,7 @@ func TestEventEnabledExplicitFalse(t *testing.T) {
 }
 
 func TestBuildMessageOmitsReplyToWhenEmpty(t *testing.T) {
-	msg, err := buildMessage("Airports", "no-reply@example.com", "to@example.com", "", "Subject line", "Body text", "example.com")
+	msg, err := buildMessage("Volarisca", "no-reply@example.com", "to@example.com", "", "Subject line", "Body text", "example.com")
 	if err != nil {
 		t.Fatalf("buildMessage: %v", err)
 	}
@@ -295,7 +295,7 @@ func TestBuildMessageOmitsReplyToWhenEmpty(t *testing.T) {
 }
 
 func TestBuildMessageIncludesReplyToWhenSet(t *testing.T) {
-	msg, err := buildMessage("Airports", "no-reply@example.com", "to@example.com", "reply@example.com", "Subject line", "Body text", "example.com")
+	msg, err := buildMessage("Volarisca", "no-reply@example.com", "to@example.com", "reply@example.com", "Subject line", "Body text", "example.com")
 	if err != nil {
 		t.Fatalf("buildMessage: %v", err)
 	}
@@ -305,7 +305,7 @@ func TestBuildMessageIncludesReplyToWhenSet(t *testing.T) {
 }
 
 func TestBuildMessageIncludesRequiredHeadersAndAlternatives(t *testing.T) {
-	message, err := buildMessage("Airports", "no-reply@example.com", "to@example.com", "", "Airport update", "A useful update", "airports.example.com")
+	message, err := buildMessage("Volarisca", "no-reply@example.com", "to@example.com", "", "Airport update", "A useful update", "volarisca.example")
 	if err != nil {
 		t.Fatalf("buildMessage: %v", err)
 	}
@@ -355,9 +355,9 @@ func TestBuildMessageRejectsHeaderInjection(t *testing.T) {
 		to       string
 		subject  string
 	}{
-		{name: "name", fromName: "Airports\r\nBcc: victim@example.com", to: "to@example.com", subject: "Update"},
-		{name: "recipient", fromName: "Airports", to: "to@example.com\nBcc: victim@example.com", subject: "Update"},
-		{name: "subject", fromName: "Airports", to: "to@example.com", subject: "Update\r\nBcc: victim@example.com"},
+		{name: "name", fromName: "Volarisca\r\nBcc: victim@example.com", to: "to@example.com", subject: "Update"},
+		{name: "recipient", fromName: "Volarisca", to: "to@example.com\nBcc: victim@example.com", subject: "Update"},
+		{name: "subject", fromName: "Volarisca", to: "to@example.com", subject: "Update\r\nBcc: victim@example.com"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			if _, err := buildMessage(test.fromName, "no-reply@example.com", test.to, "", test.subject, "Body", "example.com"); err == nil {

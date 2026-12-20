@@ -1,12 +1,12 @@
-site_name: Airports API
+site_name: Volarisca API
 site_url: https://apimgr-airports.readthedocs.io
 site_description: Global airport location information API with GeoIP integration — single static Go binary serving 48,069 airports
 site_author: apimgr
 
 docs_dir: docs
 
-repo_name: apimgr/airports
-repo_url: https://github.com/apimgr/airports
+repo_name: apimgr/volarisca
+repo_url: https://github.com/apimgr/volarisca
 edit_uri: edit/main/docs/
 
 copyright: Copyright &copy; 2024-2026 apimgr
@@ -97,7 +97,7 @@ markdown_extensions:
   - pymdownx.magiclink:
       repo_url_shorthand: true
       user: apimgr
-      repo: airports
+      repo: volarisca
   - pymdownx.mark
   - pymdownx.smartsymbols
   - pymdownx.snippets
@@ -133,5 +133,5 @@ nav:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/apimgr/airports
+      link: https://github.com/apimgr/volarisca
   generator: false

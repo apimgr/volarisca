@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	commonhttputil "github.com/apimgr/airports/src/common/httputil"
+	commonhttputil "github.com/apimgr/volarisca/src/common/httputil"
 )
 
 type capturedResponse struct {

@@ -6,7 +6,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-PROJECT_NAME="$(basename "$REPO_ROOT")"
+PROJECT_NAME="$(sed -nE 's/^project_name:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
+PROJECT_NAME="${PROJECT_NAME:-$(basename "$REPO_ROOT")}"
 PROJECT_ORG="$(sed -nE 's/^project_org:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
 INTERNAL_NAME="$(sed -nE 's/^internal_name:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
 PROJECT_ORG="${PROJECT_ORG:-$(basename "$(dirname "$REPO_ROOT")")}"
@@ -94,31 +95,31 @@ mkdir -p "$TEMP_ROOT"
 TEMP_DIR="$(mktemp -d "$TEMP_ROOT/${INTERNAL_NAME}-XXXXXX")"
 chmod 0700 "$TEMP_DIR"
 TEMP_NAME="$(basename "$TEMP_DIR")"
-mkdir -p "$TEMP_DIR/volumes/config/airports" "$TEMP_DIR/volumes/data"
+mkdir -p "$TEMP_DIR/volumes/config/volarisca" "$TEMP_DIR/volumes/data"
 chmod 0700 "$TEMP_DIR/volumes/config" "$TEMP_DIR/volumes/data"
 chmod 0711 "$TEMP_DIR/volumes/config"
 chown -R 1000:1000 "$TEMP_DIR/volumes/config" "$TEMP_DIR/volumes/data"
 sed '\|      - ./volumes/data:/data:z|d' "$COMPOSE_SRC" >"$TEMP_DIR/docker-compose.yml"
-cat >"$TEMP_DIR/volumes/config/airports/server.yml" <<'EOF'
+cat >"$TEMP_DIR/volumes/config/volarisca/server.yml" <<'EOF'
 server:
   mode: development
   healthz:
     root:
       enabled: true
 EOF
-chmod 600 "$TEMP_DIR/volumes/config/airports/server.yml"
-chown 1000:1000 "$TEMP_DIR/volumes/config/airports/server.yml"
+chmod 600 "$TEMP_DIR/volumes/config/volarisca/server.yml"
+chown 1000:1000 "$TEMP_DIR/volumes/config/volarisca/server.yml"
 E2E_OPERATOR_TOKEN="adm_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-cat >"$TEMP_DIR/volumes/config/airports/secrets.yml" <<EOF
+cat >"$TEMP_DIR/volumes/config/volarisca/secrets.yml" <<EOF
 server:
   token: "$E2E_OPERATOR_TOKEN"
 EOF
-chmod 0600 "$TEMP_DIR/volumes/config/airports/secrets.yml"
-chown 1000:1000 "$TEMP_DIR/volumes/config/airports/secrets.yml"
-mkdir -p "$TEMP_DIR/volumes/config/airports/yaml.d"
-chmod 700 "$TEMP_DIR/volumes/config/airports/yaml.d"
-chown 1000:1000 "$TEMP_DIR/volumes/config/airports/yaml.d"
-cat >"$TEMP_DIR/volumes/config/airports/yaml.d/security.yml" <<'EOF'
+chmod 0600 "$TEMP_DIR/volumes/config/volarisca/secrets.yml"
+chown 1000:1000 "$TEMP_DIR/volumes/config/volarisca/secrets.yml"
+mkdir -p "$TEMP_DIR/volumes/config/volarisca/yaml.d"
+chmod 700 "$TEMP_DIR/volumes/config/volarisca/yaml.d"
+chown 1000:1000 "$TEMP_DIR/volumes/config/volarisca/yaml.d"
+cat >"$TEMP_DIR/volumes/config/volarisca/yaml.d/security.yml" <<'EOF'
 server:
   rate_limit:
     read:
@@ -144,11 +145,11 @@ server:
       auto_block_ip: false
       auto_alert: false
 EOF
-chmod 600 "$TEMP_DIR/volumes/config/airports/yaml.d/security.yml"
-chown 1000:1000 "$TEMP_DIR/volumes/config/airports/yaml.d/security.yml"
+chmod 600 "$TEMP_DIR/volumes/config/volarisca/yaml.d/security.yml"
+chown 1000:1000 "$TEMP_DIR/volumes/config/volarisca/yaml.d/security.yml"
 cat >"$TEMP_DIR/docker-compose.local.yml" <<EOF
 services:
-  airports:
+  volarisca:
     image: ${TEST_RUN_NAME}-local
     pull_policy: build
     environment:
@@ -160,7 +161,7 @@ services:
       - /tmp:size=512m,mode=1777
       - /data:size=512m,mode=1777
 networks:
-  airports:
+  volarisca:
     internal: true
 EOF
 cat >"$TEMP_DIR/Dockerfile.e2e" <<'EOF'
@@ -173,38 +174,38 @@ RUN --mount=type=cache,target=/usr/local/share/go/pkg/mod \
     go mod download
 COPY tests/e2e ./tests/e2e
 ENV CHROME_BIN=/usr/bin/chromium-browser
-ENV E2E_BASE_URL=http://airports
+ENV E2E_BASE_URL=http://volarisca
 RUN --mount=type=cache,target=/usr/local/share/go/pkg/mod \
     --mount=type=cache,target=/usr/local/share/go/cache \
-    go test -c -mod=mod -tags=e2e -o /usr/local/bin/airports-e2e.test ./tests/e2e/...
-CMD ["/usr/local/bin/airports-e2e.test", "-test.count=1", "-test.timeout=8m"]
+    go test -c -mod=mod -tags=e2e -o /usr/local/bin/volarisca-e2e.test ./tests/e2e/...
+CMD ["/usr/local/bin/volarisca-e2e.test", "-test.count=1", "-test.timeout=8m"]
 EOF
 mkdir -p "$TEMP_DIR/runner/tests/e2e"
 cp "$REPO_ROOT/go.mod" "$REPO_ROOT/go.sum" "$TEMP_DIR/runner/"
 cp "$REPO_ROOT/tests/e2e/"*.go "$TEMP_DIR/runner/tests/e2e/"
 cp -R "$REPO_ROOT/tests/e2e/vendor" "$TEMP_DIR/runner/tests/e2e/"
 
-echo ">> Starting isolated Airports test server"
+echo ">> Starting isolated Volarisca test server"
 COMPOSE_START_ATTEMPTED=1
 (cd "$TEMP_DIR" && docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build)
 echo ">> Waiting for server readiness"
 deadline=$(($(date +%s) + 120))
 until [[ $(date +%s) -ge $deadline ]]; do
-  AIRPORTS_CONTAINER="$(cd "$TEMP_DIR" && docker compose -f docker-compose.yml -f docker-compose.local.yml ps -q airports)"
-  if [[ -n "$AIRPORTS_CONTAINER" && "$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$AIRPORTS_CONTAINER" 2>/dev/null || true)" == healthy ]]; then
+  VOLARISCA_CONTAINER="$(cd "$TEMP_DIR" && docker compose -f docker-compose.yml -f docker-compose.local.yml ps -q volarisca)"
+  if [[ -n "$VOLARISCA_CONTAINER" && "$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$VOLARISCA_CONTAINER" 2>/dev/null || true)" == healthy ]]; then
     break
   fi
   sleep 2
 done
-if [[ -z "$AIRPORTS_CONTAINER" || "$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$AIRPORTS_CONTAINER" 2>/dev/null || true)" != healthy ]]; then
-  echo "ERROR: Airports test server did not become healthy" >&2
+if [[ -z "$VOLARISCA_CONTAINER" || "$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$VOLARISCA_CONTAINER" 2>/dev/null || true)" != healthy ]]; then
+  echo "ERROR: Volarisca test server did not become healthy" >&2
   (cd "$TEMP_DIR" && docker compose logs --tail=200) || true
   exit 1
 fi
-E2E_SERVER_IP="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$AIRPORTS_CONTAINER" 2>/dev/null || true)"
-E2E_NETWORK="$(docker inspect --format '{{range $name, $config := .NetworkSettings.Networks}}{{$name}}{{end}}' "$AIRPORTS_CONTAINER" 2>/dev/null || true)"
+E2E_SERVER_IP="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$VOLARISCA_CONTAINER" 2>/dev/null || true)"
+E2E_NETWORK="$(docker inspect --format '{{range $name, $config := .NetworkSettings.Networks}}{{$name}}{{end}}' "$VOLARISCA_CONTAINER" 2>/dev/null || true)"
 if [[ -z "$E2E_SERVER_IP" || -z "$E2E_NETWORK" ]]; then
-  echo "ERROR: could not determine the Airports test server network address" >&2
+  echo "ERROR: could not determine the Volarisca test server network address" >&2
   (cd "$TEMP_DIR" && docker compose logs --tail=200) || true
   exit 1
 fi
@@ -215,7 +216,7 @@ if [[ -n "${E2E_TEST_RUN:-}" ]]; then
 fi
 mkdir -p "$TEMP_DIR/artifacts"
 chmod 700 "$TEMP_DIR/artifacts"
-RUNNER_IMAGE="airports-e2e-$(__random_suffix)"
+RUNNER_IMAGE="volarisca-e2e-$(__random_suffix)"
 docker build --progress=plain --tag "$RUNNER_IMAGE" --file "$TEMP_DIR/Dockerfile.e2e" "$TEMP_DIR/runner"
 # The single-quoted body intentionally defers variable expansion to Docker's shell.
 # shellcheck disable=SC2016
@@ -237,7 +238,7 @@ if timeout -k 30 "$DOCKER_TIMEOUT" docker run --rm --no-healthcheck \
     set -- -test.count=1 -test.timeout=8m
     if [ -n "${E2E_TEST_RUN:-}" ]; then set -- "$@" -test.run "$E2E_TEST_RUN"; fi
     if [ "${E2E_TEST_VERBOSE:-0}" = 1 ]; then set -- "$@" -test.v; fi
-    if /usr/local/bin/airports-e2e.test "$@"; then
+    if /usr/local/bin/volarisca-e2e.test "$@"; then
       result=0
     else
       result=$?

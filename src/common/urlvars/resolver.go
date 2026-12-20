@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 	"golang.org/x/net/publicsuffix"
 )
 

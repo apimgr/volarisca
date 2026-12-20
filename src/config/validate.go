@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/scheduler"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/scheduler"
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
 )

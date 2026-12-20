@@ -19,8 +19,8 @@ import (
 	_ "github.com/tursodatabase/libsql-client-go/libsql"
 	_ "modernc.org/sqlite"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/paths"
 )
 
 // Open opens a database/sql handle for compatibility callers. New production

@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/apimgr/airports/src/geoip"
+	"github.com/apimgr/volarisca/src/geoip"
 )
 
 // Covers countryAllowed's decision table per AI.md PART 19 "Country

@@ -4,8 +4,8 @@ ignoredirmessage
 # ============================================
 # Binaries & Build Artifacts
 # ============================================
-/airports
-/airports-cli
+/volarisca
+/volarisca-cli
 /client
 binaries/
 releases/

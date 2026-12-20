@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/apimgr/airports/src/airports"
+	"github.com/apimgr/volarisca/src/airports"
 )
 
 type contentRestrictionKey struct{}

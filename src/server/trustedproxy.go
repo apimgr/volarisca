@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apimgr/airports/src/common/urlvars"
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/common/urlvars"
+	"github.com/apimgr/volarisca/src/config"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/pires/go-proxyproto"
 )

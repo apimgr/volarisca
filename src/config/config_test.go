@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/secret"
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/secret"
+	"github.com/apimgr/volarisca/src/paths"
 	"gopkg.in/yaml.v3"
 )
 
@@ -2792,7 +2792,7 @@ func TestApplySMTPEnvOverridesNoneSet(t *testing.T) {
 func TestApplyInitialConnectionEnvOverridesUseURLSchemes(t *testing.T) {
 	t.Setenv("DATABASE_DRIVER", "sqlite")
 	t.Setenv("DATABASE_URL", "libsql://airports.example.test/db")
-	t.Setenv("CACHE_URL", "valkey://airports-cache:6379")
+	t.Setenv("CACHE_URL", "valkey://volarisca-cache:6379")
 	t.Setenv("CACHE_TYPE", "redis")
 	cfg := DefaultApplicationConfig()
 	applyInitialConnectionEnvOverrides(cfg)
@@ -2800,7 +2800,7 @@ func TestApplyInitialConnectionEnvOverridesUseURLSchemes(t *testing.T) {
 	if cfg.Server.Database.Driver != "libsql" {
 		t.Errorf("Database.Driver = %q, want scheme-selected libsql", cfg.Server.Database.Driver)
 	}
-	if cfg.Server.Cache.Type != "valkey" || cfg.Server.Cache.URL != "valkey://airports-cache:6379" {
+	if cfg.Server.Cache.Type != "valkey" || cfg.Server.Cache.URL != "valkey://volarisca-cache:6379" {
 		t.Errorf("Cache = %+v, want URL-selected valkey connection", cfg.Server.Cache)
 	}
 }

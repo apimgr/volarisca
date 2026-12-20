@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/db"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/db"
 )
 
 func TestDNSCredentialsValidationTimestampTracksConfiguration(t *testing.T) {

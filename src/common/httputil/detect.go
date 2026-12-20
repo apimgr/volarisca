@@ -8,7 +8,7 @@ import (
 )
 
 func IsOurCLIClient(r *http.Request) bool {
-	return strings.HasPrefix(r.Header.Get("User-Agent"), "airports-cli/")
+	return strings.HasPrefix(r.Header.Get("User-Agent"), "volarisca-cli/")
 }
 
 func IsTextBrowser(r *http.Request) bool {

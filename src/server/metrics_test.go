@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	cachepkg "github.com/apimgr/airports/src/cache"
-	"github.com/apimgr/airports/src/config"
-	dbpkg "github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/logging"
-	torpkg "github.com/apimgr/airports/src/tor"
+	cachepkg "github.com/apimgr/volarisca/src/cache"
+	"github.com/apimgr/volarisca/src/config"
+	dbpkg "github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/logging"
+	torpkg "github.com/apimgr/volarisca/src/tor"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
@@ -119,7 +119,7 @@ func TestMetricsAuthMiddleware(t *testing.T) {
 
 func TestTorMetricsRegisterManagerLifecycleGauges(t *testing.T) {
 	metrics := newMetrics(config.MetricsConfig{}, buildInfo{}, time.Now(), "")
-	manager := torpkg.NewTorManager("airports-test", 8080, torpkg.TorConfig{
+	manager := torpkg.NewTorManager("volarisca-test", 8080, torpkg.TorConfig{
 		Binary: filepath.Join(t.TempDir(), "tor-not-installed"),
 	})
 	metrics.setTorManager(manager)
@@ -148,7 +148,7 @@ func TestTorMetricsRegisterManagerLifecycleGauges(t *testing.T) {
 
 func TestTorRequestsMetricCountsOnlyCircuitMetadata(t *testing.T) {
 	metrics := newMetrics(config.MetricsConfig{}, buildInfo{}, time.Now(), "")
-	manager := torpkg.NewTorManager("airports-test", 8080, torpkg.TorConfig{
+	manager := torpkg.NewTorManager("volarisca-test", 8080, torpkg.TorConfig{
 		Binary: filepath.Join(t.TempDir(), "tor-not-installed"),
 	})
 	metrics.setTorManager(manager)
@@ -315,7 +315,7 @@ func TestGrafanaMetricsDashboardImportShapeAndCoverage(t *testing.T) {
 	if decoded["schemaVersion"] != float64(42) {
 		t.Errorf("schemaVersion = %v, want current Classic dashboard schema 42", decoded["schemaVersion"])
 	}
-	if decoded["id"] != nil || decoded["uid"] != "airports-metrics" || decoded["title"] != "Airports Metrics" {
+	if decoded["id"] != nil || decoded["uid"] != "airports-metrics" || decoded["title"] != "Volarisca Metrics" {
 		t.Errorf("dashboard identity = id:%v uid:%v title:%v", decoded["id"], decoded["uid"], decoded["title"])
 	}
 

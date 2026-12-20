@@ -20,10 +20,10 @@ import (
 
 	"golang.org/x/mod/semver"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/logging"
-	"github.com/apimgr/airports/src/notify"
-	"github.com/apimgr/airports/src/svcmgr"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/logging"
+	"github.com/apimgr/volarisca/src/notify"
+	"github.com/apimgr/volarisca/src/svcmgr"
 )
 
 func stageReleaseBinary(client *http.Client, release *releaseInfo, dataDir string) error {

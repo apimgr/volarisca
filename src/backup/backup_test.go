@@ -131,7 +131,7 @@ func TestCreateBackupPairUsesOneCapturedSourceSnapshot(t *testing.T) {
 			return os.WriteFile(destination, database, 0o600)
 		},
 	}
-	incPath := filepath.Join(dir, "airports-daily.tar.gz")
+	incPath := filepath.Join(dir, "volarisca-daily.tar.gz")
 	fullPath := filepath.Join(dir, "airports_backup_2025-01-15.tar.gz")
 	if err := CreateBackupPair(incPath, fullPath, opts); err != nil {
 		t.Fatal(err)
@@ -405,10 +405,13 @@ func TestApplyRetention_PriorityExample(t *testing.T) {
 		}
 	}
 
-	makeFile("airports_backup_2025-01-15.tar.gz", 100) // daily (Wednesday)
-	makeFile("airports_backup_2025-01-12.tar.gz", 100) // weekly (Sunday)
-	makeFile("airports_backup_2025-01-01.tar.gz", 100) // monthly + yearly (Jan 1)
-	makeFile("airports-daily.tar.gz", 50)              // incremental
+	// This is a daily backup (Wednesday).
+	makeFile("volarisca_backup_2025-01-15.tar.gz", 100)
+	// This is a weekly backup (Sunday).
+	makeFile("volarisca_backup_2025-01-12.tar.gz", 100)
+	// This is a monthly and yearly backup (Jan 1).
+	makeFile("volarisca_backup_2025-01-01.tar.gz", 100)
+	makeFile("volarisca-daily.tar.gz", 50) // incremental
 
 	cfg := RetentionConfig{
 		MaxBackups:  1,
@@ -417,7 +420,7 @@ func TestApplyRetention_PriorityExample(t *testing.T) {
 		KeepYearly:  1,
 	}
 
-	deleted, err := ApplyRetention(dir, "airports", cfg)
+	deleted, err := ApplyRetention(dir, "volarisca", cfg)
 	if err != nil {
 		t.Fatalf("ApplyRetention: %v", err)
 	}
@@ -446,11 +449,11 @@ func TestApplyRetention_PrunesOldestDaily(t *testing.T) {
 
 	// Three daily-only (non Sunday, non 1st-of-month) backups; only the
 	// newest max_backups=1 should survive.
-	makeFile("airports_backup_2025-01-14.tar.gz")
-	makeFile("airports_backup_2025-01-15.tar.gz")
-	makeFile("airports_backup_2025-01-16.tar.gz")
+	makeFile("volarisca_backup_2025-01-14.tar.gz")
+	makeFile("volarisca_backup_2025-01-15.tar.gz")
+	makeFile("volarisca_backup_2025-01-16.tar.gz")
 
-	deleted, err := ApplyRetention(dir, "airports", RetentionConfig{MaxBackups: 1})
+	deleted, err := ApplyRetention(dir, "volarisca", RetentionConfig{MaxBackups: 1})
 	if err != nil {
 		t.Fatalf("ApplyRetention: %v", err)
 	}
@@ -462,7 +465,7 @@ func TestApplyRetention_PrunesOldestDaily(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadDir: %v", err)
 	}
-	if len(remaining) != 1 || remaining[0].Name() != "airports_backup_2025-01-16.tar.gz" {
+	if len(remaining) != 1 || remaining[0].Name() != "volarisca_backup_2025-01-16.tar.gz" {
 		t.Fatalf("expected only the newest daily to remain, got %v", remaining)
 	}
 }
@@ -477,9 +480,12 @@ func TestApplyRetention_DisabledTierFallsBackToDaily(t *testing.T) {
 		fileName string
 		cfg      RetentionConfig
 	}{
-		{"weekly-disabled", "airports_backup_2025-01-12.tar.gz", RetentionConfig{MaxBackups: 1, KeepWeekly: 0}},   // Sunday
-		{"monthly-disabled", "airports_backup_2025-02-01.tar.gz", RetentionConfig{MaxBackups: 1, KeepMonthly: 0}}, // 1st of month, not Jan 1
-		{"yearly-disabled", "airports_backup_2025-01-01.tar.gz", RetentionConfig{MaxBackups: 1, KeepYearly: 0}},   // Jan 1
+		// Sunday is a weekly boundary.
+		{"weekly-disabled", "volarisca_backup_2025-01-12.tar.gz", RetentionConfig{MaxBackups: 1, KeepWeekly: 0}},
+		// This is the first day of a month, but not Jan 1.
+		{"monthly-disabled", "volarisca_backup_2025-02-01.tar.gz", RetentionConfig{MaxBackups: 1, KeepMonthly: 0}},
+		// Jan 1 is a yearly boundary.
+		{"yearly-disabled", "volarisca_backup_2025-01-01.tar.gz", RetentionConfig{MaxBackups: 1, KeepYearly: 0}},
 	}
 
 	for _, tc := range cases {
@@ -490,7 +496,7 @@ func TestApplyRetention_DisabledTierFallsBackToDaily(t *testing.T) {
 				t.Fatalf("write %s: %v", tc.fileName, err)
 			}
 
-			deleted, err := ApplyRetention(dir, "airports", tc.cfg)
+			deleted, err := ApplyRetention(dir, "volarisca", tc.cfg)
 			if err != nil {
 				t.Fatalf("ApplyRetention: %v", err)
 			}
@@ -523,11 +529,11 @@ func TestApplyRetention_MaxTotalSize(t *testing.T) {
 		}
 	}
 
-	makeFile("airports_backup_2025-01-13.tar.gz", 1000, 3*24*time.Hour)
-	makeFile("airports_backup_2025-01-14.tar.gz", 1000, 2*24*time.Hour)
-	makeFile("airports_backup_2025-01-15.tar.gz", 1000, 1*24*time.Hour)
+	makeFile("volarisca_backup_2025-01-13.tar.gz", 1000, 3*24*time.Hour)
+	makeFile("volarisca_backup_2025-01-14.tar.gz", 1000, 2*24*time.Hour)
+	makeFile("volarisca_backup_2025-01-15.tar.gz", 1000, 1*24*time.Hour)
 
-	deleted, err := ApplyRetention(dir, "airports", RetentionConfig{
+	deleted, err := ApplyRetention(dir, "volarisca", RetentionConfig{
 		MaxBackups:   10,
 		MaxTotalSize: 1500,
 	})
@@ -552,6 +558,28 @@ func TestApplyRetention_MaxTotalSize(t *testing.T) {
 	}
 }
 
+func TestApplyRetentionHandlesLegacyProjectBackupNames(t *testing.T) {
+	dir := testTempDir(t)
+	oldName := "airports_backup_2025-01-14.tar.gz"
+	newName := "airports_backup_2025-01-15.tar.gz"
+	for _, name := range []string{oldName, newName} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	deleted, err := ApplyRetention(dir, "volarisca", RetentionConfig{MaxBackups: 1}, "airports")
+	if err != nil {
+		t.Fatalf("ApplyRetention: %v", err)
+	}
+	if len(deleted) != 1 || deleted[0] != oldName {
+		t.Fatalf("deleted legacy backups = %v, want [%s]", deleted, oldName)
+	}
+	if _, err := os.Stat(filepath.Join(dir, newName)); err != nil {
+		t.Fatalf("newest legacy backup was not retained: %v", err)
+	}
+}
+
 func TestApplyRetentionReleasesBaseAfterPruningIncremental(t *testing.T) {
 	dir := testTempDir(t)
 	baseName := "airports_backup_2025-01-13.tar.gz.enc"
@@ -570,17 +598,17 @@ func TestApplyRetentionReleasesBaseAfterPruningIncremental(t *testing.T) {
 	for name, data := range map[string][]byte{
 		baseName:                                baseBlob,
 		"airports_backup_2025-01-14.tar.gz.enc": otherBlob,
-		"airports-daily.tar.gz.enc":             incBlob,
+		"volarisca-daily.tar.gz.enc":            incBlob,
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	limit := int64(len(baseBlob) * 3 / 2)
-	if _, err := ApplyRetention(dir, "airports", RetentionConfig{MaxBackups: 2, MaxTotalSize: limit}); err != nil {
+	if _, err := ApplyRetention(dir, "volarisca", RetentionConfig{MaxBackups: 2, MaxTotalSize: limit}, "airports"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "airports-daily.tar.gz.enc")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, "volarisca-daily.tar.gz.enc")); !os.IsNotExist(err) {
 		t.Fatalf("incremental should be pruned, stat error = %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, baseName)); !os.IsNotExist(err) {

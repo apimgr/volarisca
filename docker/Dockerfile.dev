@@ -20,7 +20,7 @@ RUN go mod download
 # Copy source and build server + client
 COPY . .
 RUN set -eu; \
-    PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/airports"; \
+    PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/volarisca"; \
     mkdir -p "$PROJECT_TMP_DIR/runs"; \
     RUN_DIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/docker-devel-XXXXXX"); \
     trap 'rm -r -- "$RUN_DIR"' EXIT; \
@@ -32,13 +32,13 @@ RUN CGO_ENABLED=0 GOFLAGS=-buildvcs=false GOOS=${TARGETOS} GOARCH=${TARGETARCH} 
     go build \
         -trimpath \
         -ldflags "-s -w -X 'main.Version=${VERSION}' -X 'main.CommitID=${COMMIT_ID}' -X 'main.BuildEpoch=${BUILD_EPOCH}' -X 'main.OfficialSite=${OFFICIAL_SITE}'" \
-        -o /out/airports ./src && \
+        -o /out/volarisca ./src && \
     if [ -d src/client ]; then \
         CGO_ENABLED=0 GOFLAGS=-buildvcs=false GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
         go build \
             -trimpath \
             -ldflags "-s -w -X 'main.Version=${VERSION}' -X 'main.CommitID=${COMMIT_ID}' -X 'main.BuildEpoch=${BUILD_EPOCH}' -X 'main.OfficialSite=${OFFICIAL_SITE}'" \
-            -o /out/airports-cli ./src/client; \
+            -o /out/volarisca-cli ./src/client; \
     fi
 
 # =============================================================================
@@ -75,10 +75,10 @@ RUN apk upgrade --no-cache && \
 # Docker volume mounts auto-create mount points.
 
 # Copy server (always present) and client (optional)
-COPY --from=builder /out/airports     /usr/local/bin/airports
+COPY --from=builder /out/volarisca     /usr/local/bin/volarisca
 COPY --from=builder /out/             /tmp/builder-out/
-RUN if [ -f /tmp/builder-out/airports-cli ]; then \
-        cp /tmp/builder-out/airports-cli /usr/local/bin/airports-cli; \
+RUN if [ -f /tmp/builder-out/volarisca-cli ]; then \
+        cp /tmp/builder-out/volarisca-cli /usr/local/bin/volarisca-cli; \
     fi && rm -rf /tmp/builder-out
 
 # Container filesystem overlay (entrypoint.sh, service configs, etc.)
@@ -98,7 +98,7 @@ EXPOSE 80
 STOPSIGNAL SIGRTMIN+3
 
 HEALTHCHECK --start-period=10m --interval=5m --timeout=15s --retries=3 \
-    CMD /usr/local/bin/airports --status || exit 1
+    CMD /usr/local/bin/volarisca --status || exit 1
 
 # tini propagates SIGTERM and reaps zombies; entrypoint handles startup
 ENTRYPOINT [ "tini", "-p", "SIGTERM", "--", "/usr/local/bin/entrypoint.sh" ]

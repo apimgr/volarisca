@@ -86,9 +86,9 @@ func TestGenerateTorrcAccountingPresentWhenLimited(t *testing.T) {
 func TestGenerateTorrcIncludesLogFileDirective(t *testing.T) {
 	cfg := applyDefaults(TorConfig{})
 
-	content := generateTorrc(cfg, "/var/log/airports/tor.log", testSiteDir, testBackendPort)
+	content := generateTorrc(cfg, "/var/log/volarisca/tor.log", testSiteDir, testBackendPort)
 
-	want := "Log notice file /var/log/airports/tor.log"
+	want := "Log notice file /var/log/volarisca/tor.log"
 	if !strings.Contains(content, want) {
 		t.Errorf("torrc missing %q", want)
 	}

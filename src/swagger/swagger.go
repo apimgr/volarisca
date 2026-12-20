@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/apimgr/airports/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/i18n"
 )
 
 // SpecHandler serves the OpenAPI 3.0 JSON specification.

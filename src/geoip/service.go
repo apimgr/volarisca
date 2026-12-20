@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apimgr/airports/src/common/datasource"
+	"github.com/apimgr/volarisca/src/common/datasource"
 	"github.com/oschwald/maxminddb-golang"
 )
 

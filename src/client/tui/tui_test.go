@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/common/terminal"
+	"github.com/apimgr/volarisca/src/common/terminal"
 )
 
 func TestValidateServerURL(t *testing.T) {
@@ -35,13 +35,13 @@ func TestValidateServerURL(t *testing.T) {
 
 func TestMenuHeaderShowsSharedClientBannerLines(t *testing.T) {
 	m := newModel(TUIConfig{
-		BinaryName: "airports-cli", Version: "1.2.3", ServerURL: "https://api.example.test",
+		BinaryName: "volarisca-cli", Version: "1.2.3", ServerURL: "https://api.example.test",
 		UseEmoji: true,
 	}, Actions{})
 	m.width, m.height = 100, 30
 	view := m.viewMenu()
 	for _, want := range []string{
-		"🚀 airports-cli · 📦 1.2.3",
+		"🚀 volarisca-cli · 📦 1.2.3",
 		"📡 Server: https://api.example.test",
 	} {
 		if !strings.Contains(view, want) {
@@ -52,14 +52,14 @@ func TestMenuHeaderShowsSharedClientBannerLines(t *testing.T) {
 
 func TestMenuHeaderOmitsEmojiWhenDisabled(t *testing.T) {
 	m := newModel(TUIConfig{
-		BinaryName: "airports-cli", Version: "1.2.3", ServerURL: "https://api.example.test",
+		BinaryName: "volarisca-cli", Version: "1.2.3", ServerURL: "https://api.example.test",
 	}, Actions{})
 	m.width, m.height = 100, 30
 	view := m.viewMenu()
 	if strings.ContainsAny(view, "🚀📦📡") {
 		t.Fatalf("TUI header contains emoji while disabled: %s", view)
 	}
-	for _, want := range []string{"airports-cli · 1.2.3", "Server: https://api.example.test"} {
+	for _, want := range []string{"volarisca-cli · 1.2.3", "Server: https://api.example.test"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("plain TUI header omitted %q: %s", want, view)
 		}

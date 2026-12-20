@@ -259,7 +259,7 @@ func Daemonize() error {
 	return nil
 }
 
-// ServiceUserIDs resolves the numeric UID/GID of the dedicated "airports"
+// ServiceUserIDs resolves the numeric UID/GID of the dedicated "volarisca"
 // system account created by EnsureSystemUser, so callers can chown runtime
 // directories to it and then drop privileges. Returns an error if the
 // account does not exist yet (EnsureSystemUser must run first).

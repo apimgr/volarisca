@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const clientProjectName = "airports"
+const clientProjectName = "volarisca"
 
 type serverCandidate struct {
 	source   string
@@ -128,7 +128,7 @@ func checkServerAutodiscover(base string) error {
 		return err
 	}
 	request.Header.Set("Accept", "application/json")
-	request.Header.Set("User-Agent", "airports-cli/"+Version)
+	request.Header.Set("User-Agent", "volarisca-cli/"+Version)
 	request.Header.Set("X-Request-ID", uuid.NewString())
 	response, err := (&http.Client{Timeout: requestTimeout}).Do(request)
 	if err != nil {

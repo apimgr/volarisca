@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/logging"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/logging"
 )
 
 func TestOperatorTokenResolvesToSystemOwnerAndCanRestore(t *testing.T) {

@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func testOptions() URLResolverOptions {
 	return URLResolverOptions{
-		Hostname: "api.example.net", ListenPort: "8081", ProjectName: "airports",
+		Hostname: "api.example.net", ListenPort: "8081", ProjectName: "volarisca",
 		Detection:   config.URLDetectionConfig{Learning: true, MinSamples: 3, SampleWindow: "5m", LiveReload: true},
 		TrustedPeer: func(r *http.Request) bool { return r.RemoteAddr == "10.0.0.1:9000" },
 	}

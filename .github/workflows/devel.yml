@@ -21,8 +21,8 @@ permissions:
   contents: read
 
 env:
-  PROJECT_NAME: airports
-  INTERNAL_NAME: airports
+  PROJECT_NAME: volarisca
+  INTERNAL_NAME: volarisca
 
 jobs:
   # Compute VERSION once — matrix legs must never each compute their own value.
@@ -90,7 +90,7 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: 0
         run: |
-          PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/airports"
+          PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/volarisca"
           mkdir -p "$PROJECT_TMP_DIR/runs"
           RUN_DIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/github-devel-XXXXXX")
           trap 'rm -r -- "$RUN_DIR"' EXIT

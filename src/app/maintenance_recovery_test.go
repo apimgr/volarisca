@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/scheduler"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/scheduler"
 )
 
 func TestMaintenanceRecoveryIntervalsAndWait(t *testing.T) {

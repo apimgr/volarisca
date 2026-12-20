@@ -21,8 +21,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/db"
-	paths "github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/db"
+	paths "github.com/apimgr/volarisca/src/paths"
 	_ "modernc.org/sqlite"
 )
 
@@ -1181,7 +1181,7 @@ type backupFile struct {
 // (oldest deleted first), always keeps exactly the current daily/hourly
 // incremental, and finally enforces MaxTotalSize by deleting the oldest
 // remaining files across all types. Returns the names of deleted files.
-func ApplyRetention(backupDir string, projectName string, cfg RetentionConfig) ([]string, error) {
+func ApplyRetention(backupDir string, projectName string, cfg RetentionConfig, legacyProjectNames ...string) ([]string, error) {
 	entries, err := os.ReadDir(backupDir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -1199,7 +1199,7 @@ func ApplyRetention(backupDir string, projectName string, cfg RetentionConfig) (
 		if strings.HasSuffix(name, ".tmp") {
 			continue
 		}
-		if !isBackupName(name, projectName) {
+		if !isBackupName(name, projectName, legacyProjectNames...) {
 			continue
 		}
 		info, err := e.Info()
@@ -1211,7 +1211,7 @@ func ApplyRetention(backupDir string, projectName string, cfg RetentionConfig) (
 			bf.kind = "incremental-daily"
 		} else if strings.Contains(name, "-hourly.tar.gz") {
 			bf.kind = "incremental-hourly"
-		} else if d, ok := parseBackupDate(name, projectName); ok {
+		} else if d, ok := parseBackupDate(name, projectName, legacyProjectNames...); ok {
 			bf.date = d
 			kind := classifyDate(d)
 			// A weekly/monthly/yearly bucket that is disabled (limit <= 0)
@@ -1392,14 +1392,13 @@ func incrementalBaseName(path string) (string, error) {
 
 // isBackupName reports whether name matches one of the app's own backup
 // naming patterns, per AI.md PART 21 "Backup Cleanup Logic".
-func isBackupName(name, projectName string) bool {
-	prefixDaily := projectName + "_backup_"
-	prefixIncremental := projectName + "-"
-	if strings.HasPrefix(name, prefixDaily) && (strings.HasSuffix(name, ".tar.gz") || strings.HasSuffix(name, ".tar.gz.enc")) {
-		return true
-	}
-	if strings.HasPrefix(name, prefixIncremental) && (strings.HasSuffix(name, ".tar.gz") || strings.HasSuffix(name, ".tar.gz.enc")) {
-		return true
+func isBackupName(name, projectName string, legacyProjectNames ...string) bool {
+	if strings.HasSuffix(name, ".tar.gz") || strings.HasSuffix(name, ".tar.gz.enc") {
+		for _, namePrefix := range append([]string{projectName}, legacyProjectNames...) {
+			if namePrefix != "" && (strings.HasPrefix(name, namePrefix+"_backup_") || strings.HasPrefix(name, namePrefix+"-")) {
+				return true
+			}
+		}
 	}
 	return false
 }
@@ -1407,12 +1406,18 @@ func isBackupName(name, projectName string) bool {
 // parseBackupDate extracts the date embedded in a
 // "{project}_backup_YYYY-MM-DD.tar.gz[.enc]" or
 // "{project}_backup_YYYY-MM-DD_HHMMSS.tar.gz[.enc]" filename.
-func parseBackupDate(name, projectName string) (time.Time, bool) {
-	prefix := projectName + "_backup_"
-	if !strings.HasPrefix(name, prefix) {
+func parseBackupDate(name, projectName string, legacyProjectNames ...string) (time.Time, bool) {
+	var rest string
+	for _, namePrefix := range append([]string{projectName}, legacyProjectNames...) {
+		prefix := namePrefix + "_backup_"
+		if strings.HasPrefix(name, prefix) {
+			rest = strings.TrimPrefix(name, prefix)
+			break
+		}
+	}
+	if rest == "" {
 		return time.Time{}, false
 	}
-	rest := strings.TrimPrefix(name, prefix)
 	rest = strings.TrimSuffix(rest, ".tar.gz.enc")
 	rest = strings.TrimSuffix(rest, ".tar.gz")
 

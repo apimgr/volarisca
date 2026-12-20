@@ -137,8 +137,8 @@ func TestCheckPIDFileLiveButDifferentBinaryIsStale(t *testing.T) {
 
 func TestSetBinaryBaseName(t *testing.T) {
 	resetBinaryBaseName(t)
-	SetBinaryBaseName("airports")
-	if binaryBaseName != "airports" {
-		t.Errorf("binaryBaseName = %q, want airports", binaryBaseName)
+	SetBinaryBaseName("volarisca")
+	if binaryBaseName != "volarisca" {
+		t.Errorf("binaryBaseName = %q, want volarisca", binaryBaseName)
 	}
 }

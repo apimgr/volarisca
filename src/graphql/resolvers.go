@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/apimgr/airports/src/airports"
-	"github.com/apimgr/airports/src/common/i18n"
+	"github.com/apimgr/volarisca/src/airports"
+	"github.com/apimgr/volarisca/src/common/i18n"
 	gqlast "github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )

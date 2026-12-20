@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/i18n"
 )
 
 type atomFeed struct {
@@ -98,7 +98,7 @@ func (s *Server) feedTitle() string {
 			return title
 		}
 	}
-	return "airports"
+	return "volarisca"
 }
 
 func (s *Server) feedUpdated() time.Time {

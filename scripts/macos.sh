@@ -1,12 +1,12 @@
 #!/bin/bash
-# Airports API Server - macOS Installation Script
+# Volarisca API Server - macOS Installation Script
 # Organization: apimgr
-# Project: airports
+# Project: volarisca
 
 set -e
 
 # Configuration
-PROJECT="airports"
+PROJECT="volarisca"
 ORG="apimgr"
 REPO="https://github.com/${ORG}/${PROJECT}"
 BINARY_NAME="${PROJECT}"

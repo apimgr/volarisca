@@ -1,4 +1,4 @@
-// Package tui provides the interactive terminal client for Airports.
+// Package tui provides the interactive terminal client for Volarisca.
 package tui
 
 import (
@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/terminal"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/terminal"
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
@@ -526,7 +526,7 @@ func (m *model) resizeViewport() {
 
 func (m model) View() string {
 	if m.width <= 0 || m.height <= 0 {
-		return m.tr("title", "Airports API")
+		return m.tr("title", "Volarisca API")
 	}
 	if m.width < 20 || m.height < 8 {
 		return m.viewMicro()
@@ -607,7 +607,7 @@ func (m model) viewMenu() string {
 
 func (m model) viewMicro() string {
 	if m.width < 1 || m.height < 1 {
-		return m.tr("title", "Airports API")
+		return m.tr("title", "Volarisca API")
 	}
 	var lines []string
 	if m.height >= 2 {
@@ -632,7 +632,7 @@ func (m model) viewMicro() string {
 		lines = append(lines, truncate(prefix+m.menuLabel(menuItems[itemIndex].operation, menuItems[itemIndex].label), m.width))
 	}
 	if len(lines) == 0 {
-		lines = append(lines, truncate(m.tr("title", "Airports API"), m.width))
+		lines = append(lines, truncate(m.tr("title", "Volarisca API"), m.width))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -640,7 +640,7 @@ func (m model) viewMicro() string {
 func (m model) bannerTitle() string {
 	name := m.config.BinaryName
 	if name == "" {
-		name = "airports-cli"
+		name = "volarisca-cli"
 	}
 	version := m.config.Version
 	if version == "" {
@@ -680,7 +680,7 @@ func (m model) filteredMenu() []int {
 }
 
 func (m model) viewSetup() string {
-	lines := []string{m.styles.heading.Render(m.tr("connect_title", "Connect to an Airports server")), "", m.tr("connect_instructions", "Enter an HTTP or HTTPS URL. The token is optional."), ""}
+	lines := []string{m.styles.heading.Render(m.tr("connect_title", "Connect to a Volarisca server")), "", m.tr("connect_instructions", "Enter an HTTP or HTTPS URL. The token is optional."), ""}
 	return m.viewInputs(lines)
 }
 

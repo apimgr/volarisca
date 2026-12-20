@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # @@License : MIT
-# Smoke-test a built Airports image and its JSON health contract.
+# Smoke-test a built Volarisca image and its JSON health contract.
 set -euo pipefail
 
-PROJECT_NAME="$(basename "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)")"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT_NAME="$(sed -nE 's/^project_name:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
+PROJECT_NAME="${PROJECT_NAME:-$(basename "$REPO_ROOT")}"
 IMAGE="${DOCKER_TEST_IMAGE:-${PROJECT_NAME}:latest}"
 suffix="$(head -c 6 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-8)"
 container="${PROJECT_NAME}-${suffix}"
@@ -51,10 +53,10 @@ network_created=1
 timeout -k 30 "$DOCKER_TIMEOUT" docker run --detach --rm --no-healthcheck --name "$container" \
   --network "$network" --memory="$DOCKER_MEM" --cpus="$DOCKER_CPUS" --cpu-shares="$DOCKER_CPU_SHARES" \
   --tmpfs /tmp:rw,exec,size=512m,mode=1777 \
-  --env CONFIG_DIR=/tmp/apimgr/airports-test/config \
-  --env DATA_DIR=/tmp/apimgr/airports-test/data \
-  --env CACHE_DIR=/tmp/apimgr/airports-test/cache \
-  --env LOG_DIR=/tmp/apimgr/airports-test/logs \
+  --env CONFIG_DIR=/tmp/apimgr/volarisca-test/config \
+  --env DATA_DIR=/tmp/apimgr/volarisca-test/data \
+  --env CACHE_DIR=/tmp/apimgr/volarisca-test/cache \
+  --env LOG_DIR=/tmp/apimgr/volarisca-test/logs \
   --publish "172.17.0.1:${host_port}:80" "$IMAGE" >/dev/null
 
 api_version=''

@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
-	commonhttp "github.com/apimgr/airports/src/common/httputil"
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/mode"
+	commonhttp "github.com/apimgr/volarisca/src/common/httputil"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/mode"
 	xhtml "golang.org/x/net/html"
 )
 

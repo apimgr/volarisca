@@ -5,12 +5,12 @@ import "testing"
 func TestRenderSubstitutesKnownTokens(t *testing.T) {
 	subject, body := Render("Hi {name}", "Body {name} at {app_name}.", map[string]string{
 		"name":     "World",
-		"app_name": "airports",
+		"app_name": "Volarisca API",
 	})
 	if subject != "Hi World" {
 		t.Errorf("subject = %q", subject)
 	}
-	if body != "Body World at airports." {
+	if body != "Body World at Volarisca API." {
 		t.Errorf("body = %q", body)
 	}
 }

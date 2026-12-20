@@ -5,14 +5,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 // defaultAppName is used when cfg.Server.Branding.Title is unset, per AI.md
 // PART 17 "Sane Defaults": "From Name: {app_name} (defaults to binary name
 // if not set)". The internal project name is hardcoded per binary-rules.md
 // ("ALWAYS hardcode the internal project name ... for config paths").
-const defaultAppName = "airports"
+const defaultAppName = "Volarisca API"
 
 // GlobalVars returns the template variables available in every email per
 // AI.md PART 17 "Global Variables (Available in All Templates)". Overlay

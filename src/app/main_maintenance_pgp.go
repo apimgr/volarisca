@@ -20,13 +20,13 @@ import (
 	"time"
 
 	"github.com/ProtonMail/go-crypto/openpgp"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/logging"
-	paths "github.com/apimgr/airports/src/paths"
-	"github.com/apimgr/airports/src/security/pgp"
-	"github.com/apimgr/airports/src/server"
-	"github.com/apimgr/airports/src/svcmgr"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/logging"
+	paths "github.com/apimgr/volarisca/src/paths"
+	"github.com/apimgr/volarisca/src/security/pgp"
+	"github.com/apimgr/volarisca/src/server"
+	"github.com/apimgr/volarisca/src/svcmgr"
 )
 
 const pgpPrivateExportCooldown = time.Hour

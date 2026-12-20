@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 // dismissedAnnouncementsCookieName is the cookie used to remember which

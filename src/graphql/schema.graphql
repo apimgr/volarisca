@@ -1,4 +1,4 @@
-# Airports API GraphQL schema
+# Volarisca API GraphQL schema
 "Public data described by the Airport GraphQL type." type Airport {
   "Value selected from the id GraphQL field." id: String!
   "Value selected from the icao GraphQL field." icao: String

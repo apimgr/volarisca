@@ -171,7 +171,7 @@ func TestUpdateFirstRunSinglePage(t *testing.T) {
 		if r.URL.Query().Get("pubStartDate") != "" || r.URL.Query().Get("lastModStartDate") != "" {
 			t.Errorf("first fetch must request the complete feed, got %v", r.URL.Query())
 		}
-		if got := r.Header.Get("User-Agent"); got != "airports-server/cve-updater" {
+		if got := r.Header.Get("User-Agent"); got != "volarisca-server/cve-updater" {
 			t.Errorf("unexpected User-Agent: %q", got)
 		}
 		resp := nvdAPIResponse{

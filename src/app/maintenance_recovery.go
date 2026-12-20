@@ -9,12 +9,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apimgr/airports/src/backup"
-	"github.com/apimgr/airports/src/config"
-	dbmetrics "github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/logging"
-	"github.com/apimgr/airports/src/notify"
-	"github.com/apimgr/airports/src/server"
+	"github.com/apimgr/volarisca/src/backup"
+	"github.com/apimgr/volarisca/src/config"
+	dbmetrics "github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/logging"
+	"github.com/apimgr/volarisca/src/notify"
+	"github.com/apimgr/volarisca/src/server"
 )
 
 const recoveryProbeTimeout = 5 * time.Second
@@ -275,7 +275,7 @@ func probeWritableDirectory(dir string) error {
 	if dir == "" {
 		return errors.New("required directory is not configured")
 	}
-	file, err := os.CreateTemp(dir, ".airports-recovery-probe-")
+	file, err := os.CreateTemp(dir, ".volarisca-recovery-probe-")
 	if err != nil {
 		return fmt.Errorf("directory write probe failed for %s: %w", dir, err)
 	}

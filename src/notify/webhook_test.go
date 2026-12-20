@@ -15,13 +15,13 @@ func TestBuildWebhookRequestAdapters(t *testing.T) {
 	message := WebhookMessage{
 		Event: "backup.failed", Subject: "Backup failed", Body: "Disk full", Severity: "warning",
 		Timestamp:   time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC),
-		ProjectName: "airports", ProjectVersion: "1.2.3", AppURL: "https://example.test", TrackingID: "sec_123",
+		ProjectName: "volarisca", ProjectVersion: "1.2.3", AppURL: "https://example.test", TrackingID: "sec_123",
 	}
 	tests := []struct {
 		name, rawURL, wantType, wantBody string
 	}{
 		{"telegram", "https://notify.test/send?chat_id=123", "", ""},
-		{"discord", "https://notify.test/webhook", "application/json", `"username":"airports"`},
+		{"discord", "https://notify.test/webhook", "application/json", `"username":"volarisca"`},
 		{"slack", "https://notify.test/slack", "application/json", `"text":"Backup failed\nSeverity: warning\nTracking ID: sec_123\nReport: https://example.test/server/security/report/sec_123"`},
 		{"mattermost", "https://notify.test/mattermost", "application/json", `"text":"Backup failed\nSeverity: warning\nTracking ID: sec_123\nReport: https://example.test/server/security/report/sec_123"`},
 		{"pushover", "https://notify.test/1/messages.json?user=u&token=t", "application/x-www-form-urlencoded", "priority=0"},

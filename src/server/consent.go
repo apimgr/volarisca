@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/logging"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/logging"
 )
 
 // consentCookieName is the cookie used to persist the visitor's cookie

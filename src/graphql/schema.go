@@ -1,9 +1,9 @@
 package graphql
 
-// Schema is the human-readable GraphQL schema string for the Airports
+// Schema is the human-readable GraphQL schema string for the Volarisca
 // API. Per AI.md PART 14 it MUST stay in sync with the resolvers in
 // resolvers.go and with the OpenAPI spec in ../swagger/annotations.go.
-const BaseSchema = `# Airports API GraphQL schema
+const BaseSchema = `# Volarisca API GraphQL schema
 type Airport {
   id: String!
   icao: String

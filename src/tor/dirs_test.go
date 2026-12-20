@@ -116,7 +116,7 @@ func TestWriteFileOverwritesExisting(t *testing.T) {
 }
 
 func TestResolveDirsShape(t *testing.T) {
-	dirs := resolveDirs("airports-test")
+	dirs := resolveDirs("volarisca-test")
 
 	if filepath.Base(dirs.TorrcPath) != "torrc" {
 		t.Errorf("TorrcPath = %s, want basename torrc", dirs.TorrcPath)

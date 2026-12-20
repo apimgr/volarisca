@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/apimgr/airports/src/common/secret"
+	"github.com/apimgr/volarisca/src/common/secret"
 )
 
 // EncryptDNSCredential encrypts one credential value with the configured

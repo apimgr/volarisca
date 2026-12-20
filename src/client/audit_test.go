@@ -24,7 +24,7 @@ func TestCLIUpdateRestartUsesPrivateOneShotFile(t *testing.T) {
 	if _, err := os.Stat(markerPath); !os.IsNotExist(err) {
 		t.Fatalf("one-shot update marker remains: %v", err)
 	}
-	logData, err := os.ReadFile(filepath.Join(home, ".local", "log", "apimgr", "airports", "cli.log"))
+	logData, err := os.ReadFile(filepath.Join(home, ".local", "log", "apimgr", "volarisca", "cli.log"))
 	if err != nil {
 		t.Fatalf("read CLI audit log: %v", err)
 	}

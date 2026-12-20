@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/apimgr/airports/src/config"
-	dbpkg "github.com/apimgr/airports/src/db"
+	"github.com/apimgr/volarisca/src/config"
+	dbpkg "github.com/apimgr/volarisca/src/db"
 )
 
 func TestMaintenanceWriteGateRejectsMutations(t *testing.T) {

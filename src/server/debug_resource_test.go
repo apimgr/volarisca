@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	cachepkg "github.com/apimgr/airports/src/cache"
-	"github.com/apimgr/airports/src/config"
+	cachepkg "github.com/apimgr/volarisca/src/cache"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func TestHandleDebugDBReportsPoolStatistics(t *testing.T) {

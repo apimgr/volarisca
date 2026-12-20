@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/apimgr/airports/src/logging"
+	"github.com/apimgr/volarisca/src/logging"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -71,7 +71,7 @@ func (s *Server) loadCLIRelease(context.Context) (map[string]cliReleaseAsset, er
 	checksums := parseCLIChecksumFile(checksumBytes)
 	assets := make(map[string]cliReleaseAsset)
 	for _, platform := range cliReleasePlatforms {
-		name := "airports-cli-" + platform
+		name := "volarisca-cli-" + platform
 		if strings.HasPrefix(platform, "windows-") {
 			name += ".exe"
 		}
@@ -212,7 +212,7 @@ func isHexSHA256(value string) bool {
 
 func parseCLIReleaseBinary(binary string) (string, bool) {
 	for _, platform := range cliReleasePlatforms {
-		name := "airports-cli-" + platform
+		name := "volarisca-cli-" + platform
 		if strings.HasPrefix(platform, "windows-") {
 			name += ".exe"
 		}

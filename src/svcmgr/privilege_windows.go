@@ -150,7 +150,7 @@ func Daemonize() error {
 }
 
 // ServiceUserIDs is a no-op on Windows — the service runs under a Virtual
-// Service Account (NT SERVICE\airports), which has no numeric UID/GID, per
+// Service Account (NT SERVICE\volarisca), which has no numeric UID/GID, per
 // AI.md PART 23 "Windows Service Account". Callers on Windows never drop
 // privileges via UID/GID switching.
 func ServiceUserIDs() (uid int, gid int, err error) {
@@ -158,7 +158,7 @@ func ServiceUserIDs() (uid int, gid int, err error) {
 }
 
 // DropPrivileges is a no-op on Windows. Privilege containment is handled by
-// the Virtual Service Account (NT SERVICE\airports) at service-install time,
+// the Virtual Service Account (NT SERVICE\volarisca) at service-install time,
 // not by a runtime UID/GID switch, per AI.md PART 23 "Windows Service Account".
 func DropPrivileges(uid, gid int) error {
 	return nil

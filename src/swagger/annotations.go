@@ -6,11 +6,11 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/apimgr/airports/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/i18n"
 )
 
 // BuildSpec returns the annotated OpenAPI 3.0 operation metadata for the
-// Airports API. The running router supplies the authoritative route and
+// Volarisca API. The running router supplies the authoritative route and
 // method set through BuildSpecWithRoutes.
 // version is injected at runtime from the build-time Version variable so
 // the spec always reflects the running binary version. apiVersion is the
@@ -33,12 +33,12 @@ func BuildSpec(version, apiVersion string, lang string, baseURL ...string) map[s
 	return map[string]interface{}{
 		"openapi": "3.0.0",
 		"info": map[string]interface{}{
-			"title":       "Airports API",
+			"title":       "Volarisca API",
 			"description": t("swagger.info_description"),
 			"version":     version,
 			"contact": map[string]string{
-				"name": "Airports API",
-				"url":  "https://github.com/apimgr/airports",
+				"name": "Volarisca API",
+				"url":  "https://github.com/apimgr/volarisca",
 			},
 			"license": map[string]string{
 				"name": "MIT",

@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/apimgr/airports/src/swagger"
+	"github.com/apimgr/volarisca/src/swagger"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -133,13 +133,13 @@ func (s *Server) dispatchMCP(r *http.Request, request mcpRequest, version string
 		return map[string]interface{}{
 			"supportedProtocolVersions": []string{currentMCPVersion},
 			"capabilities":              map[string]interface{}{"tools": map[string]interface{}{}},
-			"_meta":                     map[string]interface{}{"io.modelcontextprotocol/serverInfo": map[string]string{"name": "airports", "version": Version}},
+			"_meta":                     map[string]interface{}{"io.modelcontextprotocol/serverInfo": map[string]string{"name": "volarisca", "version": Version}},
 		}, 0, ""
 	case "initialize":
 		return map[string]interface{}{
 			"protocolVersion": currentMCPVersion,
 			"capabilities":    map[string]interface{}{"tools": map[string]interface{}{}},
-			"serverInfo":      map[string]string{"name": "airports", "version": Version},
+			"serverInfo":      map[string]string{"name": "volarisca", "version": Version},
 		}, 0, ""
 	case "notifications/initialized":
 		return nil, 0, ""

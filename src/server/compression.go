@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func gzipCompressionMiddleware(settings func() config.CompressionConfig) func(http.Handler) http.Handler {

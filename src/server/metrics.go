@@ -9,12 +9,12 @@ import (
 	"sync"
 	"time"
 
-	cachepkg "github.com/apimgr/airports/src/cache"
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/config"
-	dbpkg "github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/logging"
-	torpkg "github.com/apimgr/airports/src/tor"
+	cachepkg "github.com/apimgr/volarisca/src/cache"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/config"
+	dbpkg "github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/logging"
+	torpkg "github.com/apimgr/volarisca/src/tor"
 	"github.com/go-chi/chi/v5"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -23,7 +23,7 @@ import (
 	"github.com/shirou/gopsutil/v4/mem"
 )
 
-// appMetrics holds all registered Prometheus metrics for the airports server.
+// appMetrics holds all registered Prometheus metrics for the Volarisca server.
 type appMetrics struct {
 	registry       *prometheus.Registry
 	remoteDelivery *logging.RemoteDelivery
@@ -738,7 +738,7 @@ func grafanaMetricsDashboard() map[string]interface{} {
 		"time":       map[string]string{"from": "now-6h", "to": "now"},
 		"timepicker": map[string]interface{}{"refresh_intervals": []string{"10s", "30s", "1m", "5m", "15m", "30m", "1h", "2h", "1d"}},
 		"timezone":   "utc",
-		"title":      "Airports Metrics",
+		"title":      "Volarisca Metrics",
 		"uid":        "airports-metrics",
 		"version":    1,
 	}

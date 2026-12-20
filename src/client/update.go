@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/paths"
 	"github.com/google/uuid"
 	"golang.org/x/mod/semver"
 )
@@ -49,7 +49,7 @@ func checkCLIRelease(ctx context.Context, c *client) (cliAutodiscover, cliReleas
 		return result, cliRelease{}, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "airports-cli/"+Version)
+	req.Header.Set("User-Agent", "volarisca-cli/"+Version)
 	req.Header.Set("X-Request-ID", uuid.NewString())
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
@@ -109,7 +109,7 @@ func downloadAndReplaceCLI(ctx context.Context, c *client, release cliRelease) e
 		return err
 	}
 	request.Header.Set("Accept", "application/octet-stream")
-	request.Header.Set("User-Agent", "airports-cli/"+Version)
+	request.Header.Set("User-Agent", "volarisca-cli/"+Version)
 	request.Header.Set("X-Request-ID", uuid.NewString())
 	if c.token != "" {
 		request.Header.Set("Authorization", "Bearer "+c.token)
@@ -188,7 +188,7 @@ func cliBinaryDownloadURL(serverURL string) (string, *url.URL, error) {
 	if !strings.EqualFold(base.Scheme, "https") {
 		return "", nil, errors.New("CLI updates require an HTTPS server URL")
 	}
-	base.Path = strings.TrimRight(base.Path, "/") + "/cli/binaries/airports-cli-" + runtime.GOOS + "-" + runtime.GOARCH
+	base.Path = strings.TrimRight(base.Path, "/") + "/cli/binaries/volarisca-cli-" + runtime.GOOS + "-" + runtime.GOARCH
 	base.RawQuery, base.Fragment = "", ""
 	return base.String(), base, nil
 }
@@ -278,7 +278,7 @@ func checkAndMaybeUpdateCLI(c *client, cfg *cliConfig, action string) error {
 	if !shouldUpdate {
 		if minRequired {
 			writeCLIAudit("cli.update_forced", "current_version="+strconv.Quote(Version)+" minimum="+strconv.Quote(metadata.MinVersion))
-			return fmt.Errorf("this CLI is too old; the server requires %s — run 'airports-cli --update yes' to upgrade", metadata.MinVersion)
+			return fmt.Errorf("this CLI is too old; the server requires %s — run 'volarisca-cli --update yes' to upgrade", metadata.MinVersion)
 		}
 		return nil
 	}
@@ -292,5 +292,5 @@ func cliBinaryDisplayName() string {
 	if len(os.Args) > 0 {
 		return filepath.Base(os.Args[0])
 	}
-	return "airports-cli"
+	return "volarisca-cli"
 }

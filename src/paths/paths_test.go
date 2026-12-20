@@ -63,12 +63,12 @@ func TestGetDefaultDirs_CurrentPrivilege(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("XDG_DATA_HOME", "")
 
-	configDir, dataDir, logsDir := GetDefaultDirs("airports")
+	configDir, dataDir, logsDir := GetDefaultDirs("volarisca")
 
 	if os.Geteuid() == 0 {
-		wantConfig := filepath.Join("/etc", OrgName, "airports")
-		wantData := filepath.Join("/var/lib", OrgName, "airports")
-		wantLogs := filepath.Join("/var/log", OrgName, "airports")
+		wantConfig := filepath.Join("/etc", OrgName, "volarisca")
+		wantData := filepath.Join("/var/lib", OrgName, "volarisca")
+		wantLogs := filepath.Join("/var/log", OrgName, "volarisca")
 		if configDir != wantConfig {
 			t.Errorf("configDir = %q, want %q", configDir, wantConfig)
 		}
@@ -81,9 +81,9 @@ func TestGetDefaultDirs_CurrentPrivilege(t *testing.T) {
 		return
 	}
 
-	wantConfig := filepath.Join(scratch, ".config", OrgName, "airports")
-	wantData := filepath.Join(scratch, ".local", "share", OrgName, "airports")
-	wantLogs := filepath.Join(scratch, ".local", "log", OrgName, "airports")
+	wantConfig := filepath.Join(scratch, ".config", OrgName, "volarisca")
+	wantData := filepath.Join(scratch, ".local", "share", OrgName, "volarisca")
+	wantLogs := filepath.Join(scratch, ".local", "log", OrgName, "volarisca")
 	if configDir != wantConfig {
 		t.Errorf("configDir = %q, want %q", configDir, wantConfig)
 	}
@@ -112,10 +112,10 @@ func TestGetDefaultDirs_XDGOverride(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", customConfig)
 	t.Setenv("XDG_DATA_HOME", customData)
 
-	configDir, dataDir, _ := GetDefaultDirs("airports")
+	configDir, dataDir, _ := GetDefaultDirs("volarisca")
 
-	wantConfig := filepath.Join(customConfig, OrgName, "airports")
-	wantData := filepath.Join(customData, OrgName, "airports")
+	wantConfig := filepath.Join(customConfig, OrgName, "volarisca")
+	wantData := filepath.Join(customData, OrgName, "volarisca")
 	if configDir != wantConfig {
 		t.Errorf("configDir = %q, want %q", configDir, wantConfig)
 	}
@@ -397,41 +397,41 @@ func requireRootLinux(t *testing.T) {
 
 func TestGetCacheDir(t *testing.T) {
 	requireRootLinux(t)
-	want := filepath.Join("/var/cache", OrgName, "airports")
-	if got := GetCacheDir("airports"); got != want {
-		t.Errorf("GetCacheDir(%q) = %q, want %q", "airports", got, want)
+	want := filepath.Join("/var/cache", OrgName, "volarisca")
+	if got := GetCacheDir("volarisca"); got != want {
+		t.Errorf("GetCacheDir(%q) = %q, want %q", "volarisca", got, want)
 	}
 }
 
 func TestGetPIDFile(t *testing.T) {
 	requireRootLinux(t)
-	want := filepath.Join("/var/run", OrgName, "airports.pid")
-	if got := GetPIDFile("airports"); got != want {
-		t.Errorf("GetPIDFile(%q) = %q, want %q", "airports", got, want)
+	want := filepath.Join("/var/run", OrgName, "volarisca.pid")
+	if got := GetPIDFile("volarisca"); got != want {
+		t.Errorf("GetPIDFile(%q) = %q, want %q", "volarisca", got, want)
 	}
 }
 
 func TestGetSSLDir(t *testing.T) {
 	requireRootLinux(t)
-	want := filepath.Join("/etc", OrgName, "airports", "ssl")
-	if got := GetSSLDir("airports"); got != want {
-		t.Errorf("GetSSLDir(%q) = %q, want %q", "airports", got, want)
+	want := filepath.Join("/etc", OrgName, "volarisca", "ssl")
+	if got := GetSSLDir("volarisca"); got != want {
+		t.Errorf("GetSSLDir(%q) = %q, want %q", "volarisca", got, want)
 	}
 }
 
 func TestGetSecurityDir(t *testing.T) {
 	requireRootLinux(t)
-	want := filepath.Join("/var/lib", OrgName, "airports", "security")
-	if got := GetSecurityDir("airports"); got != want {
-		t.Errorf("GetSecurityDir(%q) = %q, want %q", "airports", got, want)
+	want := filepath.Join("/var/lib", OrgName, "volarisca", "security")
+	if got := GetSecurityDir("volarisca"); got != want {
+		t.Errorf("GetSecurityDir(%q) = %q, want %q", "volarisca", got, want)
 	}
 }
 
 func TestGetSQLiteDBPath(t *testing.T) {
 	requireRootLinux(t)
-	want := filepath.Join("/var/lib", OrgName, "airports", "db")
-	if got := GetSQLiteDBPath("airports"); got != want {
-		t.Errorf("GetSQLiteDBPath(%q) = %q, want %q", "airports", got, want)
+	want := filepath.Join("/var/lib", OrgName, "volarisca", "db")
+	if got := GetSQLiteDBPath("volarisca"); got != want {
+		t.Errorf("GetSQLiteDBPath(%q) = %q, want %q", "volarisca", got, want)
 	}
 }
 
@@ -447,23 +447,23 @@ func TestSystemPathsKeepStartupPrivilegeAfterDrop(t *testing.T) {
 		startedElevated = origStartedElevated
 	})
 
-	_, dataDir, _ := GetDefaultDirs("airports")
-	if want := filepath.Join("/var/lib", OrgName, "airports"); dataDir != want {
+	_, dataDir, _ := GetDefaultDirs("volarisca")
+	if want := filepath.Join("/var/lib", OrgName, "volarisca"); dataDir != want {
 		t.Errorf("GetDefaultDirs data directory = %q, want startup system path %q", dataDir, want)
 	}
-	if want := filepath.Join("/var/lib", OrgName, "airports", "db"); GetSQLiteDBPath("airports") != want {
-		t.Errorf("GetSQLiteDBPath = %q, want startup system path %q", GetSQLiteDBPath("airports"), want)
+	if want := filepath.Join("/var/lib", OrgName, "volarisca", "db"); GetSQLiteDBPath("volarisca") != want {
+		t.Errorf("GetSQLiteDBPath = %q, want startup system path %q", GetSQLiteDBPath("volarisca"), want)
 	}
-	if want := filepath.Join("/var/cache", OrgName, "airports"); GetCacheDir("airports") != want {
-		t.Errorf("GetCacheDir = %q, want startup system path %q", GetCacheDir("airports"), want)
+	if want := filepath.Join("/var/cache", OrgName, "volarisca"); GetCacheDir("volarisca") != want {
+		t.Errorf("GetCacheDir = %q, want startup system path %q", GetCacheDir("volarisca"), want)
 	}
 }
 
 func TestGetTorDir(t *testing.T) {
 	requireRootLinux(t)
-	want := filepath.Join("/var/lib", OrgName, "airports", "tor")
-	if got := GetTorDir("airports"); got != want {
-		t.Errorf("GetTorDir(%q) = %q, want %q", "airports", got, want)
+	want := filepath.Join("/var/lib", OrgName, "volarisca", "tor")
+	if got := GetTorDir("volarisca"); got != want {
+		t.Errorf("GetTorDir(%q) = %q, want %q", "volarisca", got, want)
 	}
 }
 
@@ -471,9 +471,9 @@ func TestGetTorDir(t *testing.T) {
 // the host-OS root/user split, matching GetSecurityDir's container behavior.
 func TestGetTorDirContainer(t *testing.T) {
 	withRunningInContainer(t, true)
-	want := filepath.Join("/data", "airports", "tor")
-	if got := GetTorDir("airports"); got != want {
-		t.Errorf("GetTorDir(%q) = %q, want %q", "airports", got, want)
+	want := filepath.Join("/data", "volarisca", "tor")
+	if got := GetTorDir("volarisca"); got != want {
+		t.Errorf("GetTorDir(%q) = %q, want %q", "volarisca", got, want)
 	}
 }
 
@@ -489,7 +489,7 @@ func TestGetTorDirAllPlatforms(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", "")
 	t.Setenv("XDG_DATA_HOME", "")
 
-	const projectName = "airports"
+	const projectName = "volarisca"
 	tests := []struct {
 		goos string
 		root bool
@@ -580,7 +580,7 @@ func TestHasSystemServiceManager(t *testing.T) {
 		{name: "systemd service", invocationID: "service-id", want: true},
 		{name: "systemd init", parentPID: 1, systemdInit: true, want: true},
 		{name: "manual launch in systemd system container", parentPID: 42, systemdInit: true, systemContainer: true, want: true},
-		{name: "OpenRC service", openRCService: "airports", want: true},
+		{name: "OpenRC service", openRCService: "volarisca", want: true},
 		{name: "OpenRC init", parentPID: 1, openRCInit: true, want: true},
 		{name: "manual launch in OpenRC system container", parentPID: 42, openRCInit: true, systemContainer: true, want: true},
 		{name: "application process under init", parentPID: 2, systemdInit: true, openRCInit: true, want: false},
@@ -598,7 +598,7 @@ func TestHasSystemServiceManager(t *testing.T) {
 // TestIsAppRuntimeContainer_MissingBinary confirms the toolchain/test
 // container (tini as PID 1, /config and /data both present per the
 // generic casjaysdev/go:latest image) still resolves false because the
-// built "airports" binary is not installed at appBinaryPath here — this is
+// built "volarisca" binary is not installed at appBinaryPath here — this is
 // exactly the false-positive this check exists to avoid.
 func TestIsAppRuntimeContainer_MissingBinary(t *testing.T) {
 	if runtime.GOOS != "linux" {
@@ -608,7 +608,7 @@ func TestIsAppRuntimeContainer_MissingBinary(t *testing.T) {
 		t.Skip("appBinaryPath unexpectedly present in this environment")
 	}
 	if isAppRuntimeContainer() {
-		t.Error("isAppRuntimeContainer() = true, want false (no airports binary installed)")
+		t.Error("isAppRuntimeContainer() = true, want false (no volarisca binary installed)")
 	}
 }
 
@@ -650,11 +650,11 @@ func withGOOS(t *testing.T, goos string) {
 func TestGetDefaultDirs_ContainerOverride(t *testing.T) {
 	withRunningInContainer(t, true)
 
-	configDir, dataDir, logsDir := GetDefaultDirs("airports")
+	configDir, dataDir, logsDir := GetDefaultDirs("volarisca")
 
-	wantConfig := filepath.Join("/config", "airports")
-	wantData := filepath.Join("/data", "airports")
-	wantLogs := filepath.Join("/data", "log", "airports")
+	wantConfig := filepath.Join("/config", "volarisca")
+	wantData := filepath.Join("/data", "volarisca")
+	wantLogs := filepath.Join("/data", "log", "volarisca")
 	if configDir != wantConfig {
 		t.Errorf("configDir = %q, want %q", configDir, wantConfig)
 	}
@@ -683,11 +683,11 @@ func TestGetDefaultDirs_NonRootOverride(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("XDG_DATA_HOME", "")
 
-	configDir, dataDir, logsDir := GetDefaultDirs("airports")
+	configDir, dataDir, logsDir := GetDefaultDirs("volarisca")
 
-	wantConfig := filepath.Join(home, ".config", OrgName, "airports")
-	wantData := filepath.Join(home, ".local", "share", OrgName, "airports")
-	wantLogs := filepath.Join(home, ".local", "log", OrgName, "airports")
+	wantConfig := filepath.Join(home, ".config", OrgName, "volarisca")
+	wantData := filepath.Join(home, ".local", "share", OrgName, "volarisca")
+	wantLogs := filepath.Join(home, ".local", "log", OrgName, "volarisca")
 	if configDir != wantConfig {
 		t.Errorf("configDir = %q, want %q", configDir, wantConfig)
 	}
@@ -720,37 +720,37 @@ func dirGetterCases(t *testing.T, scratch string) []struct {
 		{
 			name:       "GetCacheDir",
 			fn:         GetCacheDir,
-			container:  filepath.Join("/data", "airports", "cache"),
-			root:       filepath.Join("/var/cache", OrgName, "airports"),
-			nonRootDir: filepath.Join(scratch, ".cache", OrgName, "airports"),
+			container:  filepath.Join("/data", "volarisca", "cache"),
+			root:       filepath.Join("/var/cache", OrgName, "volarisca"),
+			nonRootDir: filepath.Join(scratch, ".cache", OrgName, "volarisca"),
 		},
 		{
 			name:       "GetPIDFile",
 			fn:         GetPIDFile,
-			container:  filepath.Join("/data", "airports", "airports.pid"),
-			root:       filepath.Join("/var/run", OrgName, "airports.pid"),
-			nonRootDir: filepath.Join(scratch, ".local", "share", OrgName, "airports", "airports.pid"),
+			container:  filepath.Join("/data", "volarisca", "volarisca.pid"),
+			root:       filepath.Join("/var/run", OrgName, "volarisca.pid"),
+			nonRootDir: filepath.Join(scratch, ".local", "share", OrgName, "volarisca", "volarisca.pid"),
 		},
 		{
 			name:       "GetSSLDir",
 			fn:         GetSSLDir,
-			container:  filepath.Join("/config", "airports", "ssl"),
-			root:       filepath.Join("/etc", OrgName, "airports", "ssl"),
-			nonRootDir: filepath.Join(scratch, ".config", OrgName, "airports", "ssl"),
+			container:  filepath.Join("/config", "volarisca", "ssl"),
+			root:       filepath.Join("/etc", OrgName, "volarisca", "ssl"),
+			nonRootDir: filepath.Join(scratch, ".config", OrgName, "volarisca", "ssl"),
 		},
 		{
 			name:       "GetSecurityDir",
 			fn:         GetSecurityDir,
-			container:  filepath.Join("/data", "airports", "security"),
-			root:       filepath.Join("/var/lib", OrgName, "airports", "security"),
-			nonRootDir: filepath.Join(scratch, ".local", "share", OrgName, "airports", "security"),
+			container:  filepath.Join("/data", "volarisca", "security"),
+			root:       filepath.Join("/var/lib", OrgName, "volarisca", "security"),
+			nonRootDir: filepath.Join(scratch, ".local", "share", OrgName, "volarisca", "security"),
 		},
 		{
 			name:       "GetSQLiteDBPath",
 			fn:         GetSQLiteDBPath,
 			container:  filepath.Join("/data", "db", "sqlite"),
-			root:       filepath.Join("/var/lib", OrgName, "airports", "db"),
-			nonRootDir: filepath.Join(scratch, ".local", "share", OrgName, "airports", "db"),
+			root:       filepath.Join("/var/lib", OrgName, "volarisca", "db"),
+			nonRootDir: filepath.Join(scratch, ".local", "share", OrgName, "volarisca", "db"),
 		},
 	}
 }
@@ -759,7 +759,7 @@ func TestDirGetters_Container(t *testing.T) {
 	withRunningInContainer(t, true)
 	for _, tt := range dirGetterCases(t, "") {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.fn("airports"); got != tt.container {
+			if got := tt.fn("volarisca"); got != tt.container {
 				t.Errorf("%s(container) = %q, want %q", tt.name, got, tt.container)
 			}
 		})
@@ -774,7 +774,7 @@ func TestDirGetters_Root(t *testing.T) {
 	withRootOrAdmin(t, true)
 	for _, tt := range dirGetterCases(t, "") {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.fn("airports"); got != tt.root {
+			if got := tt.fn("volarisca"); got != tt.root {
 				t.Errorf("%s(root) = %q, want %q", tt.name, got, tt.root)
 			}
 		})
@@ -797,7 +797,7 @@ func TestDirGetters_NonRoot(t *testing.T) {
 
 	for _, tt := range dirGetterCases(t, home) {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.fn("airports"); got != tt.nonRootDir {
+			if got := tt.fn("volarisca"); got != tt.nonRootDir {
 				t.Errorf("%s(non-root) = %q, want %q", tt.name, got, tt.nonRootDir)
 			}
 		})
@@ -936,7 +936,7 @@ func TestAllOSBranches(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", "")
 	t.Setenv("XDG_CACHE_HOME", "")
 
-	const projectName = "airports"
+	const projectName = "volarisca"
 	for _, goos := range []string{"windows", "darwin", "freebsd", "linux"} {
 		for _, root := range []bool{true, false} {
 			name := goos + "/root=" + strconvBool(root)

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func TestRemoteCacheSyncFallbackAndReconciliation(t *testing.T) {
@@ -143,7 +143,7 @@ func TestRemoteCacheUsesRemoteWhenStaleAndKeepsFailedWritesLocalState(t *testing
 func TestDatabaseCacheFileAndDirectoryPermissions(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "cache")
 	path := filepath.Join(dir, "cache.db")
-	database, err := openDatabaseCache(config.DatabaseCacheConfig{Path: path}, "airports-test", "")
+	database, err := openDatabaseCache(config.DatabaseCacheConfig{Path: path}, "volarisca-test", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestDatabaseCacheFileAndDirectoryPermissions(t *testing.T) {
 
 func TestDatabaseCacheDefaultPathUsesResolvedDataDirectory(t *testing.T) {
 	dataDir := t.TempDir()
-	database, err := openDatabaseCache(config.DatabaseCacheConfig{}, "airports-test", dataDir)
+	database, err := openDatabaseCache(config.DatabaseCacheConfig{}, "volarisca-test", dataDir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func newCacheTestStore(t *testing.T) *Store {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cache, err := openDatabaseCache(config.DatabaseCacheConfig{Path: filepath.Join(dir, "cache", "cache.db")}, "airports-test", dir)
+	cache, err := openDatabaseCache(config.DatabaseCacheConfig{Path: filepath.Join(dir, "cache", "cache.db")}, "volarisca-test", dir)
 	if err != nil {
 		_ = remote.Close()
 		t.Fatal(err)

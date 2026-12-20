@@ -33,7 +33,7 @@ func TestBuildDateFromEpoch(t *testing.T) {
 
 func TestBuildInfoFormat(t *testing.T) {
 	info := BuildInfo{Version: "1.2.3", CommitID: "abc1234", BuildDate: "2025-12-07T04:25:13Z"}
-	if got, want := info.Format("airports"), "airports 1.2.3 (commit abc1234, built 2025-12-07T04:25:13Z)"; got != want {
+	if got, want := info.Format("volarisca"), "volarisca 1.2.3 (commit abc1234, built 2025-12-07T04:25:13Z)"; got != want {
 		t.Errorf("BuildInfo.Format() = %q, want %q", got, want)
 	}
 }

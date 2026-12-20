@@ -694,7 +694,7 @@ func TestHandleServiceWorker(t *testing.T) {
 		"FETCH_TIMEOUT_MS = 30000",
 		"status: 504",
 		"caches.keys()",
-		"const CACHE_PREFIX = 'airports-cache-'",
+		"const CACHE_PREFIX = 'volarisca-cache-'",
 		"const CACHE_NAME = CACHE_PREFIX + '" + Version + "-" + CommitID + "'",
 		"MAX_CACHE_BYTES = 50 * 1024 * 1024",
 		"CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000",
@@ -773,7 +773,7 @@ func TestHandleAutodiscover(t *testing.T) {
 	if api["current_version"] != s.config.Server.APIVersion {
 		t.Errorf("api[current_version] = %v, want %q", api["current_version"], s.config.Server.APIVersion)
 	}
-	if data["name"] != "airports" || data["version"] != Version {
+	if data["name"] != "volarisca" || data["version"] != Version {
 		t.Errorf("name/version = %v/%v", data["name"], data["version"])
 	}
 	if data["cli_min_version"] != "1.2.3" {

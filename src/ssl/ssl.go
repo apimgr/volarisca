@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apimgr/airports/src/common/urlvars"
+	"github.com/apimgr/volarisca/src/common/urlvars"
 	"golang.org/x/crypto/acme"
 	"golang.org/x/crypto/acme/autocert"
 )

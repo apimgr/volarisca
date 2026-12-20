@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	paths "github.com/apimgr/airports/src/paths"
+	paths "github.com/apimgr/volarisca/src/paths"
 )
 
 func TestDefaultI2PConfigIsOptIn(t *testing.T) {

@@ -1,7 +1,7 @@
-// airports-cli: command-line client for the airports API.
+// volarisca-cli: command-line client for the Volarisca API.
 //
 // This is the REQUIRED client binary per AI.md spec. It queries a configured
-// Airports server and prints results to
+// Volarisca server and prints results to
 // stdout. It does NOT bundle any airport data of its own; the server is
 // the source of truth.
 package main
@@ -24,16 +24,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/client/gui"
-	"github.com/apimgr/airports/src/client/tui"
-	appbanner "github.com/apimgr/airports/src/common/banner"
-	"github.com/apimgr/airports/src/common/display"
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/terminal"
-	commonversion "github.com/apimgr/airports/src/common/version"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/mode"
-	"github.com/apimgr/airports/src/shellcompl"
+	"github.com/apimgr/volarisca/src/client/gui"
+	"github.com/apimgr/volarisca/src/client/tui"
+	appbanner "github.com/apimgr/volarisca/src/common/banner"
+	"github.com/apimgr/volarisca/src/common/display"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/terminal"
+	commonversion "github.com/apimgr/volarisca/src/common/version"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/mode"
+	"github.com/apimgr/volarisca/src/shellcompl"
 	"github.com/google/uuid"
 	"gopkg.in/yaml.v3"
 )
@@ -78,7 +78,7 @@ func honorNoColor() bool {
 	return os.Getenv("NO_COLOR") != ""
 }
 
-// cliConfig holds the persisted settings for airports-cli. Every flag that
+// cliConfig holds the persisted settings for volarisca-cli. Every flag that
 // makes sense to persist gets a matching field here (PART 32: "every CLI
 // flag configurable via cli.yml with a documented default").
 type cliConfig struct {
@@ -170,25 +170,53 @@ func (c cliColorValue) MarshalYAML() (interface{}, error) {
 }
 
 // cliConfigDir returns the OS-appropriate directory for CLI config profiles.
-// Precedence: $XDG_CONFIG_HOME/apimgr/airports (Linux/macOS XDG standard),
-// then $HOME/.config/apimgr/airports.
+// Precedence: $XDG_CONFIG_HOME/apimgr/volarisca (Linux/macOS XDG standard),
+// then $HOME/.config/apimgr/volarisca.
 func cliConfigDir() (string, error) {
+	var base string
 	if runtime.GOOS == "windows" {
-		base := os.Getenv("APPDATA")
+		base = os.Getenv("APPDATA")
 		if base == "" {
 			return "", errors.New("cannot determine APPDATA directory")
 		}
-		return filepath.Join(base, "apimgr", "airports"), nil
-	}
-	base := os.Getenv("XDG_CONFIG_HOME")
-	if base == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", fmt.Errorf("cannot determine home directory: %w", err)
+	} else {
+		base = os.Getenv("XDG_CONFIG_HOME")
+		if base == "" {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				return "", fmt.Errorf("cannot determine home directory: %w", err)
+			}
+			base = filepath.Join(home, ".config")
 		}
-		base = filepath.Join(home, ".config")
 	}
-	return filepath.Join(base, "apimgr", "airports"), nil
+	newDir := filepath.Join(base, "apimgr", "volarisca")
+	oldDir := filepath.Join(base, "apimgr", "airports")
+	if err := migrateLegacyCLIConfigDir(oldDir, newDir); err != nil {
+		return "", err
+	}
+	return newDir, nil
+}
+
+func migrateLegacyCLIConfigDir(oldDir, newDir string) error {
+	oldInfo, err := os.Lstat(oldDir)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("inspect legacy CLI configuration directory %q: %w", oldDir, err)
+	}
+	if !oldInfo.IsDir() || oldInfo.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("legacy CLI configuration path %q is not a real directory", oldDir)
+	}
+	if _, err := os.Lstat(newDir); err == nil {
+		return fmt.Errorf("cannot migrate CLI configuration %q: destination %q already exists", oldDir, newDir)
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("inspect new CLI configuration directory %q: %w", newDir, err)
+	}
+	if err := os.Rename(oldDir, newDir); err != nil {
+		return fmt.Errorf("migrate CLI configuration directory %q to %q: %w", oldDir, newDir, err)
+	}
+	return nil
 }
 
 // cliConfigPath resolves a --config NAME value to an on-disk path. Per PART
@@ -1026,7 +1054,7 @@ func executeRawRequest(ctx context.Context, c *client, method, path string, quer
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("X-Request-ID", uuid.NewString())
-	req.Header.Set("User-Agent", "airports-cli/"+Version)
+	req.Header.Set("User-Agent", "volarisca-cli/"+Version)
 	if payload != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -1162,7 +1190,7 @@ func printUsage(w io.Writer, binaryName string, lang string) {
 	_, _ = fmt.Fprintf(w, `  %[1]s search "kennedy"
   %[1]s get KJFK
   %[1]s nearby 40.7128 -74.0060 5
-  %[1]s --server https://airports.example.com health
+  %[1]s --server https://volarisca.example.com health
 `, binaryName)
 }
 
@@ -1252,7 +1280,7 @@ func (c *client) get(ctx context.Context, fullURL string, out any) ([]byte, erro
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("X-Request-ID", uuid.NewString())
-	req.Header.Set("User-Agent", "airports-cli/"+Version)
+	req.Header.Set("User-Agent", "volarisca-cli/"+Version)
 	if c.lang != "" {
 		req.Header.Set("Accept-Language", c.lang)
 	}

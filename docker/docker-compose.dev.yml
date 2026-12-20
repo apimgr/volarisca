@@ -1,4 +1,4 @@
-name: airports
+name: volarisca
 
 # Development Docker Compose Configuration
 # HUMAN USE ONLY — AI/automated tooling must NOT run this file.
@@ -9,10 +9,10 @@ x-logging: &default-logging
   driver: json-file
 
 services:
-  airports:
-    image: ghcr.io/apimgr/airports:devel
-    container_name: airports-app
-    hostname: airports
+  volarisca:
+    image: ghcr.io/apimgr/volarisca:devel
+    container_name: volarisca-app
+    hostname: volarisca
     restart: always
     pull_policy: always
     logging: *default-logging
@@ -27,15 +27,15 @@ services:
       - ./volumes/config:/config
       - ./volumes/data:/data
     healthcheck:
-      test: ["CMD", "/usr/local/bin/airports", "--status"]
+      test: ["CMD", "/usr/local/bin/volarisca", "--status"]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 90s
     networks:
-      - airports
+      - volarisca
 
 networks:
-  airports:
-    name: airports
+  volarisca:
+    name: volarisca
     external: false

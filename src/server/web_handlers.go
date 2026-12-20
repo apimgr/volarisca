@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/apimgr/airports/src/airports"
-	"github.com/apimgr/airports/src/common/i18n"
+	"github.com/apimgr/volarisca/src/airports"
+	"github.com/apimgr/volarisca/src/common/i18n"
 	"github.com/go-chi/chi/v5"
 )
 

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/logging"
+	"github.com/apimgr/volarisca/src/logging"
 )
 
 type privacyAuditRecorder struct{ events []string }

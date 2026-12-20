@@ -12,9 +12,9 @@ import (
 	"runtime"
 	"strings"
 
-	cachepkg "github.com/apimgr/airports/src/cache"
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/config"
+	cachepkg "github.com/apimgr/volarisca/src/cache"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/config"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -219,7 +219,7 @@ func debugBinaryName() string {
 			return name
 		}
 	}
-	return "airports"
+	return "volarisca"
 }
 
 // handleDebugPprofCmdline preserves pprof's NUL-terminated response format while

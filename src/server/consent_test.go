@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func TestHandleServerConsentChoices(t *testing.T) {

@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/paths"
 )
 
 const cacheMetaDDL = `CREATE TABLE IF NOT EXISTS cache_meta (

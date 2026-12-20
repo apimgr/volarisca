@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	commonhttputil "github.com/apimgr/airports/src/common/httputil"
-	"github.com/apimgr/airports/src/common/i18n"
+	commonhttputil "github.com/apimgr/volarisca/src/common/httputil"
+	"github.com/apimgr/volarisca/src/common/i18n"
 )
 
 func URLNormalizeMiddleware(next http.Handler) http.Handler {

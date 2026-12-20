@@ -13,12 +13,12 @@ import (
 	"time"
 
 	"github.com/ProtonMail/go-crypto/openpgp"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/logging"
-	"github.com/apimgr/airports/src/security/pgp"
-	"github.com/apimgr/airports/src/server"
-	"github.com/apimgr/airports/src/svcmgr"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/logging"
+	"github.com/apimgr/volarisca/src/security/pgp"
+	"github.com/apimgr/volarisca/src/server"
+	"github.com/apimgr/volarisca/src/svcmgr"
 )
 
 func closeTestResource(t *testing.T, name string, closeResource func() error) {
@@ -33,7 +33,7 @@ func closeTestResource(t *testing.T, name string, closeResource func() error) {
 func TestFinalizeBackupPairRestoresPreviousPairWhenIncrementalRenameFails(t *testing.T) {
 	backupDir := newMainTestDir(t)
 	fullPath := filepath.Join(backupDir, "airports_backup_previous.tar.gz")
-	incPath := filepath.Join(backupDir, "airports-daily.tar.gz")
+	incPath := filepath.Join(backupDir, "volarisca-daily.tar.gz")
 	fullTemp := filepath.Join(backupDir, "full.pending.tar.gz")
 	incTemp := filepath.Join(backupDir, "incremental.pending.tar.gz")
 	files := map[string]string{
@@ -334,7 +334,7 @@ func TestGeneratePGPKeyPersistsEncryptedKeypairAndMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := config.DefaultApplicationConfig()
-	cfg.Server.Branding.Title = "Airports"
+	cfg.Server.Branding.Title = "Volarisca"
 	cfg.Server.Contact.Security.Email = "security@example.org"
 	keyDir := filepath.Join(root, "security")
 	privatePath := filepath.Join(keyDir, "pgp.priv.asc.enc")
@@ -383,7 +383,7 @@ func TestRotatePGPKeyReencryptsReportsAndKeepsRecoveryKey(t *testing.T) {
 	privatePath := filepath.Join(keyDir, "pgp.priv.asc.enc")
 	publicPath := filepath.Join(keyDir, "pgp.pub.asc")
 	secret := bytes.Repeat([]byte{0x53}, 32)
-	oldKey, err := pgp.Generate("Airports Security", "security@example.org", time.Now().UTC())
+	oldKey, err := pgp.Generate("Volarisca Security", "security@example.org", time.Now().UTC())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -405,7 +405,7 @@ func TestRotatePGPKeyReencryptsReportsAndKeepsRecoveryKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := config.DefaultApplicationConfig()
-	cfg.Server.Branding.Title = "Airports"
+	cfg.Server.Branding.Title = "Volarisca"
 	cfg.Server.Contact.Security.Email = "security@example.org"
 	logs := logging.NewLogManager(filepath.Join(root, "logs"), logging.LogManagerConfig{})
 	closeTestResource(t, "log manager", logs.Close)
@@ -456,7 +456,7 @@ func TestPGPPrivateExportRateLimitAndDelete(t *testing.T) {
 	privatePath := filepath.Join(keyDir, "pgp.priv.asc.enc")
 	publicPath := filepath.Join(keyDir, "pgp.pub.asc")
 	secret := bytes.Repeat([]byte{0x62}, 32)
-	key, err := pgp.Generate("Airports Security", "security@example.org", time.Now().UTC())
+	key, err := pgp.Generate("Volarisca Security", "security@example.org", time.Now().UTC())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -515,7 +515,7 @@ func TestImportPGPPrivateKeyPersistsIdentityAndPublicKey(t *testing.T) {
 	if err := ensurePGPMetadataSchema(database); err != nil {
 		t.Fatal(err)
 	}
-	key, err := pgp.Generate("Airports Security", "security@example.org", time.Now().UTC())
+	key, err := pgp.Generate("Volarisca Security", "security@example.org", time.Now().UTC())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -527,7 +527,7 @@ func TestImportPGPPrivateKeyPersistsIdentityAndPublicKey(t *testing.T) {
 	privatePath := filepath.Join(keyDir, "pgp.priv.asc.enc")
 	publicPath := filepath.Join(keyDir, "pgp.pub.asc")
 	cfg := config.DefaultApplicationConfig()
-	cfg.Server.Branding.Title = "Airports"
+	cfg.Server.Branding.Title = "Volarisca"
 	cfg.Server.Contact.Security.Email = "security@example.org"
 	secret := bytes.Repeat([]byte{0x19}, 32)
 	logs := logging.NewLogManager(filepath.Join(root, "logs"), logging.LogManagerConfig{})

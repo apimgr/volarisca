@@ -1,4 +1,4 @@
-name: airports
+name: volarisca
 
 # Production Docker Compose Configuration
 # Defaults work without a .env file; inline fallbacks support operator overrides.
@@ -10,10 +10,10 @@ x-logging: &default-logging
   driver: json-file
 
 services:
-  airports:
-    image: ghcr.io/apimgr/airports:latest
-    container_name: airports-app
-    hostname: airports
+  volarisca:
+    image: ghcr.io/apimgr/volarisca:latest
+    container_name: volarisca-app
+    hostname: volarisca
     restart: always
     pull_policy: always
     logging: *default-logging
@@ -22,7 +22,7 @@ services:
       # Hardcoded sane defaults - NO .env files
       PORT: 80
       TZ: ${TZ:-America/New_York}
-      CACHE_URL: valkey://airports-cache:6379
+      CACHE_URL: valkey://volarisca-cache:6379
 
     volumes:
       - ./volumes/config:/config:z
@@ -33,23 +33,23 @@ services:
       - "172.17.0.1:64580:80"
 
     depends_on:
-      airports-cache:
+      volarisca-cache:
         condition: service_healthy
 
     networks:
-      - airports
+      - volarisca
 
     healthcheck:
-      test: ["CMD", "/usr/local/bin/airports", "--status"]
+      test: ["CMD", "/usr/local/bin/volarisca", "--status"]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 90s
 
-  airports-cache:
+  volarisca-cache:
     image: valkey/valkey:alpine
     pull_policy: always
-    container_name: airports-cache
+    container_name: volarisca-cache
     restart: always
     logging: *default-logging
 
@@ -64,10 +64,10 @@ services:
       start_period: 30s
 
     networks:
-      - airports
+      - volarisca
 
 networks:
-  airports:
-    name: airports
+  volarisca:
+    name: volarisca
     external: false
     driver: bridge

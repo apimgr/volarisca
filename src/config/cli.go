@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/apimgr/airports/src/paths"
-	"github.com/apimgr/airports/src/shellcompl"
+	"github.com/apimgr/volarisca/src/paths"
+	"github.com/apimgr/volarisca/src/shellcompl"
 )
 
 // LaunchConfig contains command-line options parsed before application startup.
@@ -58,7 +58,7 @@ func Load(args []string) (*ServerConfig, error) {
 	launch.ServiceFound, launch.ServiceAction, commandArgs = extractServiceFlag(commandArgs)
 	launch.MaintenanceCommandFound, launch.MaintenanceAction, launch.MaintenanceTarget, launch.BackupIncludeSSL, launch.BackupIncludeData, commandArgs = extractMaintenanceFlag(commandArgs)
 
-	flags := flag.NewFlagSet("airports", flag.ContinueOnError)
+	flags := flag.NewFlagSet("volarisca", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&launch.Port, "port", "", "HTTP port")
 	flags.StringVar(&launch.Address, "address", "", "Listen address")

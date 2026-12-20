@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/apimgr/airports/src/config"
-	graphqlpkg "github.com/apimgr/airports/src/graphql"
-	"github.com/apimgr/airports/src/server"
-	"github.com/apimgr/airports/src/swagger"
+	"github.com/apimgr/volarisca/src/config"
+	graphqlpkg "github.com/apimgr/volarisca/src/graphql"
+	"github.com/apimgr/volarisca/src/server"
+	"github.com/apimgr/volarisca/src/swagger"
 )
 
 func main() {

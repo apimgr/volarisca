@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 type tracker struct {

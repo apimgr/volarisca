@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/app"
-	"github.com/apimgr/airports/src/common/datasource"
-	"github.com/apimgr/airports/src/geoip"
-	"github.com/apimgr/airports/src/security/cve"
-	"github.com/apimgr/airports/src/server"
+	"github.com/apimgr/volarisca/src/app"
+	"github.com/apimgr/volarisca/src/common/datasource"
+	"github.com/apimgr/volarisca/src/geoip"
+	"github.com/apimgr/volarisca/src/security/cve"
+	"github.com/apimgr/volarisca/src/server"
 )
 
 func TestRemoteSourceURLs(t *testing.T) {

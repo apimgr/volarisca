@@ -81,18 +81,18 @@ func TestHandle(t *testing.T) {
 
 	t.Run("completions-ok", func(t *testing.T) {
 		var out, errOut bytes.Buffer
-		code := HandleShellCompletion(&out, &errOut, "completions", "bash", "airports-cli", commands, flags)
+		code := HandleShellCompletion(&out, &errOut, "completions", "bash", "volarisca-cli", commands, flags)
 		if code != 0 {
 			t.Errorf("code = %d, want 0", code)
 		}
-		if !strings.Contains(out.String(), "airports-cli") {
+		if !strings.Contains(out.String(), "volarisca-cli") {
 			t.Error("output missing binary name")
 		}
 	})
 
 	t.Run("completions-unsupported-shell", func(t *testing.T) {
 		var out, errOut bytes.Buffer
-		code := HandleShellCompletion(&out, &errOut, "completions", "tcsh", "airports-cli", commands, flags)
+		code := HandleShellCompletion(&out, &errOut, "completions", "tcsh", "volarisca-cli", commands, flags)
 		if code != 1 {
 			t.Errorf("code = %d, want 1", code)
 		}
@@ -103,18 +103,18 @@ func TestHandle(t *testing.T) {
 
 	t.Run("init-ok", func(t *testing.T) {
 		var out, errOut bytes.Buffer
-		code := HandleShellCompletion(&out, &errOut, "init", "zsh", "airports-cli", commands, flags)
+		code := HandleShellCompletion(&out, &errOut, "init", "zsh", "volarisca-cli", commands, flags)
 		if code != 0 {
 			t.Errorf("code = %d, want 0", code)
 		}
-		if !strings.Contains(out.String(), "airports-cli") {
+		if !strings.Contains(out.String(), "volarisca-cli") {
 			t.Error("output missing binary name")
 		}
 	})
 
 	t.Run("init-unsupported-shell", func(t *testing.T) {
 		var out, errOut bytes.Buffer
-		code := HandleShellCompletion(&out, &errOut, "init", "tcsh", "airports-cli", commands, flags)
+		code := HandleShellCompletion(&out, &errOut, "init", "tcsh", "volarisca-cli", commands, flags)
 		if code != 1 {
 			t.Errorf("code = %d, want 1", code)
 		}
@@ -125,18 +125,18 @@ func TestHandle(t *testing.T) {
 
 	t.Run("help", func(t *testing.T) {
 		var out, errOut bytes.Buffer
-		code := HandleShellCompletion(&out, &errOut, "help", "", "airports-cli", commands, flags)
+		code := HandleShellCompletion(&out, &errOut, "help", "", "volarisca-cli", commands, flags)
 		if code != 0 {
 			t.Errorf("code = %d, want 0", code)
 		}
-		if !strings.Contains(out.String(), "airports-cli") {
+		if !strings.Contains(out.String(), "volarisca-cli") {
 			t.Error("help output missing binary name")
 		}
 	})
 
 	t.Run("unknown-subcommand", func(t *testing.T) {
 		var out, errOut bytes.Buffer
-		code := HandleShellCompletion(&out, &errOut, "frobnicate", "", "airports-cli", commands, flags)
+		code := HandleShellCompletion(&out, &errOut, "frobnicate", "", "volarisca-cli", commands, flags)
 		if code != 1 {
 			t.Errorf("code = %d, want 1", code)
 		}
@@ -148,7 +148,7 @@ func TestHandle(t *testing.T) {
 	t.Run("empty-shell-auto-detects", func(t *testing.T) {
 		t.Setenv("SHELL", "/bin/bash")
 		var out, errOut bytes.Buffer
-		code := HandleShellCompletion(&out, &errOut, "completions", "", "airports-cli", commands, flags)
+		code := HandleShellCompletion(&out, &errOut, "completions", "", "volarisca-cli", commands, flags)
 		if code != 0 {
 			t.Errorf("code = %d, want 0", code)
 		}
@@ -166,20 +166,20 @@ func TestGenerateInit(t *testing.T) {
 		wantErr bool
 		wantSub string
 	}{
-		{"bash", false, "source <(airports-cli --shell completions bash)"},
-		{"zsh", false, "source <(airports-cli --shell completions zsh)"},
-		{"fish", false, "airports-cli --shell completions fish | source"},
-		{"sh", false, "eval \"$(airports-cli --shell completions sh)\""},
-		{"dash", false, "eval \"$(airports-cli --shell completions dash)\""},
-		{"ksh", false, "eval \"$(airports-cli --shell completions ksh)\""},
-		{"powershell", false, "Invoke-Expression (& airports-cli --shell completions powershell)"},
-		{"pwsh", false, "Invoke-Expression (& airports-cli --shell completions powershell)"},
+		{"bash", false, "source <(volarisca-cli --shell completions bash)"},
+		{"zsh", false, "source <(volarisca-cli --shell completions zsh)"},
+		{"fish", false, "volarisca-cli --shell completions fish | source"},
+		{"sh", false, "eval \"$(volarisca-cli --shell completions sh)\""},
+		{"dash", false, "eval \"$(volarisca-cli --shell completions dash)\""},
+		{"ksh", false, "eval \"$(volarisca-cli --shell completions ksh)\""},
+		{"powershell", false, "Invoke-Expression (& volarisca-cli --shell completions powershell)"},
+		{"pwsh", false, "Invoke-Expression (& volarisca-cli --shell completions powershell)"},
 		{"tcsh", true, ""},
 		{"", true, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.shell, func(t *testing.T) {
-			got, err := GenerateInit(tt.shell, "airports-cli")
+			got, err := GenerateInit(tt.shell, "volarisca-cli")
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("GenerateInit(%q) error = %v, wantErr %v", tt.shell, err, tt.wantErr)
 			}
@@ -202,9 +202,9 @@ func TestGenerateCompletions(t *testing.T) {
 		wantErr bool
 		wantSub []string
 	}{
-		{"bash", false, []string{"_airports_cli_completions()", "complete -F", "compgen -W"}},
-		{"zsh", false, []string{"#compdef airports-cli", "_describe 'command'"}},
-		{"fish", false, []string{"complete -c airports-cli -n '__fish_use_subcommand' -a 'search'", "complete -c airports-cli -l 'debug'"}},
+		{"bash", false, []string{"_volarisca_cli_completions()", "complete -F", "compgen -W"}},
+		{"zsh", false, []string{"#compdef volarisca-cli", "_describe 'command'"}},
+		{"fish", false, []string{"complete -c volarisca-cli -n '__fish_use_subcommand' -a 'search'", "complete -c volarisca-cli -l 'debug'"}},
 		{"sh", false, []string{"POSIX shell completion", "search get nearby --debug --config"}},
 		{"dash", false, []string{"POSIX shell completion"}},
 		{"ksh", false, []string{"POSIX shell completion"}},
@@ -214,7 +214,7 @@ func TestGenerateCompletions(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.shell, func(t *testing.T) {
-			got, err := GenerateCompletions(tt.shell, "airports-cli", commands, flags)
+			got, err := GenerateCompletions(tt.shell, "volarisca-cli", commands, flags)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("GenerateCompletions(%q) error = %v, wantErr %v", tt.shell, err, tt.wantErr)
 			}
@@ -234,9 +234,9 @@ func TestFuncSafeName(t *testing.T) {
 		in   string
 		want string
 	}{
-		{"airports-cli", "airports_cli"},
+		{"volarisca-cli", "volarisca_cli"},
 		{"airports.cli", "airports_cli"},
-		{"airports-cli.exe", "airports_cli_exe"},
+		{"volarisca-cli.exe", "volarisca_cli_exe"},
 		{"plain", "plain"},
 	}
 	for _, tt := range tests {

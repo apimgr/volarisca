@@ -427,7 +427,7 @@ func TestSSR_FrontendJSONMatchesPairedAPIResponses(t *testing.T) {
 					t.Fatal(err)
 				}
 				request.Header.Set("Accept", "application/json")
-				request.Header.Set("X-Request-ID", "airports-e2e-paired-route")
+			request.Header.Set("X-Request-ID", "volarisca-e2e-paired-route")
 				response, err := client.Do(request)
 				if err != nil {
 					t.Fatalf("GET %s: %v", path, err)

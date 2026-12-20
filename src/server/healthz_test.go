@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/i2p"
+	"github.com/apimgr/volarisca/src/i2p"
 )
 
 func TestFormatUptime(t *testing.T) {
@@ -388,7 +388,7 @@ func TestRateLimitFallbackKeepsCacheHealthyAndIsPubliclyReported(t *testing.T) {
 
 func TestHealthResponseTextFormat(t *testing.T) {
 	resp := HealthResponse{
-		Project:    ProjectInfo{Name: "Airports API", Tagline: "Fly", Description: "Desc"},
+		Project:    ProjectInfo{Name: "Volarisca API", Tagline: "Fly", Description: "Desc"},
 		Status:     "healthy",
 		Version:    "1.0.0",
 		GoVersion:  "go1.23.0",
@@ -446,7 +446,7 @@ func TestHealthResponseTextFormat(t *testing.T) {
 		t.Errorf("missing disabled I2P feature details:\n%s", text)
 	}
 
-	if !strings.Contains(text, "project.name: Airports API\n") {
+	if !strings.Contains(text, "project.name: Volarisca API\n") {
 		t.Errorf("missing project.name line:\n%s", text)
 	}
 	if !strings.Contains(text, "stats.active_connections: 1\n") {
@@ -466,7 +466,7 @@ func TestHealthResponseTextIncludesTorCheckWhenPresent(t *testing.T) {
 
 func TestHealthFrontendTextReportsDatabaseAndActiveGeoIP(t *testing.T) {
 	text := healthFrontendText("en", HealthResponse{
-		Project:    ProjectInfo{Name: "Airports", Tagline: "Airport data"},
+		Project:    ProjectInfo{Name: "Volarisca", Tagline: "Airport data"},
 		Status:     "healthy",
 		DBType:     "sqlite",
 		DBLocality: "local",
@@ -574,7 +574,7 @@ func TestFormatWithCommas(t *testing.T) {
 func TestHandleServerHealthzJSONShape(t *testing.T) {
 	s := newTestServer(t)
 	req := httptest.NewRequest(http.MethodGet, "/server/healthz", nil)
-	req.Header.Set("User-Agent", "airports-cli/integration-test")
+	req.Header.Set("User-Agent", "volarisca-cli/integration-test")
 	rec := httptest.NewRecorder()
 
 	s.handleServerHealthz(rec, req)

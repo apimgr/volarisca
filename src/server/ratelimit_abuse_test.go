@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func TestAbuseNotifyRecipientFallbackOrder(t *testing.T) {

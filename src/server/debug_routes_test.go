@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/mode"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/mode"
 )
 
 func TestDebugRoutesRequireOperatorTokenAndHaveNoAPIAliases(t *testing.T) {

@@ -1,7 +1,7 @@
-// Extra JavaScript for Airports API Documentation
+// Extra JavaScript for Volarisca API Documentation
 // Dracula theme enhancements
 
 document.addEventListener('DOMContentLoaded', function() {
   // Add custom functionality here if needed
-  console.log('Airports API Documentation loaded with Dracula theme');
+  console.log('Volarisca API Documentation loaded with Dracula theme');
 });

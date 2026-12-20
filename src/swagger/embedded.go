@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/apimgr/airports/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/i18n"
 )
 
 //go:embed openapi.json

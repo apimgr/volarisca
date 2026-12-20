@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/apimgr/airports/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/i18n"
 )
 
 var homepageIDPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)

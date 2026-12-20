@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func TestIsAnnouncementActive(t *testing.T) {

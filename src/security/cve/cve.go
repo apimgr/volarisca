@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/common/datasource"
+	"github.com/apimgr/volarisca/src/common/datasource"
 )
 
 // nvdAPIBaseURL is the NVD CVE API 2.0 endpoint (replaces the retired
@@ -395,7 +395,7 @@ func (s *CVEService) fetchPage(ctx context.Context, params url.Values, startInde
 	if err != nil {
 		return nil, fmt.Errorf("building CVE request: %w", err)
 	}
-	req.Header.Set("User-Agent", "airports-server/cve-updater")
+	req.Header.Set("User-Agent", "volarisca-server/cve-updater")
 	req.Header.Set("Accept", "application/json")
 	if s.apiKey != "" {
 		req.Header.Set("apiKey", s.apiKey)

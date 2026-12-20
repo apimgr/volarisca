@@ -20,20 +20,20 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/apimgr/airports/src/airports"
-	cachepkg "github.com/apimgr/airports/src/cache"
-	commonhttputil "github.com/apimgr/airports/src/common/httputil"
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/urlvars"
-	"github.com/apimgr/airports/src/config"
-	dbmetrics "github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/geoip"
-	"github.com/apimgr/airports/src/i2p"
-	"github.com/apimgr/airports/src/logging"
-	"github.com/apimgr/airports/src/mode"
-	"github.com/apimgr/airports/src/scheduler"
-	swaggerpkg "github.com/apimgr/airports/src/swagger"
-	"github.com/apimgr/airports/src/tor"
+	"github.com/apimgr/volarisca/src/airports"
+	cachepkg "github.com/apimgr/volarisca/src/cache"
+	commonhttputil "github.com/apimgr/volarisca/src/common/httputil"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/urlvars"
+	"github.com/apimgr/volarisca/src/config"
+	dbmetrics "github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/geoip"
+	"github.com/apimgr/volarisca/src/i2p"
+	"github.com/apimgr/volarisca/src/logging"
+	"github.com/apimgr/volarisca/src/mode"
+	"github.com/apimgr/volarisca/src/scheduler"
+	swaggerpkg "github.com/apimgr/volarisca/src/swagger"
+	"github.com/apimgr/volarisca/src/tor"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
@@ -371,7 +371,7 @@ func (s *Server) configureURLResolver(cfg *config.ApplicationConfig) {
 	options := urlvars.URLResolverOptions{
 		DomainEnv: os.Getenv("DOMAIN"), ListenPort: cfg.Server.Port,
 		TLSEnabled:   serverServesHTTPS(cfg),
-		OnionAddress: onionAddress, ProjectName: "airports",
+		OnionAddress: onionAddress, ProjectName: "volarisca",
 		Development: strings.EqualFold(cfg.Server.Mode, "development") || strings.EqualFold(cfg.Server.Mode, "debug"), Detection: cfg.Server.URLDetection,
 		TrustedPeer: s.IsTrustedProxyRequest, BaseURL: RequestBaseURL,
 	}
@@ -619,7 +619,7 @@ func (s *Server) handleAPIInfo(w http.ResponseWriter, r *http.Request) {
 	baseURL := strings.TrimSuffix(RequestBaseURL(r), "/")
 	base := baseURL + s.APIBasePath()
 	info := map[string]interface{}{
-		"name":        "Airports API",
+		"name":        "Volarisca API",
 		"version":     s.config.Server.APIVersion,
 		"description": "Global airport location information API with GeoIP integration",
 		"endpoints": map[string]string{
@@ -1096,8 +1096,8 @@ func (s *Server) handleManifest(w http.ResponseWriter, r *http.Request) {
 	baseURL := strings.TrimSuffix(RequestBaseURL(r), "/")
 	icon := func(name string) string { return baseURL + "/static/icons/" + name }
 	manifest := map[string]interface{}{
-		"name":             "Airports API",
-		"short_name":       "Airports",
+		"name":             "Volarisca API",
+		"short_name":       "Volarisca",
 		"description":      "Global airport location information API",
 		"start_url":        baseURL + "/",
 		"scope":            baseURL + "/",
@@ -1133,10 +1133,10 @@ func (s *Server) handleServiceWorker(w http.ResponseWriter, r *http.Request) {
 	}
 	baseURL, _ := json.Marshal(strings.TrimSuffix(RequestBaseURL(r), "/"))
 	stamp := currentBuildStamp()
-	sw := `// Service Worker for Airports API
+	sw := `// Service Worker for Volarisca API
 const BASE_URL = __BASE_URL__;
 const ASSET_STAMP = '__ASSET_STAMP__';
-const CACHE_PREFIX = 'airports-cache-';
+const CACHE_PREFIX = 'volarisca-cache-';
 const CACHE_NAME = CACHE_PREFIX + '__ASSET_STAMP__';
 const STRINGS_CACHE = 'airports-offline-strings';
 const FETCH_TIMEOUT_MS = 30000;
@@ -1171,7 +1171,7 @@ async function cacheStaticResponse(cache, request, response) {
     total -= entry.size;
   }
   const headers = new Headers(response.headers);
-  headers.set('X-Airports-Cached-At', String(Date.now()));
+  headers.set('X-Volarisca-Cached-At', String(Date.now()));
   await cache.put(request, new Response(response.clone().body, { status: response.status, statusText: response.statusText, headers }));
 }
 
@@ -1315,7 +1315,7 @@ self.addEventListener('fetch', event => {
     }
     event.respondWith(caches.open(CACHE_NAME).then(async cache => {
       const cached = await cache.match(request);
-      const cachedAt = cached ? Number(cached.headers.get('X-Airports-Cached-At')) : 0;
+      const cachedAt = cached ? Number(cached.headers.get('X-Volarisca-Cached-At')) : 0;
       if (cached && cached.ok && !cached.redirected && cachedAt && Date.now() - cachedAt < CACHE_TTL_MS) return cached;
       if (cached) await cache.delete(request);
       return boundedFetch(request, FETCH_TIMEOUT_MS).then(response => {

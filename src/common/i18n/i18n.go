@@ -1,5 +1,5 @@
 // Package i18n provides translation, pluralization, and language-detection
-// support shared by the airports server and airports-cli client (PART 30).
+// support shared by the Volarisca server and volarisca-cli client (PART 30).
 package i18n
 
 import (

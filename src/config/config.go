@@ -22,10 +22,10 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/apimgr/airports/src/common/secret"
-	"github.com/apimgr/airports/src/i2p"
-	"github.com/apimgr/airports/src/scheduler"
-	"github.com/apimgr/airports/src/tor"
+	"github.com/apimgr/volarisca/src/common/secret"
+	"github.com/apimgr/volarisca/src/i2p"
+	"github.com/apimgr/volarisca/src/scheduler"
+	"github.com/apimgr/volarisca/src/tor"
 )
 
 // ApplicationConfig represents the complete server configuration
@@ -5509,7 +5509,7 @@ func generateConfigYAMLWithBranding(cfg *ApplicationConfig, includeBranding bool
 	if len(outputFields) > 0 {
 		outputYAML = "output:\n  # Explicit values override automatic terminal detection.\n" + strings.Join(outputFields, "\n") + "\n"
 	}
-	content := fmt.Sprintf(`# Airports API Server Configuration
+	content := fmt.Sprintf(`# Volarisca API Server Configuration
 # Documentation: /docs
 
 %s

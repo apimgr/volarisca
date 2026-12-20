@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/common/diagnostics"
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/common/diagnostics"
+	"github.com/apimgr/volarisca/src/paths"
 )
 
 var queryObserver func(string, string, time.Time, error)

@@ -23,8 +23,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/urlutil"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/urlutil"
 
 	_ "golang.org/x/image/webp"
 )

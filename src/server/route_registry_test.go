@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/mode"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/mode"
 	"github.com/go-chi/chi/v5"
 )
 

@@ -125,7 +125,7 @@ func TestPushLokiUsesPushContract(t *testing.T) {
 		if body.Streams[0].Values[0][0] != "1000000234" || body.Streams[0].Values[0][1] != "hello" {
 			t.Errorf("unexpected values: %#v", body.Streams[0].Values)
 		}
-		if body.Streams[0].Stream["service"] != "airports" {
+		if body.Streams[0].Stream["service"] != "volarisca" {
 			t.Errorf("missing service label")
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -154,10 +154,10 @@ func TestRemoteDeliveryDropsNewestAndRedacts(t *testing.T) {
 }
 
 func TestFormatRFC5424(t *testing.T) {
-	got := formatRFC5424(SyslogConfig{AppName: "airports", Facility: 1}, RemoteEvent{
+	got := formatRFC5424(SyslogConfig{AppName: "volarisca", Facility: 1}, RemoteEvent{
 		Level: "error", Line: "event\nnext", Time: time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC),
 	})
-	if !strings.HasPrefix(got, "<11>1 2025-01-02T03:04:05Z ") || !strings.Contains(got, " airports ") || !strings.Contains(got, " ERROR - event next") || strings.Contains(got, "\n") {
+	if !strings.HasPrefix(got, "<11>1 2025-01-02T03:04:05Z ") || !strings.Contains(got, " volarisca ") || !strings.Contains(got, " ERROR - event next") || strings.Contains(got, "\n") {
 		t.Fatalf("unexpected RFC 5424 message: %q", got)
 	}
 }

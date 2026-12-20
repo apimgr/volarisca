@@ -35,35 +35,35 @@ import (
 	"golang.org/x/mod/semver"
 	"golang.org/x/term"
 
-	"github.com/apimgr/airports/src/airports"
-	"github.com/apimgr/airports/src/backup"
-	"github.com/apimgr/airports/src/common/datasource"
-	"github.com/apimgr/airports/src/common/display"
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/terminal"
-	urlvars "github.com/apimgr/airports/src/common/urlvars"
-	commonversion "github.com/apimgr/airports/src/common/version"
-	"github.com/apimgr/airports/src/config"
-	airportdata "github.com/apimgr/airports/src/data"
-	"github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/geoip"
-	"github.com/apimgr/airports/src/i2p"
-	"github.com/apimgr/airports/src/logging"
-	"github.com/apimgr/airports/src/mode"
-	"github.com/apimgr/airports/src/notify"
-	"github.com/apimgr/airports/src/paths"
-	"github.com/apimgr/airports/src/scheduler"
-	compliancerequirements "github.com/apimgr/airports/src/security/compliance"
-	"github.com/apimgr/airports/src/security/cve"
-	"github.com/apimgr/airports/src/security/pgp"
-	"github.com/apimgr/airports/src/security/trivy"
-	"github.com/apimgr/airports/src/server"
-	appbanner "github.com/apimgr/airports/src/server/banner"
-	"github.com/apimgr/airports/src/shellcompl"
-	appsignal "github.com/apimgr/airports/src/signal"
-	"github.com/apimgr/airports/src/ssl"
-	"github.com/apimgr/airports/src/svcmgr"
-	"github.com/apimgr/airports/src/tor"
+	"github.com/apimgr/volarisca/src/airports"
+	"github.com/apimgr/volarisca/src/backup"
+	"github.com/apimgr/volarisca/src/common/datasource"
+	"github.com/apimgr/volarisca/src/common/display"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/terminal"
+	urlvars "github.com/apimgr/volarisca/src/common/urlvars"
+	commonversion "github.com/apimgr/volarisca/src/common/version"
+	"github.com/apimgr/volarisca/src/config"
+	airportdata "github.com/apimgr/volarisca/src/data"
+	"github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/geoip"
+	"github.com/apimgr/volarisca/src/i2p"
+	"github.com/apimgr/volarisca/src/logging"
+	"github.com/apimgr/volarisca/src/mode"
+	"github.com/apimgr/volarisca/src/notify"
+	"github.com/apimgr/volarisca/src/paths"
+	"github.com/apimgr/volarisca/src/scheduler"
+	compliancerequirements "github.com/apimgr/volarisca/src/security/compliance"
+	"github.com/apimgr/volarisca/src/security/cve"
+	"github.com/apimgr/volarisca/src/security/pgp"
+	"github.com/apimgr/volarisca/src/security/trivy"
+	"github.com/apimgr/volarisca/src/server"
+	appbanner "github.com/apimgr/volarisca/src/server/banner"
+	"github.com/apimgr/volarisca/src/shellcompl"
+	appsignal "github.com/apimgr/volarisca/src/signal"
+	"github.com/apimgr/volarisca/src/ssl"
+	"github.com/apimgr/volarisca/src/svcmgr"
+	"github.com/apimgr/volarisca/src/tor"
 )
 
 var (
@@ -77,7 +77,7 @@ var (
 	OfficialSite = ""
 
 	// Project info
-	ProjectName = "airports"
+	ProjectName = "volarisca"
 	ProjectOrg  = "apimgr"
 
 	// serverShellCommands and serverShellFlags feed shellcompl's generators
@@ -943,6 +943,9 @@ func run(ctx context.Context, options runConfig) error {
 	// them, then create the top-level runtime directories.
 	if err := paths.ValidatePrivateRoots(configDir, dataDir); err != nil {
 		return err
+	}
+	if err := paths.MigrateLegacyProjectDirs(configDir, dataDir, logsDir, cacheDir, resolvedBackupDir, pidPath); err != nil {
+		return fmt.Errorf("failed to migrate legacy project directories: %w", err)
 	}
 	// Ensure directories exist
 	if err := paths.EnsureDirs(configDir, dataDir, logsDir); err != nil {
@@ -2154,7 +2157,7 @@ func runComplianceReport(configDir, logsDir string) error {
 		}
 	}()
 	auditIntegrity := auditManager.AuditIntegrity()
-	fmt.Println("Airports compliance summary")
+	fmt.Println("Volarisca compliance summary")
 	fmt.Printf("Generated at: %s\n", generatedAt.Format(time.RFC3339))
 	fmt.Printf("Compliance mode: %s\n", complianceMode)
 	if len(standards) == 0 {
@@ -2270,7 +2273,7 @@ func checkStatus() int {
 		fmt.Fprintf(os.Stderr, "Status: Not running (port %s)\n", port)
 		return 1
 	}
-	req.Header.Set("User-Agent", "airports-cli/"+Version)
+	req.Header.Set("User-Agent", "volarisca-cli/"+Version)
 	resp, err := statusClient.Do(req)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Status: Not running (port %s)\n", port)
@@ -3465,7 +3468,7 @@ func runDiskPressureCleanup(cleanup config.CleanupConfig, dataDir, backupDir str
 	var backupErr error
 	if backupDir != "" {
 		if info, statErr := os.Stat(backupDir); statErr == nil && info.IsDir() {
-			_, backupErr = backup.ApplyRetention(backupDir, ProjectName, backup.RetentionConfig{MaxBackups: cleanup.BackupKeepCount})
+			_, backupErr = backup.ApplyRetention(backupDir, ProjectName, backup.RetentionConfig{MaxBackups: cleanup.BackupKeepCount}, paths.LegacyInternalName)
 		} else if statErr != nil && !os.IsNotExist(statErr) {
 			backupErr = fmt.Errorf("inspect cached backup directory: %w", statErr)
 		}
@@ -3942,7 +3945,7 @@ func createBackupContext(ctx context.Context, fileLocation string, interactive, 
 		KeepMonthly:  cfg.Server.Backup.Retention.KeepMonthly,
 		KeepYearly:   cfg.Server.Backup.Retention.KeepYearly,
 		MaxTotalSize: maxTotalSize,
-	})
+	}, paths.LegacyInternalName)
 	if err != nil {
 		log.Printf("Warning: backup retention sweep failed: %v", err)
 	} else if len(deleted) > 0 {
@@ -4178,8 +4181,7 @@ func createTemporaryBackupPath(directory, prefix, extension string) (string, err
 // kind is "daily" (called from createBackup's scheduled-location path) or
 // "hourly" (called directly by the backup_hourly task). Unlike the dated
 // full backup, this file is always exactly one, replaced on every
-// successful run, and never subject to count-based retention (backup.
-// ApplyRetention only matches the "{project}_backup_" prefix). A
+// successful run, and is retained independently of dated-backup counts. A
 // verification failure removes only the failed incremental and leaves every
 // existing backup — full or incremental — untouched, matching the full
 // backup's own fail-safe behavior.
@@ -4326,20 +4328,38 @@ func latestFullBackup(backupDir, password string) (string, *backup.Manifest, err
 		return "", nil, err
 	}
 	prefix := ProjectName + "_backup_"
-	var names []string
+	type backupCandidate struct {
+		name    string
+		date    time.Time
+		modTime time.Time
+	}
+	var candidates []backupCandidate
 	for _, entry := range entries {
 		name := entry.Name()
-		if entry.IsDir() || !strings.HasPrefix(name, prefix) || !isBackupArchiveFile(name) {
+		if entry.IsDir() || (!strings.HasPrefix(name, prefix) && !strings.HasPrefix(name, paths.LegacyInternalName+"_backup_")) || !isBackupArchiveFile(name) {
 			continue
 		}
-		names = append(names, name)
+		date, ok := backupFilenameDate(name)
+		if !ok {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		candidates = append(candidates, backupCandidate{name: name, date: date, modTime: info.ModTime()})
 	}
-	if len(names) == 0 {
+	if len(candidates) == 0 {
 		return "", nil, nil
 	}
-	sort.Strings(names)
-	for i := len(names) - 1; i >= 0; i-- {
-		path := filepath.Join(backupDir, names[i])
+	sort.Slice(candidates, func(i, j int) bool {
+		if !candidates[i].date.Equal(candidates[j].date) {
+			return candidates[i].date.After(candidates[j].date)
+		}
+		return candidates[i].modTime.After(candidates[j].modTime)
+	})
+	for _, candidate := range candidates {
+		path := filepath.Join(backupDir, candidate.name)
 		manifest, err := backup.ReadManifest(path, password)
 		if err == nil {
 			if manifest.Type == "full" {
@@ -4347,11 +4367,27 @@ func latestFullBackup(backupDir, password string) (string, *backup.Manifest, err
 			}
 			return path, nil, nil
 		}
-		if strings.HasSuffix(names[i], ".enc") || err != nil {
+		if strings.HasSuffix(candidate.name, ".enc") || err != nil {
 			return path, nil, nil
 		}
 	}
 	return "", nil, nil
+}
+
+func backupFilenameDate(name string) (time.Time, bool) {
+	for _, projectName := range []string{ProjectName, paths.LegacyInternalName} {
+		prefix := projectName + "_backup_"
+		if !strings.HasPrefix(name, prefix) {
+			continue
+		}
+		stamp := strings.TrimPrefix(name, prefix)
+		if len(stamp) < len("2006-01-02") {
+			return time.Time{}, false
+		}
+		date, err := time.Parse("2006-01-02", stamp[:len("2006-01-02")])
+		return date, err == nil
+	}
+	return time.Time{}, false
 }
 
 func newestBackupBySnapshot(backupDir string) (string, error) {

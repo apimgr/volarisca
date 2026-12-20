@@ -4,7 +4,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-PROJECT_NAME="$(basename "$REPO_ROOT")"
+PROJECT_NAME="$(sed -nE 's/^project_name:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
+PROJECT_NAME="${PROJECT_NAME:-$(basename "$REPO_ROOT")}"
 PROJECT_ORG="$(basename "$(dirname "$REPO_ROOT")")"
 INTERNAL_NAME="$(sed -nE 's/^internal_name:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
 INTERNAL_ORG="$(sed -nE 's/^internal_org:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
@@ -68,8 +69,8 @@ timeout -k 30 "$DOCKER_TIMEOUT" docker run --rm --no-healthcheck --name "${PROJE
     set -e
     mkdir -p "$TMPDIR"
     go mod download
-    GOOS="$BUILD_OS" GOARCH="$BUILD_ARCH" go build -buildvcs=false -gcflags "all=-N -l" -ldflags "$SERVER_LDFLAGS" -o "/out/airports" ./src
+    GOOS="$BUILD_OS" GOARCH="$BUILD_ARCH" go build -buildvcs=false -gcflags "all=-N -l" -ldflags "$SERVER_LDFLAGS" -o "/out/volarisca" ./src
     if [ -d src/client ]; then
-      GOOS="$BUILD_OS" GOARCH="$BUILD_ARCH" go build -buildvcs=false -gcflags "all=-N -l" -ldflags "$CLIENT_LDFLAGS" -o "/out/airports-cli" ./src/client
+      GOOS="$BUILD_OS" GOARCH="$BUILD_ARCH" go build -buildvcs=false -gcflags "all=-N -l" -ldflags "$CLIENT_LDFLAGS" -o "/out/volarisca-cli" ./src/client
     fi
   '

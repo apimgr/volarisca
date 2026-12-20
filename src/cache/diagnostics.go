@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/apimgr/airports/src/mode"
+	"github.com/apimgr/volarisca/src/mode"
 )
 
 type debugCache struct {

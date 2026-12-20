@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/urlvars"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/urlvars"
 	"github.com/go-chi/chi/v5/middleware"
 )
 

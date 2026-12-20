@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/paths"
 )
 
 // testTempDir creates a private directory in the project-scoped OS temp tree.
@@ -87,13 +87,13 @@ func TestTestEmailSubjectPrefix(t *testing.T) {
 }
 
 func TestMaintenanceExhaustedEmailTranslations(t *testing.T) {
-	variables := map[string]string{"app_name": "Airports", "attempts": "5", "reason": "database unavailable"}
+	variables := map[string]string{"app_name": "Volarisca API", "attempts": "5", "reason": "database unavailable"}
 	for _, language := range i18n.RegisteredLanguageCodes() {
 		subject, body := TranslateEmailTemplate("", "maintenance_exhausted", "fallback subject", "fallback body", language, variables)
 		if strings.Contains(subject, "email.templates.maintenance_exhausted") || strings.Contains(body, "email.templates.maintenance_exhausted") {
 			t.Errorf("%s maintenance exhaustion email fell back to a translation key", language)
 		}
-		for _, value := range []string{"Airports", "5", "database unavailable"} {
+		for _, value := range []string{"Volarisca API", "5", "database unavailable"} {
 			if !strings.Contains(subject+body, value) {
 				t.Errorf("%s maintenance exhaustion email omitted %q", language, value)
 			}

@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/apimgr/airports/src/tor"
+	"github.com/apimgr/volarisca/src/tor"
 )
 
 // torControlBodyLimit bounds the request body accepted by the Tor internal

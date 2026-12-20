@@ -9,10 +9,10 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/mode"
-	paths "github.com/apimgr/airports/src/paths"
-	"github.com/apimgr/airports/src/svcmgr"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/mode"
+	paths "github.com/apimgr/volarisca/src/paths"
+	"github.com/apimgr/volarisca/src/svcmgr"
 )
 
 func runMaintenanceMode(configDir, requestedMode string) error {

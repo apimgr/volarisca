@@ -9,8 +9,8 @@ package graphql
 import (
 	"net/http"
 
-	"github.com/apimgr/airports/src/airports"
-	"github.com/apimgr/airports/src/geoip"
+	"github.com/apimgr/volarisca/src/airports"
+	"github.com/apimgr/volarisca/src/geoip"
 )
 
 // AirportSource is the minimal surface the GraphQL resolvers need from

@@ -12,7 +12,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-PROJECT_NAME="$(basename "$REPO_ROOT")"
+PROJECT_NAME="$(sed -nE 's/^project_name:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
+PROJECT_NAME="${PROJECT_NAME:-$(basename "$REPO_ROOT")}"
 PROJECT_ORG="$(basename "$(dirname "$REPO_ROOT")")"
 INTERNAL_NAME="$(sed -nE 's/^internal_name:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
 INTERNAL_NAME="${INTERNAL_NAME:-$PROJECT_NAME}"

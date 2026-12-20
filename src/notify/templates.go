@@ -1,6 +1,6 @@
 // Package notify implements operator email notifications per AI.md PART 17
 // "EMAIL & NOTIFICATIONS": SMTP autodetection, connection testing, template
-// loading/rendering, and event-gated sending. airports has no user accounts,
+// loading/rendering, and event-gated sending. Volarisca has no user accounts,
 // so every email here is an operator notification (never an account email).
 package notify
 
@@ -16,9 +16,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/config"
-	emailtemplates "github.com/apimgr/airports/src/server/template/email"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/config"
+	emailtemplates "github.com/apimgr/volarisca/src/server/template/email"
 )
 
 var (
@@ -158,13 +158,13 @@ func previewEmailVariables(cfg *config.ApplicationConfig) map[string]string {
 	variables["version"] = "1.2.3"
 	variables["mode"] = "production"
 	variables["reason"] = "service stop"
-	variables["path"] = "/var/lib/airports"
+	variables["path"] = "/var/lib/apimgr/volarisca"
 	variables["used_percent"] = "85"
 	variables["free"] = "1.5 GB"
 	variables["threshold_percent"] = "85"
 	variables["error"] = "Sample error message"
 	variables["since"] = time.Now().Add(-5 * time.Minute).Format(time.RFC1123)
-	variables["filename"] = "airports-backup.tar.gz"
+	variables["filename"] = "volarisca-backup.tar.gz"
 	variables["size"] = "10 MB"
 	variables["expires_in"] = "7"
 	variables["expiry_date"] = time.Now().Add(7 * 24 * time.Hour).Format("January 2, 2006")
@@ -186,7 +186,7 @@ func previewEmailVariables(cfg *config.ApplicationConfig) map[string]string {
 	variables["sender_name"] = "Sample Sender"
 	variables["sender_email"] = "sender@example.test"
 	variables["duration"] = "5 minutes"
-	variables["manual_command"] = "airports --update yes"
+	variables["manual_command"] = "volarisca --update yes"
 	return variables
 }
 

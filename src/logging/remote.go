@@ -428,7 +428,7 @@ func forbiddenLokiAddress(ip net.IP) bool {
 func pushLoki(ctx context.Context, client *http.Client, cfg LokiConfig, events []RemoteEvent) error {
 	streams := make(map[string]map[string]any)
 	for _, event := range events {
-		labels, _ := json.Marshal(map[string]string{"service": "airports", "environment": safeLabel(cfg.Environment), "level": safeLabel(event.Level)})
+		labels, _ := json.Marshal(map[string]string{"service": "volarisca", "environment": safeLabel(cfg.Environment), "level": safeLabel(event.Level)})
 		key := string(labels)
 		stream := streams[key]
 		if stream == nil {
@@ -644,7 +644,7 @@ func formatRFC5424(cfg SyslogConfig, event RemoteEvent) string {
 	}
 	app := cfg.AppName
 	if app == "" {
-		app = "airports"
+		app = "volarisca"
 	}
 	app = strings.Map(func(r rune) rune {
 		if r < 33 || r > 126 {

@@ -1,8 +1,8 @@
-# GitLab CI/CD Pipeline for airports
+# GitLab CI/CD Pipeline for Volarisca
 # Equivalent to GitHub Actions: release.yml, beta.yml, docker.yml and ci.yml jobs (lint, coverage, secret-scan, workflow-policy, vuln-scan, image-scan)
 
 variables:
-  PROJECT_NAME: "airports"
+  PROJECT_NAME: "volarisca"
   PROJECT_ORG: "apimgr"
   CGO_ENABLED: "0"
   GOOS: linux
@@ -89,7 +89,7 @@ workflow:
       fi
     - export LDFLAGS="-s -w -X 'main.Version=${VERSION}' -X 'main.CommitID=${COMMIT_ID}' -X 'main.BuildEpoch=${BUILD_EPOCH}' -X 'main.OfficialSite=${OFFICIAL_SITE}'"
     - |
-      PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/airports"
+      PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/volarisca"
       mkdir -p "$PROJECT_TMP_DIR/runs"
       RUN_DIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/gitlab-XXXXXX")
       trap 'rm -r -- "$RUN_DIR"' EXIT
@@ -502,7 +502,7 @@ build:beta:
     - if [ -f site.txt ]; then export OFFICIAL_SITE="$(cat site.txt)"; else export OFFICIAL_SITE="${OFFICIAL_SITE:-}"; fi
     - export LDFLAGS="-s -w -X 'main.Version=${VERSION}' -X 'main.CommitID=${COMMIT_ID}' -X 'main.BuildEpoch=${BUILD_EPOCH}' -X 'main.OfficialSite=${OFFICIAL_SITE}'"
     - |
-      PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/airports"
+      PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/volarisca"
       mkdir -p "$PROJECT_TMP_DIR/runs"
       RUN_DIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/gitlab-devel-XXXXXX")
       trap 'rm -r -- "$RUN_DIR"' EXIT

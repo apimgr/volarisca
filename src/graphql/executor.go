@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/apimgr/airports/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/i18n"
 	"github.com/graphql-go/graphql"
 	"github.com/graphql-go/graphql/gqlerrors"
 	graphqlast "github.com/graphql-go/graphql/language/ast"

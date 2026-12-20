@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/server"
-	"github.com/apimgr/airports/src/svcmgr"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/server"
+	"github.com/apimgr/volarisca/src/svcmgr"
 )
 
 func TestRunMaintenanceTokenListAndRevoke(t *testing.T) {

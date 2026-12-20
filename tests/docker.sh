@@ -5,7 +5,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-PROJECT_NAME="$(basename "$REPO_ROOT")"
+PROJECT_NAME="$(sed -nE 's/^project_name:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
+PROJECT_NAME="${PROJECT_NAME:-$(basename "$REPO_ROOT")}"
 PROJECT_ORG="$(basename "$(dirname "$REPO_ROOT")")"
 INTERNAL_NAME="$(sed -nE 's/^internal_name:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
 INTERNAL_ORG="$(sed -nE 's/^internal_org:[[:space:]]*//p' "$REPO_ROOT/IDEA.md" | head -n1 | tr -d '[:space:]')"
@@ -26,10 +27,8 @@ network_suffix="$(__random_suffix)"
 network="${PROJECT_NAME}-${network_suffix}"
 network_subnet_octet="$((16#${network_suffix:0:2}))"
 network_subnet="10.254.${network_subnet_octet}.0/24"
-port_seed="$(head -c 2 /dev/urandom | od -An -tu2 | tr -d ' ')"
-host_port="$((64000 + port_seed % 1000))"
-base_url="http://172.17.0.1:${host_port}"
 container_base_url='http://127.0.0.1:64580'
+base_url="$container_base_url"
 network_created=0
 DOCKER_MEM="${DOCKER_MEM:-4g}"
 DOCKER_CPUS="${DOCKER_CPUS:-2}"
@@ -59,11 +58,12 @@ __on_error() {
       sh "$runtime_data_dir" >&2 || true
     docker inspect --format 'container={{.State.Status}} ports={{json .NetworkSettings.Ports}}' "$container" >&2 || true
     docker exec "$container" curl -q -LSs --max-time 3 -o /dev/null -w 'container_loopback_http=%{http_code}\n' http://127.0.0.1:64580/api/autodiscover >&2 || true
-    curl -q -LSs --max-time 3 -o /dev/null -w 'host_published_http=%{http_code}\n' "$base_url/api/autodiscover" >&2 || true
   fi
   return "$status"
 }
 trap __on_error ERR
+
+__curl() { docker exec "$container" curl "$@"; }
 
 for tool in docker curl jq; do
   command -v "$tool" >/dev/null 2>&1 || {
@@ -95,7 +95,6 @@ docker network create --driver bridge --subnet "$network_subnet" "$network" >/de
 network_created=1
 timeout -k 30 "$DOCKER_TIMEOUT" docker run --detach --rm --name "$container" \
   --network "$network" --memory="$DOCKER_MEM" --cpus="$DOCKER_CPUS" --cpu-shares="$DOCKER_CPU_SHARES" \
-  --publish "172.17.0.1:${host_port}:64580" \
   --volume "$temp_dir/config:/config" --tmpfs /tmp:rw,exec,size=512m,mode=1777 alpine:latest sleep infinity >/dev/null
 docker exec "$container" apk add --no-cache curl bash file jq tor i2pd tzdata ca-certificates >/dev/null
 docker cp "$binary_dir/$PROJECT_NAME" "$container:/usr/local/bin/$PROJECT_NAME"
@@ -110,7 +109,7 @@ docker exec --detach "$container" sh -c 'env CONFIG_DIR=/config DATA_DIR="$1" "$
 api_version=''
 deadline=$(($(date +%s) + 90))
 while (($(date +%s) < deadline)); do
-  if api_version="$(curl -q -LSsf --max-time 5 -H 'Accept: application/json' \
+  if api_version="$(__curl -q -LSsf --max-time 5 -H 'Accept: application/json' \
     "${base_url}/api/autodiscover" 2>/dev/null |
     jq -er '.data.api.current_version | strings | select(length > 0)' 2>/dev/null)"; then break; fi
   sleep 2
@@ -120,6 +119,8 @@ if [[ -z "$api_version" ]]; then
   docker logs "$container" >&2 || true
   docker exec "$container" sh -c 'sed "s/Admin token (shown once): .*/Admin token (shown once): [REDACTED]/" "$1/server.log" 2>/dev/null || true; ps' sh "$runtime_data_dir" >&2
   docker exec "$container" ps >&2 || true
+  docker inspect --format 'container={{.State.Status}} ports={{json .NetworkSettings.Ports}}' "$container" >&2 || true
+  docker exec "$container" curl -q -LSs --max-time 3 -o /dev/null -w 'container_loopback_http=%{http_code}\n' http://127.0.0.1:64580/api/autodiscover >&2 || true
   exit 1
 fi
 api="${base_url}/api/${api_version}"
@@ -129,7 +130,7 @@ __fail() {
   printf 'ERROR: %s\n' "$1" >&2
   exit 1
 }
-__status_code() { curl -q -LSs -o /dev/null -w '%{http_code}' "$@"; }
+__status_code() { __curl -q -LSs -o /dev/null -w '%{http_code}' "$@"; }
 
 # Basic binary and rename checks.
 docker exec "$container" "$PROJECT_NAME" --version >/dev/null
@@ -158,7 +159,7 @@ docker exec "$container" sh -c '
 __pass 'version, help, binary metadata, and binary rename'
 
 # Public API negotiation and the airport project routes.
-health_response="$(curl -q -LSs -w '\n%{http_code}' -H 'Accept: application/json' "$health_url")"
+health_response="$(__curl -q -LSs -w '\n%{http_code}' -H 'Accept: application/json' "$health_url")"
 health_status="${health_response##*$'\n'}"
 if [[ "$health_status" != 200 ]]; then
   printf 'ERROR: API health returned HTTP %s: %s\n' "$health_status" "${health_response%$'\n'*}" >&2
@@ -169,23 +170,23 @@ if ! jq -e '.status' <<<"$health_body" >/dev/null; then
   printf 'ERROR: API health returned non-JSON content: %s\n' "$health_body" >&2
   false
 fi
-curl -q -LSsf "$health_url.txt" >/dev/null
-curl -q -LSsf -H 'Accept: text/plain' "$health_url" >/dev/null
-frontend_health="$(curl -q -LSs -w '\n%{http_code}' -H 'Accept: application/json' "$base_url/server/healthz")"
+__curl -q -LSsf "$health_url.txt" >/dev/null
+__curl -q -LSsf -H 'Accept: text/plain' "$health_url" >/dev/null
+frontend_health="$(__curl -q -LSs -w '\n%{http_code}' -H 'Accept: application/json' "$base_url/server/healthz")"
 frontend_health_status="${frontend_health##*$'\n'}"
 frontend_health_body="${frontend_health%$'\n'*}"
 if [[ "$frontend_health_status" != 200 ]] || ! jq -e '.status' <<<"$frontend_health_body" >/dev/null; then
   printf 'ERROR: frontend health returned HTTP %s: %s\n' "$frontend_health_status" "$frontend_health_body" >&2
   false
 fi
-curl -q -LSsf -H 'Accept: text/plain' "$health_url" >/dev/null
-curl -q -LSsf -H 'Accept: text/html' "$base_url/airports" | grep -i -- '<html' >/dev/null
-search_response="$(curl -q -LSs -w '\n%{http_code}' -H 'Accept: application/json' "$api/airports/search?q=London")"
+__curl -q -LSsf -H 'Accept: text/plain' "$health_url" >/dev/null
+__curl -q -LSsf -H 'Accept: text/html' "$base_url/airports" | grep -i -- '<html' >/dev/null
+search_response="$(__curl -q -LSs -w '\n%{http_code}' -H 'Accept: application/json' "$api/airports/search?q=London")"
 if [[ "${search_response##*$'\n'}" != 200 ]] || ! jq -e '.data' <<<"${search_response%$'\n'*}" >/dev/null; then
   printf 'ERROR: airport search returned HTTP %s: %s\n' "${search_response##*$'\n'}" "${search_response%$'\n'*}" >&2
   false
 fi
-about_response="$(curl -q -LSs -w '\n%{http_code}' -H 'Accept: application/json' "$api/server/about")"
+about_response="$(__curl -q -LSs -w '\n%{http_code}' -H 'Accept: application/json' "$api/server/about")"
 if [[ "${about_response##*$'\n'}" != 200 ]] || ! jq -e '.data' <<<"${about_response%$'\n'*}" >/dev/null; then
   printf 'ERROR: server about returned HTTP %s: %s\n' "${about_response##*$'\n'}" "${about_response%$'\n'*}" >&2
   false
@@ -216,16 +217,16 @@ if [[ "$operator_token" != adm_* ]]; then
   ' >&2
   __fail 'server.token was not read from secrets.yml'
 fi
-owner_response="$(curl -q -LSsf -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{}' "$api/server/preferences/tokens/primary")"
+owner_response="$(__curl -q -LSsf -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{}' "$api/server/preferences/tokens/primary")"
 owner_token="$(jq -er '.data.owner_token | strings | select(length > 0)' <<<"$owner_response")"
 [[ "$owner_token" == own_* ]] || __fail 'primary owner token was not issued'
-linked_response="$(curl -q -LSsf -H 'Accept: application/json' -H 'Content-Type: application/json' \
+linked_response="$(__curl -q -LSsf -H 'Accept: application/json' -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $owner_token" \
   --data '{"name":"cli-read-only","scope":"read","expires":"never"}' \
   "$api/server/preferences/tokens")"
 linked_token="$(jq -er '.data.linked_token | strings | select(length > 0)' <<<"$linked_response")"
 [[ "$linked_token" == own_* ]] || __fail 'read-only linked token was not issued'
-operator_routes="$(curl -q -LSsf -H "Authorization: Bearer $operator_token" \
+operator_routes="$(__curl -q -LSsf -H "Authorization: Bearer $operator_token" \
   "$base_url/debug/routes" |
   jq -er '.data.routes[] | select(.route | startswith("/debug")) | .route' | sort -u)"
 [[ -n "$operator_routes" ]] || __fail 'debug route inventory returned no operator routes'
@@ -258,7 +259,7 @@ grep -Eqi -- '(not found|404|unknown)' <<<"$output" || __fail 'CLI unknown-airpo
 __pass 'read-only CLI health/search reads and unknown-airport failure'
 
 # Application-container Tor/I2P checks. Outbound bootstrap may be unavailable on CI runners.
-health="$(curl -q -LSsf -H 'Accept: application/json' "$health_url")"
+health="$(__curl -q -LSsf -H 'Accept: application/json' "$health_url")"
 jq -e '.features.tor.enabled == true and (.features.tor.status | IN("starting", "healthy", "unavailable"))' \
   <<<"$health" >/dev/null || __fail 'Tor health contract is invalid in the Alpine application container'
 jq -e '.features.i2p.enabled == true and .features.i2p.provider == "i2pd" and (.features.i2p.status | IN("starting", "healthy", "unavailable"))' \
@@ -271,7 +272,7 @@ for overlay in tor i2p; do
     deadline=$(($(date +%s) + wait_seconds))
     while [[ "$overlay_status" == starting ]] && (($(date +%s) < deadline)); do
       sleep 3
-      health="$(curl -q -LSsf --max-time 10 -H 'Accept: application/json' "$health_url")"
+      health="$(__curl -q -LSsf --max-time 10 -H 'Accept: application/json' "$health_url")"
       overlay_status="$(jq -er ".features.${overlay}.status" <<<"$health")"
     done
   fi

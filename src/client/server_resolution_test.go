@@ -67,9 +67,9 @@ func TestCheckServerAutodiscoverRequiresThisProject(t *testing.T) {
 		body    string
 		wantErr bool
 	}{
-		{name: "matching envelope", body: `{"ok":true,"data":{"name":"airports"}}`},
+		{name: "matching envelope", body: `{"ok":true,"data":{"name":"volarisca"}}`},
 		{name: "wrong project", body: `{"ok":true,"data":{"name":"other"}}`, wantErr: true},
-		{name: "missing envelope", body: `{"data":{"name":"airports"}}`, wantErr: true},
+		{name: "missing envelope", body: `{"data":{"name":"volarisca"}}`, wantErr: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

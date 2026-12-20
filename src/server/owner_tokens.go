@@ -26,10 +26,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/config"
-	dbpkg "github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/logging"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/config"
+	dbpkg "github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/logging"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -505,7 +505,7 @@ func auditActor(source, owner string) string {
 	return "owner:" + owner
 }
 
-// CleanupOwnerTokenData applies the owner idle-purge policy. Airports has no
+// CleanupOwnerTokenData applies the owner idle-purge policy. Volarisca has no
 // owner-owned resource tables, so idle non-system owners have no resources
 // and can be removed with their tokens; the reserved system owner is retained.
 func CleanupOwnerTokenData(db dbpkg.Handle, idlePurgeDays int, now time.Time) (resultErr error) {
@@ -1577,7 +1577,7 @@ func (s *Server) ownerTokenUnauthorized(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) logRejectedCLIToken(r *http.Request) {
-	if r == nil || !strings.HasPrefix(r.UserAgent(), "airports-cli/") {
+	if r == nil || !strings.HasPrefix(r.UserAgent(), "volarisca-cli/") {
 		return
 	}
 	prefix := tokenDisplayPrefix(bearerCredential(r))

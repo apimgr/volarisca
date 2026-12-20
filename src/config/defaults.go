@@ -1,10 +1,10 @@
 package config
 
 import (
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/i2p"
-	paths "github.com/apimgr/airports/src/paths"
-	"github.com/apimgr/airports/src/tor"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/i2p"
+	paths "github.com/apimgr/volarisca/src/paths"
+	"github.com/apimgr/volarisca/src/tor"
 )
 
 // DefaultApplicationConfig returns the default configuration
@@ -37,7 +37,7 @@ func DefaultApplicationConfig() *ApplicationConfig {
 				Root: HealthzRootConfig{Enabled: false},
 			},
 			Branding: BrandingConfig{
-				Title:       "airports",
+				Title:       "Volarisca API",
 				Tagline:     "",
 				Description: "",
 			},
@@ -181,7 +181,7 @@ func DefaultApplicationConfig() *ApplicationConfig {
 			Logging: LoggingConfig{
 				Level:    "warn",
 				Compress: false,
-				Syslog:   LogSyslogConfig{Transport: "udp", AppName: "airports", Facility: 1, TLSVerifyPeer: true},
+				Syslog:   LogSyslogConfig{Transport: "udp", AppName: "volarisca", Facility: 1, TLSVerifyPeer: true},
 				Access: LogAccessConfig{
 					LogFileConfig: LogFileConfig{
 						Filename: "access.log",
@@ -308,15 +308,15 @@ func DefaultApplicationConfig() *ApplicationConfig {
 - Page views and browser information may be sent to the configured analytics provider.
 
 **We do not maintain user accounts, user profiles, API keys, or a user-data store.**`,
-					DataUsage: `**Information processed by Airports is used to:**
+					DataUsage: `**Information processed by Volarisca is used to:**
 
 - **Provide airport data:** Serve search, geographic queries, and airport information.
 - **Protect the service:** Apply rate limits and detect abuse using hashed client-IP identifiers.
 - **Operate the service:** Use request logs only when logging is configured and retain them according to configured policy.
 - **Improve the experience:** Send analytics only when a provider is configured and consent permits it.
 
-Airports has no user accounts or user profiles, so it does not provide account data export or account deletion controls.`,
-					DataUsageIfSold: `**Information processed by Airports is used to:**
+Volarisca has no user accounts or user profiles, so it does not provide account data export or account deletion controls.`,
+					DataUsageIfSold: `**Information processed by Volarisca is used to:**
 
 - **Provide airport data:** Serve search, geographic queries, and airport information.
 - **Protect the service:** Apply rate limits and detect abuse using hashed client-IP identifiers.
@@ -378,7 +378,7 @@ When the configured sold-data option is enabled, the operator may share or sell 
 				PoolSize: 10,
 				MinIdle:  2,
 				Timeout:  "5s",
-				Prefix:   "airports:",
+				Prefix:   "volarisca:",
 				TTL:      "1h",
 			},
 			Security: SecurityConfig{
@@ -487,7 +487,7 @@ When the configured sold-data option is enabled, the operator may share or sell 
 			},
 			Security: WebSecurityConfig{
 				Admin:      "",
-				ReportURL:  "https://github.com/apimgr/airports/security/advisories/new",
+				ReportURL:  "https://github.com/apimgr/volarisca/security/advisories/new",
 				Contact:    "security@{fqdn}",
 				Expires:    "{1year}",
 				Policy:     "",

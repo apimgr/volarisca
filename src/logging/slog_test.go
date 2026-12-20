@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/paths"
 )
 
 func TestSlogHandlerRoutesFormatsAndRedactsSensitiveAttributes(t *testing.T) {

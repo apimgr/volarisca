@@ -22,7 +22,7 @@ func managerForTest(t *testing.T, projectName string, port int, enabled bool) *T
 }
 
 func TestNewManagerDisabledWhenTorBinaryMissing(t *testing.T) {
-	m := NewTorManager("airports-test", 8080, TorConfig{Binary: filepath.Join(t.TempDir(), "tor-not-installed")})
+	m := NewTorManager("volarisca-test", 8080, TorConfig{Binary: filepath.Join(t.TempDir(), "tor-not-installed")})
 
 	if m.IsTorEnabled() {
 		t.Error("TorManager.Enabled() = true, want false when no Tor binary can be found")
@@ -30,7 +30,7 @@ func TestNewManagerDisabledWhenTorBinaryMissing(t *testing.T) {
 }
 
 func TestReloadConfigKeepsHTTPBackendListenerWhenTorDisables(t *testing.T) {
-	manager := managerForTest(t, "airports-test", 8080, true)
+	manager := managerForTest(t, "volarisca-test", 8080, true)
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -58,14 +58,14 @@ func TestNewManagerAutoEnablesWhenTorBinaryFound(t *testing.T) {
 	if err := os.WriteFile(binary, []byte("tor fixture"), 0o700); err != nil {
 		t.Fatalf("create Tor binary fixture: %v", err)
 	}
-	m := NewTorManager("airports-test", 8080, TorConfig{Binary: binary})
+	m := NewTorManager("volarisca-test", 8080, TorConfig{Binary: binary})
 	if !m.IsTorEnabled() {
 		t.Error("TorManager.Enabled() = false, want true when a configured Tor binary is found")
 	}
 }
 
 func TestManagerStartInertWhenDisabled(t *testing.T) {
-	m := managerForTest(t, "airports-test", 8080, false)
+	m := managerForTest(t, "volarisca-test", 8080, false)
 
 	if err := m.StartTorService(context.Background()); err != nil {
 		t.Fatalf("Start() error = %v, want nil (inert no-op when disabled)", err)
@@ -77,14 +77,14 @@ func TestManagerStartInertWhenDisabled(t *testing.T) {
 }
 
 func TestCircuitEstablishedFalseWhenNotRunning(t *testing.T) {
-	m := managerForTest(t, "airports-test", 8080, true)
+	m := managerForTest(t, "volarisca-test", 8080, true)
 	if m.CircuitEstablished() {
 		t.Fatal("CircuitEstablished() = true before Tor starts, want false")
 	}
 }
 
 func TestManagerHealthCheckNotEnabled(t *testing.T) {
-	m := managerForTest(t, "airports-test", 8080, false)
+	m := managerForTest(t, "volarisca-test", 8080, false)
 
 	err := m.HealthCheck()
 	if !errors.Is(err, ErrNotEnabled) {
@@ -93,7 +93,7 @@ func TestManagerHealthCheckNotEnabled(t *testing.T) {
 }
 
 func TestManagerHealthCheckEnabledButNotStarted(t *testing.T) {
-	m := managerForTest(t, "airports-test", 8080, true)
+	m := managerForTest(t, "volarisca-test", 8080, true)
 
 	err := m.HealthCheck()
 	if !errors.Is(err, ErrNotRunning) {
@@ -102,7 +102,7 @@ func TestManagerHealthCheckEnabledButNotStarted(t *testing.T) {
 }
 
 func TestManagerStopWithoutStartIsNoop(t *testing.T) {
-	m := managerForTest(t, "airports-test", 8080, false)
+	m := managerForTest(t, "volarisca-test", 8080, false)
 
 	if err := m.StopTorService(); err != nil {
 		t.Errorf("Stop() error = %v, want nil when Tor was never started", err)
@@ -110,7 +110,7 @@ func TestManagerStopWithoutStartIsNoop(t *testing.T) {
 }
 
 func TestManagerStopClosesBackendWithoutTorProcess(t *testing.T) {
-	m := managerForTest(t, "airports-test", 8080, false)
+	m := managerForTest(t, "volarisca-test", 8080, false)
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen for backend fixture: %v", err)
@@ -129,7 +129,7 @@ func TestManagerStopClosesBackendWithoutTorProcess(t *testing.T) {
 }
 
 func TestManagerGetHTTPClientDirectWhenNoDialer(t *testing.T) {
-	m := managerForTest(t, "airports-test", 8080, false)
+	m := managerForTest(t, "volarisca-test", 8080, false)
 
 	client := m.GetHTTPClient(true)
 	if client == nil {
@@ -145,7 +145,7 @@ func TestManagerStartWithRealTorBinary(t *testing.T) {
 		t.Skip("tor binary not installed, skipping real process start/stop test")
 	}
 
-	m := NewTorManager("airports-test", 18080, TorConfig{BootstrapTimeout: 60})
+	m := NewTorManager("volarisca-test", 18080, TorConfig{BootstrapTimeout: 60})
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()

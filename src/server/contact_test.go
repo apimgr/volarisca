@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/db"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/db"
 )
 
 var contactCaptchaQuestionPattern = regexp.MustCompile(`What is ([0-9]+) ([+-]) ([0-9]+)\?`)
@@ -255,7 +255,7 @@ func TestSecurityReportNotificationSummary(t *testing.T) {
 		"Report severity: critical",
 		"Tracking ID: sec_0123456789abcdef",
 		"Component: API",
-		"airports --maintenance security show sec_0123456789abcdef",
+		"volarisca --maintenance security show sec_0123456789abcdef",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("security report summary %q missing %q", got, want)
@@ -266,7 +266,7 @@ func TestSecurityReportNotificationSummary(t *testing.T) {
 			t.Errorf("security report summary leaked %q", reportContent)
 		}
 	}
-	webhook := securityReportWebhookMessage("Airports", "1.0.0", "https://airports.example", "sec_0123456789abcdef", "critical", "API")
+	webhook := securityReportWebhookMessage("Volarisca", "1.0.0", "https://volarisca.example", "sec_0123456789abcdef", "critical", "API")
 	if webhook.Body != got || webhook.Severity != "critical" || webhook.Component != "API" {
 		t.Fatalf("security webhook summary = %#v", webhook)
 	}

@@ -3,7 +3,7 @@ package notify
 import (
 	"testing"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func TestGlobalVarsDefaults(t *testing.T) {

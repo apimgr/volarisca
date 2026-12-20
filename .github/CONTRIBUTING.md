@@ -1,4 +1,4 @@
-# Contributing to Airports
+# Contributing to Volarisca
 
 ## Set up and verify changes
 

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/logging"
+	"github.com/apimgr/volarisca/src/logging"
 )
 
 func TestShouldSuppressHealthAccessLog(t *testing.T) {

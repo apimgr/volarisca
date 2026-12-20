@@ -1,4 +1,4 @@
-module github.com/apimgr/airports
+module github.com/apimgr/volarisca
 
 go 1.27.0
 

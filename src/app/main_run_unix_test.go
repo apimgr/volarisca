@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/paths"
 )
 
 func TestRunStartsAndStopsWithInjectedListener(t *testing.T) {

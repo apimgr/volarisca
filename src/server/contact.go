@@ -29,11 +29,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/config"
-	dbpkg "github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/notify"
-	"github.com/apimgr/airports/src/security/pgp"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/config"
+	dbpkg "github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/notify"
+	"github.com/apimgr/volarisca/src/security/pgp"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
@@ -1669,7 +1669,7 @@ func (s *Server) submitSecurityReport(w http.ResponseWriter, r *http.Request, na
 }
 
 func securityReportOperatorSummary(trackingID, reportSeverity, component string) string {
-	return fmt.Sprintf("A security report was received.\nReport severity: %s\nTracking ID: %s\nComponent: %s\nRead the report with: airports --maintenance security show %s",
+	return fmt.Sprintf("A security report was received.\nReport severity: %s\nTracking ID: %s\nComponent: %s\nRead the report with: volarisca --maintenance security show %s",
 		reportSeverity, trackingID, component, trackingID)
 }
 

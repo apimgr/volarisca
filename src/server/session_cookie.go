@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func (s *Server) newSessionCookie(r *http.Request, cfg config.SessionConfig, value string) *http.Cookie {

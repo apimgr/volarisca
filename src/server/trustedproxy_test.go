@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func TestIsTrustedProxyRequestUsesRouterCIDRs(t *testing.T) {

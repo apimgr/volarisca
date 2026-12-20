@@ -1,7 +1,7 @@
 package tui
 
 import (
-	"github.com/apimgr/airports/src/common/theme"
+	"github.com/apimgr/volarisca/src/common/theme"
 	"github.com/charmbracelet/lipgloss"
 )
 

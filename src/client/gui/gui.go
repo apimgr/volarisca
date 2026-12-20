@@ -26,8 +26,8 @@ import (
 	"github.com/gogpu/ui/render"
 	"github.com/gogpu/ui/widget"
 
-	"github.com/apimgr/airports/src/common/display"
-	"github.com/apimgr/airports/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/display"
+	"github.com/apimgr/volarisca/src/common/i18n"
 )
 
 // NativeGUIConfig supplies the client operations so the GUI stays independent of the
@@ -50,7 +50,7 @@ func IsGUIAvailable() bool {
 // IsGUISupported reports whether this binary includes native GUI support.
 func IsGUISupported() bool { return true }
 
-// LaunchGUI opens the native Airports API client.
+// LaunchGUI opens the native Volarisca API client.
 func LaunchGUI(config NativeGUIConfig) error {
 	if !IsGUIAvailable() {
 		return errors.New("GUI requires a local display session; use the terminal client over SSH or Mosh")
@@ -59,7 +59,7 @@ func LaunchGUI(config NativeGUIConfig) error {
 		return errors.New("GUI requires connect, request, and save callbacks")
 	}
 
-	window := gogpu.NewApp(gogpu.DefaultConfig().WithTitle(guiText(config.Language, "client_title", "Airports API Client")).WithSize(1024, 760))
+	window := gogpu.NewApp(gogpu.DefaultConfig().WithTitle(guiText(config.Language, "client_title", "Volarisca API Client")).WithSize(1024, 760))
 	uiApp := app.New(
 		app.WithWindowProvider(window),
 		app.WithPlatformProvider(window),
@@ -155,7 +155,7 @@ func (s *viewState) snapshot() viewState {
 
 func buildSetup(config NativeGUIConfig, state *viewState, uiApp *app.App) *scrollview.Widget {
 	urlField := textfield.New(
-		textfield.A11yLabel(guiText(config.Language, "server_url", "Airports server URL")),
+		textfield.A11yLabel(guiText(config.Language, "server_url", "Volarisca server URL")),
 		textfield.Placeholder("https://airports.example.org"),
 		textfield.InitialValue(state.serverURL),
 		textfield.OnChange(func(value string) { state.mu.Lock(); state.serverURL = strings.TrimSpace(value); state.mu.Unlock() }),
@@ -196,8 +196,8 @@ func buildSetup(config NativeGUIConfig, state *viewState, uiApp *app.App) *scrol
 		uiApp.SetRoot(buildWorkspace(config, state, uiApp))
 	}))
 	content := primitives.Box(
-		primitives.Text(guiText(config.Language, "title", "Airports")).FontSize(30).Bold(),
-		primitives.Text(guiText(config.Language, "connect_title", "Connect to your Airports server")).FontSize(17),
+		primitives.Text(guiText(config.Language, "title", "Volarisca")).FontSize(30).Bold(),
+		primitives.Text(guiText(config.Language, "connect_title", "Connect to your Volarisca server")).FontSize(17),
 		primitives.Text(guiText(config.Language, "connect_instructions", "Enter the server address and optional access token. The connection is checked before it is saved.")).FontSize(14),
 		primitives.Text(guiText(config.Language, "server_url_label", "Server URL")).FontSize(14).Bold(), urlField,
 		primitives.Text(guiText(config.Language, "token_label", "Access token")).FontSize(14).Bold(), tokenField,
@@ -374,7 +374,7 @@ func buildWorkspace(config NativeGUIConfig, state *viewState, uiApp *app.App) *s
 		form = primitives.Box(primitives.Text(guiText(config.Language, "read_only_operation", "This operation reads the configured server.")).FontSize(14)).Padding(12).Gap(8)
 	}
 	content := primitives.Box(
-		primitives.Text(guiText(config.Language, "client_title", "Airports API Client")).FontSize(28).Bold(),
+		primitives.Text(guiText(config.Language, "client_title", "Volarisca API Client")).FontSize(28).Bold(),
 		primitives.Text(guiText(config.Language, "connected_to", "Connected to")+" "+v.serverURL).FontSize(14),
 		primitives.HBox(setup).Gap(8),
 		quickActions,

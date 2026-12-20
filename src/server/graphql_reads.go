@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	graphqlpkg "github.com/apimgr/airports/src/graphql"
+	graphqlpkg "github.com/apimgr/volarisca/src/graphql"
 	"github.com/go-chi/chi/v5"
 )
 

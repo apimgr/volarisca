@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 func TestOpen_UnsupportedDriver(t *testing.T) {
-	_, err := Open(config.DatabaseConfig{Driver: "postgres"}, "airports-test")
+	_, err := Open(config.DatabaseConfig{Driver: "postgres"}, "volarisca-test")
 	if err == nil {
 		t.Fatal("expected error for unsupported driver, got nil")
 	}
@@ -26,7 +26,7 @@ func TestOpen_SQLiteWithURL(t *testing.T) {
 	dir := t.TempDir()
 	dsn := filepath.Join(dir, "server.db")
 
-	sqlDB, err := Open(config.DatabaseConfig{Driver: "sqlite", URL: dsn}, "airports-test")
+	sqlDB, err := Open(config.DatabaseConfig{Driver: "sqlite", URL: dsn}, "volarisca-test")
 	if err != nil {
 		t.Fatalf("Open failed: %v", err)
 	}
@@ -86,7 +86,7 @@ func TestHealthProbeChecksDatabaseHandleAndStore(t *testing.T) {
 
 func TestOpenInitializesGeneratedSecrets(t *testing.T) {
 	dsn := filepath.Join(t.TempDir(), "server.db")
-	first, err := Open(config.DatabaseConfig{URL: dsn}, "airports-test")
+	first, err := Open(config.DatabaseConfig{URL: dsn}, "volarisca-test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestOpenInitializesGeneratedSecrets(t *testing.T) {
 	if err := first.Close(); err != nil {
 		t.Fatal(err)
 	}
-	second, err := Open(config.DatabaseConfig{URL: dsn}, "airports-test")
+	second, err := Open(config.DatabaseConfig{URL: dsn}, "volarisca-test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +194,7 @@ func TestOpenMigratesLegacyBinarySecrets(t *testing.T) {
 	if err := legacy.Close(); err != nil {
 		t.Fatal(err)
 	}
-	database, err := Open(config.DatabaseConfig{URL: dsn}, "airports-test")
+	database, err := Open(config.DatabaseConfig{URL: dsn}, "volarisca-test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestOpen_DefaultDriverIsSQLite(t *testing.T) {
 	dir := t.TempDir()
 	dsn := filepath.Join(dir, "server2.db")
 
-	sqlDB, err := Open(config.DatabaseConfig{URL: dsn}, "airports-test")
+	sqlDB, err := Open(config.DatabaseConfig{URL: dsn}, "volarisca-test")
 	if err != nil {
 		t.Fatalf("Open failed: %v", err)
 	}
@@ -335,7 +335,7 @@ func TestOpen_PoolDefaultsWhenUnset(t *testing.T) {
 	dir := t.TempDir()
 	dsn := filepath.Join(dir, "server3.db")
 
-	sqlDB, err := Open(config.DatabaseConfig{Driver: "sqlite", URL: dsn}, "airports-test")
+	sqlDB, err := Open(config.DatabaseConfig{Driver: "sqlite", URL: dsn}, "volarisca-test")
 	if err != nil {
 		t.Fatalf("Open failed: %v", err)
 	}
@@ -374,7 +374,7 @@ func TestOpen_PoolConfigHonored(t *testing.T) {
 			MaxLifetime: "1h",
 			MaxIdleTime: "30s",
 		},
-	}, "airports-test")
+	}, "volarisca-test")
 	if err != nil {
 		t.Fatalf("Open failed: %v", err)
 	}
@@ -396,7 +396,7 @@ func TestOpen_PoolConfigInvalidDurationFallsBack(t *testing.T) {
 		Pool: config.DatabasePoolConfig{
 			MaxLifetime: "not-a-duration",
 		},
-	}, "airports-test")
+	}, "volarisca-test")
 	if err != nil {
 		t.Fatalf("Open failed: %v", err)
 	}

@@ -16,16 +16,16 @@ import (
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/paths"
 )
 
 const (
-	appName = "airports"
+	appName = "volarisca"
 	orgName = "apimgr"
 
 	// serviceGecos is the Gecos/RealName field used when creating the
 	// dedicated service account.
-	serviceGecos = "airports service account"
+	serviceGecos = "volarisca service account"
 
 	// linuxSafeTop is the top of the safe UID/GID search range on Linux/BSD.
 	linuxSafeTop = 899
@@ -157,25 +157,49 @@ func InstallSystemService() error {
 
 	serviceType := DetectServiceManager()
 
+	var installErr error
 	switch serviceType {
 	case ServiceSystemd:
-		return installSystemd()
+		installErr = installSystemd()
 	case ServiceOpenRC:
-		return installOpenRC()
+		installErr = installOpenRC()
 	case ServiceSysVinit:
-		return installSysVinit()
+		installErr = installSysVinit()
 	case ServiceRunit:
-		return installRunit()
+		installErr = installRunit()
 	case ServiceS6:
-		return installS6()
+		installErr = installS6()
 	case ServiceLaunchd:
-		return installLaunchd()
+		installErr = installLaunchd()
 	case ServiceWindows:
-		return installWindows()
+		installErr = installWindows()
 	case ServiceBSDRC:
-		return installBSDRC()
+		installErr = installBSDRC()
 	default:
 		return fmt.Errorf("unsupported service manager")
+	}
+	if installErr != nil {
+		return installErr
+	}
+	switch serviceType {
+	case ServiceSystemd:
+		return migrateLegacySystemService(serviceType)
+	case ServiceOpenRC:
+		return migrateLegacySystemService(serviceType)
+	case ServiceSysVinit:
+		return migrateLegacySystemService(serviceType)
+	case ServiceRunit:
+		return migrateLegacySystemService(serviceType)
+	case ServiceLaunchd:
+		return migrateLegacySystemService(serviceType)
+	case ServiceWindows:
+		return migrateLegacySystemService(serviceType)
+	case ServiceBSDRC:
+		return migrateLegacySystemService(serviceType)
+	case ServiceS6:
+		return migrateLegacySystemService(serviceType)
+	default:
+		return nil
 	}
 }
 
@@ -188,11 +212,20 @@ func InstallUserService() error {
 			printUserServiceUnavailable()
 			return nil
 		}
-		return installUserSystemdService()
+		if err := installUserSystemdService(); err != nil {
+			return err
+		}
+		return migrateLegacyUserSystemdService()
 	case "darwin":
-		return installUserLaunchdService()
+		if err := installUserLaunchdService(); err != nil {
+			return err
+		}
+		return migrateLegacyUserLaunchdService()
 	case "windows":
-		return installUserTaskSchedulerTask()
+		if err := installUserTaskSchedulerTask(); err != nil {
+			return err
+		}
+		return migrateLegacyUserTaskSchedulerTask(runServiceCommand)
 	case "freebsd", "openbsd", "netbsd", "dragonfly":
 		printUserServiceUnavailable()
 		return nil
@@ -225,7 +258,7 @@ func installUserSystemdService() error {
 	}
 	unitPath := filepath.Join(unitDir, appName+".service")
 	unit := fmt.Sprintf(`[Unit]
-Description=Airports API Server
+Description=Volarisca API Server
 After=network-online.target
 
 [Service]
@@ -675,7 +708,7 @@ func serviceHomeDir() string {
 	return dataDir
 }
 
-// EnsureSystemUser creates the dedicated "airports" system user/group if it
+// EnsureSystemUser creates the dedicated "volarisca" system user/group if it
 // does not already exist. It searches the safe UID/GID range top-down,
 // skipping reserved IDs, creates the home directory before the user, and
 // uses a no-login shell. Idempotent — safe to call on every startup.
@@ -712,7 +745,7 @@ func EnsureSystemUser() error {
 	return nil
 }
 
-// createSystemGroup creates the "airports" group with the given GID.
+// createSystemGroup creates the "volarisca" group with the given GID.
 func createSystemGroup(gid int) error {
 	switch runtime.GOOS {
 	case "darwin":
@@ -741,7 +774,7 @@ func createSystemGroup(gid int) error {
 	}
 }
 
-// createSystemUser creates the "airports" user with the given UID/GID,
+// createSystemUser creates the "volarisca" user with the given UID/GID,
 // no-login shell, the required Gecos string, and the given home directory.
 func createSystemUser(id int, homeDir string) error {
 	shell := nologinShell()
@@ -806,7 +839,7 @@ func executeAccountCommand(candidates ...[]string) error {
 	return nil
 }
 
-// DeleteSystemUser removes the dedicated "airports" system user and group.
+// DeleteSystemUser removes the dedicated "volarisca" system user and group.
 // Used by Uninstall — never called during normal operation.
 func DeleteSystemUser() error {
 	if runtime.GOOS == "windows" {
@@ -838,8 +871,8 @@ func installSystemd() error {
 	binaryPath := GetSystemServiceBinaryPath()
 
 	serviceContent := fmt.Sprintf(`[Unit]
-Description=Airports API Server
-Documentation=https://airports.apimgr.us
+Description=Volarisca API Server
+Documentation=https://github.com/apimgr/volarisca
 After=network-online.target
 Wants=network-online.target
 
@@ -961,7 +994,7 @@ func installOpenRC() error {
 	scriptContent := fmt.Sprintf(`#!/sbin/openrc-run
 
 name="%s"
-description="Airports API Server"
+description="Volarisca API Server"
 command="%s"
 command_background=true
 pidfile="/var/run/%s/%s/%s.pid"
@@ -1038,7 +1071,7 @@ func installSysVinit() error {
 # Required-Stop:     $network $remote_fs
 # Default-Start:     2 3 4 5
 # Default-Stop:      0 1 6
-# Short-Description: Airports API Server
+# Short-Description: Volarisca API Server
 ### END INIT INFO
 
 NAME=%s
@@ -1146,7 +1179,7 @@ exec %s 2>&1
 	}
 
 	// Resolve the app log directory so svlogd writes to the canonical
-	// {log_dir} (e.g. /var/log/apimgr/airports), never a relative path.
+	// {log_dir} (e.g. /var/log/apimgr/volarisca), never a relative path.
 	_, _, appLogDir := paths.GetDefaultDirs(appName)
 	if appLogDir == "" {
 		appLogDir = fmt.Sprintf("/var/log/%s/%s", orgName, appName)
@@ -1358,7 +1391,7 @@ func uninstallLaunchd() error {
 
 // windowsVSA is the Virtual Service Account used for the Windows service —
 // never Local System or a logged-in user account.
-const windowsVSA = `NT SERVICE\airports`
+const windowsVSA = `NT SERVICE\volarisca`
 
 // installWindows creates Windows service running under a Virtual Service
 // Account (VSA), never LocalSystem/Administrator/a logged-in user.

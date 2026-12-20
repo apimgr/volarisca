@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/apimgr/airports/src/common/diagnostics"
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/common/diagnostics"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 // AppMode identifies the application's runtime behavior.

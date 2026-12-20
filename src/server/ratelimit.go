@@ -17,12 +17,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	cachepkg "github.com/apimgr/airports/src/cache"
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/config"
-	dbmetrics "github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/mode"
-	"github.com/apimgr/airports/src/notify"
+	cachepkg "github.com/apimgr/volarisca/src/cache"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/config"
+	dbmetrics "github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/mode"
+	"github.com/apimgr/volarisca/src/notify"
 	"github.com/go-chi/chi/v5/middleware"
 	"golang.org/x/time/rate"
 )

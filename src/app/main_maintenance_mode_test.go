@@ -5,15 +5,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/mode"
-	"github.com/apimgr/airports/src/svcmgr"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/mode"
+	"github.com/apimgr/volarisca/src/svcmgr"
 	"gopkg.in/yaml.v3"
 )
 
 func TestAuthorizeMaintenanceModeChange(t *testing.T) {
 	cfg := config.DefaultApplicationConfig()
-	cfg.Server.User = "airports"
+	cfg.Server.User = "volarisca"
 	cfg.Server.Token = "operator-token"
 	tests := []struct {
 		name        string
@@ -24,11 +24,11 @@ func TestAuthorizeMaintenanceModeChange(t *testing.T) {
 		wantAllowed bool
 	}{
 		{name: "root is authorized without token", cfg: cfg, root: true, username: "arbitrary-user", wantAllowed: true},
-		{name: "service user with valid token", cfg: cfg, username: "airports", token: "operator-token", wantAllowed: true},
-		{name: "service user without token", cfg: cfg, username: "airports"},
-		{name: "service user with invalid token", cfg: cfg, username: "airports", token: "wrong-token"},
+		{name: "service user with valid token", cfg: cfg, username: "volarisca", token: "operator-token", wantAllowed: true},
+		{name: "service user without token", cfg: cfg, username: "volarisca"},
+		{name: "service user with invalid token", cfg: cfg, username: "volarisca", token: "wrong-token"},
 		{name: "other user with valid token", cfg: cfg, username: "other", token: "operator-token"},
-		{name: "missing config", username: "airports", token: "operator-token"},
+		{name: "missing config", username: "volarisca", token: "operator-token"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

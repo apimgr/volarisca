@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/apimgr/airports/src/logging"
+	"github.com/apimgr/volarisca/src/logging"
 )
 
 type privacySignalContextKey struct{}

@@ -8,9 +8,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/apimgr/airports/src/app"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/ssl"
+	"github.com/apimgr/volarisca/src/app"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/ssl"
 )
 
 func main() {

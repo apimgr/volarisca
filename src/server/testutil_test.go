@@ -4,8 +4,8 @@ import (
 	"crypto/sha256"
 	"testing"
 
-	"github.com/apimgr/airports/src/airports"
-	"github.com/apimgr/airports/src/config"
+	"github.com/apimgr/volarisca/src/airports"
+	"github.com/apimgr/volarisca/src/config"
 )
 
 // fixtureJSON is a minimal inline airport dataset used to build a real

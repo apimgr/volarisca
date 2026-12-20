@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	graphqlpkg "github.com/apimgr/airports/src/graphql"
-	swaggerpkg "github.com/apimgr/airports/src/swagger"
+	graphqlpkg "github.com/apimgr/volarisca/src/graphql"
+	swaggerpkg "github.com/apimgr/volarisca/src/swagger"
 	"github.com/vektah/gqlparser/v2"
 	gqlast "github.com/vektah/gqlparser/v2/ast"
 )

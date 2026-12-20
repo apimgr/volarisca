@@ -7,9 +7,9 @@ pipeline {
     }
 
     environment {
-        PROJECT_NAME = 'airports'
+        PROJECT_NAME = 'volarisca'
         PROJECT_ORG = 'apimgr'
-        INTERNAL_NAME = 'airports'
+        INTERNAL_NAME = 'volarisca'
         BINDIR = 'binaries'
         RELDIR = 'releases'
         // Go cache bind-mounted from host: GO_CACHE (mod) and GO_BUILD (build cache)
@@ -108,7 +108,7 @@ pipeline {
                         echo "Documentation-only change; skipping generated OpenAPI build"
                         exit 0
                     fi
-                    PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/airports"
+                    PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/volarisca"
                     mkdir -p "$PROJECT_TMP_DIR/runs"
                     RUN_DIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/jenkins-openapi-XXXXXX")
                     trap 'rm -r -- "$RUN_DIR"' EXIT
@@ -478,7 +478,7 @@ pipeline {
             steps {
                 sh '''
                     set -eu
-                    PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/airports"
+                    PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/volarisca"
                     mkdir -p "$PROJECT_TMP_DIR/runs"
                     COVDIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/jenkins-test-XXXXXX")
                     trap 'rm -r -- "$COVDIR"' EXIT

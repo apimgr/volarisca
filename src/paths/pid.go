@@ -14,8 +14,8 @@ import (
 // behavior for callers that never opt in.
 var binaryBaseName string
 
-// SetBinaryBaseName records the exact binary name (e.g. "airports", not
-// "airports-cli") used by isOurProcess to distinguish a genuine stale PID
+// SetBinaryBaseName records the exact binary name (e.g. "volarisca", not
+// "volarisca-cli") used by isOurProcess to distinguish a genuine stale PID
 // (process gone, or PID reused by an unrelated program) from a real running
 // instance, per AI.md PART 8 "PID File Handling" ("Exact match - substring
 // matching would also match {project_name}-cli").

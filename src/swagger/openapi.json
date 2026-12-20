@@ -2391,15 +2391,15 @@
   },
   "info": {
     "contact": {
-      "name": "Airports API",
-      "url": "https://github.com/apimgr/airports"
+      "name": "Volarisca API",
+      "url": "https://github.com/apimgr/volarisca"
     },
     "description": "Global airport location information API with GeoIP integration",
     "license": {
       "name": "MIT",
       "url": "https://opensource.org/licenses/MIT"
     },
-    "title": "Airports API",
+    "title": "Volarisca API",
     "version": "dev"
   },
   "openapi": "3.0.0",

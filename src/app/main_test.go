@@ -16,12 +16,12 @@ import (
 	"testing"
 	"time"
 
-	urlvars "github.com/apimgr/airports/src/common/urlvars"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/db"
-	"github.com/apimgr/airports/src/logging"
-	"github.com/apimgr/airports/src/paths"
-	"github.com/apimgr/airports/src/scheduler"
+	urlvars "github.com/apimgr/volarisca/src/common/urlvars"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/db"
+	"github.com/apimgr/volarisca/src/logging"
+	"github.com/apimgr/volarisca/src/paths"
+	"github.com/apimgr/volarisca/src/scheduler"
 )
 
 // newMainTestDir creates an isolated project-scoped temp directory and removes
@@ -264,10 +264,10 @@ func TestRestartRequiredSettings(t *testing.T) {
 }
 
 func TestSmallMaintenanceAndDisplayHelpers(t *testing.T) {
-	if output := captureStdout(t, func() { printMaintenanceHelp("airports") }); !strings.Contains(output, "compliance report") {
+	if output := captureStdout(t, func() { printMaintenanceHelp("volarisca") }); !strings.Contains(output, "compliance report") {
 		t.Fatalf("maintenance help missing compliance command: %s", output)
 	}
-	if output := captureStdout(t, func() { printUpdateHelp("airports") }); !strings.Contains(output, "branch") {
+	if output := captureStdout(t, func() { printUpdateHelp("volarisca") }); !strings.Contains(output, "branch") {
 		t.Fatalf("update help missing branch command: %s", output)
 	}
 	if got := httpsPortFromBindings([]portBinding{{Port: "80"}, {Port: "443", TLS: true}}); got != "443" {
@@ -345,7 +345,7 @@ func TestMaintenanceAuthorizationAndModeHelpers(t *testing.T) {
 
 func TestWriteServerPID(t *testing.T) {
 	dir := newMainTestDir(t)
-	pidPath := filepath.Join(dir, "airports.pid")
+	pidPath := filepath.Join(dir, "volarisca.pid")
 	if written, err := writeServerPID(pidPath, true, false); err != nil || written {
 		t.Fatalf("container PID handling = %t, %v", written, err)
 	}
@@ -993,8 +993,8 @@ func TestHostValidation(t *testing.T) {
 		{host: "localhost", dev: true, want: true},
 		{host: "app.test", dev: true, want: true},
 		{host: "app.test", want: false},
-		{host: "app.airports", project: "airports", dev: true, want: true},
-		{host: "app.airports", project: "airports", want: false},
+		{host: "app.airports", project: "volarisca", dev: true, want: true},
+		{host: "app.airports", project: "volarisca", want: false},
 	}
 	for _, test := range tests {
 		if got := urlvars.IsValidHost(test.host, test.dev, test.project); got != test.want {
@@ -1059,7 +1059,7 @@ func TestResolveSchedulerLocation(t *testing.T) {
 }
 
 func TestPrintHelp(t *testing.T) {
-	out := captureStdout(t, func() { printHelp("airports") })
+	out := captureStdout(t, func() { printHelp("volarisca") })
 	for _, want := range []string{"Usage:", "--help", "--version", "--status", "Update Commands:", "Service Commands:", "Maintenance / Admin:", "Environment Variables:"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("printHelp() output missing %q; got:\n%s", want, out)
@@ -1071,7 +1071,7 @@ func TestPrintHelp(t *testing.T) {
 	if !strings.Contains(out, "--maintenance restore <path>") {
 		t.Errorf("printHelp() is missing canonical maintenance restore command; got:\n%s", out)
 	}
-	for _, path := range []string{"/etc/apimgr/airports/server.yml", "~/.config/apimgr/airports/server.yml"} {
+	for _, path := range []string{"/etc/apimgr/volarisca/server.yml", "~/.config/apimgr/volarisca/server.yml"} {
 		if !strings.Contains(out, path) {
 			t.Errorf("printHelp() is missing config path %q; got:\n%s", path, out)
 		}
@@ -1268,7 +1268,7 @@ func (rt redirectingTransport) RoundTrip(req *http.Request) (*http.Response, err
 func TestFetchLatestReleaseSuccess(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"tag_name":"v9.9.9","assets":[{"name":"airports-linux-amd64","browser_download_url":"https://example.invalid/airports-linux-amd64"}]}`))
+		_, _ = w.Write([]byte(`{"tag_name":"v9.9.9","assets":[{"name":"volarisca-linux-amd64","browser_download_url":"https://example.invalid/volarisca-linux-amd64"}]}`))
 	}))
 	defer srv.Close()
 
@@ -1283,8 +1283,8 @@ func TestFetchLatestReleaseSuccess(t *testing.T) {
 	if release.TagName != "v9.9.9" {
 		t.Errorf("release.TagName = %q, want %q", release.TagName, "v9.9.9")
 	}
-	if len(release.Assets) != 1 || release.Assets[0].Name != "airports-linux-amd64" {
-		t.Errorf("release.Assets = %+v, want one asset named airports-linux-amd64", release.Assets)
+	if len(release.Assets) != 1 || release.Assets[0].Name != "volarisca-linux-amd64" {
+		t.Errorf("release.Assets = %+v, want one asset named volarisca-linux-amd64", release.Assets)
 	}
 }
 
@@ -1800,9 +1800,9 @@ func TestCheckStatusUnhealthy(t *testing.T) {
 // paths.GetDefaultDirs for the real config/data dirs regardless of whether
 // fileLocation is empty or explicit. Supplying an explicit fileLocation
 // (inside a test-owned project temp dir) avoids ever touching the hardcoded
-// /mnt/Backups/apimgr/airports default location, while still exercising the
-// real archive/extract logic against /etc/apimgr/airports and
-// /var/lib/apimgr/airports - contained by the same disposable, --rm'd, root
+// /mnt/Backups/apimgr/volarisca default location, while still exercising the
+// real archive/extract logic against /etc/apimgr/volarisca and
+// /var/lib/apimgr/volarisca - contained by the same disposable, --rm'd, root
 // make test Docker container already relied on by
 // TestSetUpdateBranchValid/TestSetApplicationModeValid.
 func TestCreateBackupExplicitLocation(t *testing.T) {
@@ -1918,6 +1918,59 @@ func TestCreateBackupDefaultLocationIncrementalStartsAfterFirstFull(t *testing.T
 	}
 	if !sawFull {
 		t.Errorf("expected a %s_backup_* full backup alongside the daily incremental, got entries %v", ProjectName, entries)
+	}
+}
+
+func TestLatestFullBackupRanksLegacyAndCurrentNamesByDate(t *testing.T) {
+	dir := newMainTestDir(t)
+	origOverride := backupDirOverride
+	backupDirOverride = dir
+	t.Cleanup(func() { backupDirOverride = origOverride })
+
+	configDir, dataDir, _ := paths.GetDefaultDirs(ProjectName)
+	for _, path := range []string{configDir, dataDir} {
+		if err := os.MkdirAll(path, 0o700); err != nil {
+			t.Fatalf("MkdirAll(%q): %v", path, err)
+		}
+	}
+	if err := createBackup("", false, false, false); err != nil {
+		t.Fatalf("createBackup: %v", err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("ReadDir(%q): %v", dir, err)
+	}
+	var currentPath string
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ProjectName+"_backup_") {
+			currentPath = filepath.Join(dir, entry.Name())
+			break
+		}
+	}
+	if currentPath == "" {
+		t.Fatalf("createBackup produced no %s full backup", ProjectName)
+	}
+	currentDate, err := time.Parse("2006-01-02", strings.TrimSuffix(strings.TrimPrefix(filepath.Base(currentPath), ProjectName+"_backup_"), ".tar.gz"))
+	if err != nil {
+		t.Fatalf("parse current backup date: %v", err)
+	}
+	legacyPath := filepath.Join(dir, paths.LegacyInternalName+"_backup_"+currentDate.Format("2006-01-02")+".tar.gz")
+	newerLegacyPath := filepath.Join(dir, paths.LegacyInternalName+"_backup_"+currentDate.AddDate(0, 0, 1).Format("2006-01-02")+".tar.gz")
+	archive, err := os.ReadFile(currentPath)
+	if err != nil {
+		t.Fatalf("read current backup: %v", err)
+	}
+	for _, path := range []string{legacyPath, newerLegacyPath} {
+		if err := os.WriteFile(path, archive, 0o600); err != nil {
+			t.Fatalf("write legacy backup %q: %v", path, err)
+		}
+	}
+	gotPath, manifest, err := latestFullBackup(dir, "")
+	if err != nil {
+		t.Fatalf("latestFullBackup: %v", err)
+	}
+	if gotPath != newerLegacyPath || manifest == nil || manifest.Type != "full" {
+		t.Fatalf("latestFullBackup = (%q, %#v), want newest legacy full backup %q", gotPath, manifest, newerLegacyPath)
 	}
 }
 
@@ -2133,7 +2186,7 @@ func TestHandleEmailCLIRequiresRecipientAndSMTP(t *testing.T) {
 //   run (success path beyond the --color validation: starts the real HTTP
 //     server, binds a live listener, blocks on signal handling)
 //   createBackup / restoreBackup (empty-fileLocation branches: these still
-//     touch the hardcoded /mnt/Backups/apimgr/airports path, which does not
+//     touch the hardcoded /mnt/Backups/apimgr/volarisca path, which does not
 //     exist and is not safe to create in this environment - the explicit-
 //     fileLocation success paths are covered above)
 //   handleServiceCommand (named-command branches: invoke real svcmgr.*

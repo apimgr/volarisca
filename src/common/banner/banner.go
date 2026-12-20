@@ -5,9 +5,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/apimgr/airports/src/common/display"
-	"github.com/apimgr/airports/src/common/terminal"
-	"github.com/apimgr/airports/src/logging"
+	"github.com/apimgr/volarisca/src/common/display"
+	"github.com/apimgr/volarisca/src/common/terminal"
+	"github.com/apimgr/volarisca/src/logging"
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -149,7 +149,7 @@ type BannerConfig struct {
 // PrintStartupBanner writes the client banner through the shared renderer.
 func PrintStartupBanner(config BannerConfig) {
 	if config.AppName == "" {
-		config.AppName = "airports-cli"
+		config.AppName = "volarisca-cli"
 	}
 	if config.Version == "" {
 		config.Version = "unknown"

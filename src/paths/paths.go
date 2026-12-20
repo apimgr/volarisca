@@ -18,6 +18,8 @@ const (
 	OrgName = "apimgr"
 	// InternalName is the stable on-disk name from IDEA.md.
 	InternalName = defaultProjectName
+	// LegacyInternalName identifies the prior project name during migration.
+	LegacyInternalName = "airports"
 )
 
 // CreateTempDir creates an owner-only temporary directory in the project's
@@ -59,7 +61,7 @@ func isBSD() bool {
 }
 
 // GetDefaultDirs returns OS-specific default directories based on privileges
-// Uses {org}/{name} structure: /etc/apimgr/airports/, ~/.config/apimgr/airports/
+// Uses {org}/{name} structure: /etc/apimgr/volarisca/, ~/.config/apimgr/volarisca/
 // Per AI.md PART 4, Docker/container paths (/config, /data) take priority
 // over the host-OS privileged/user split whenever running inside a container.
 func GetDefaultDirs(projectName string) (configDir, dataDir, logsDir string) {
@@ -161,7 +163,7 @@ func EnsureDir(path string) error {
 	if err := os.Chmod(path, permission); err != nil {
 		return err
 	}
-	testFile, err := os.CreateTemp(path, ".airports-write-test-")
+	testFile, err := os.CreateTemp(path, ".volarisca-write-test-")
 	if err != nil {
 		return fmt.Errorf("directory %s is not writable: %w", path, err)
 	}
@@ -270,7 +272,7 @@ func isGenericContainer() bool {
 		return true
 	}
 	switch getParentProcessName() {
-	case "tini", "dumb-init", "s6-svscan", "runsv", "runsvdir", "catatonit", "airports":
+	case "tini", "dumb-init", "s6-svscan", "runsv", "runsvdir", "catatonit", "volarisca":
 		return true
 	}
 	if data, err := os.ReadFile("/proc/1/cgroup"); err == nil {
@@ -313,7 +315,7 @@ func getParentProcessName() string {
 // generic casjaysdev/go:latest build/test toolchain image mounts the source
 // tree read/write but never installs a binary here, which is what makes this
 // check specific to our own image rather than any tini-based container.
-const appBinaryPath = "/usr/local/bin/airports"
+const appBinaryPath = "/usr/local/bin/volarisca"
 
 // isAppRuntimeContainer reports whether this application is installed in the
 // detected container. The toolchain image may have container markers but does
@@ -363,7 +365,7 @@ func SetStartedElevated(elevated bool) {
 	startedElevated = elevated
 }
 
-const defaultProjectName = "airports"
+const defaultProjectName = "volarisca"
 
 // GetCacheDir returns the OS/privilege-appropriate cache directory per
 // AI.md PART 4. Container paths take priority, matching GetDefaultDirs.
@@ -515,7 +517,7 @@ func isWritable(path string) bool {
 	if err != nil || !info.IsDir() {
 		return false
 	}
-	testFile, err := os.CreateTemp(parent, ".airports-write-test-*")
+	testFile, err := os.CreateTemp(parent, ".volarisca-write-test-*")
 	if err != nil {
 		return false
 	}

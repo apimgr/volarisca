@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/paths"
 )
 
 func TestFirstAvailableAccountCommand(t *testing.T) {
@@ -70,7 +70,7 @@ func TestUserServiceFilePathUsesPlatformUserLocation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := filepath.Join(homeDir, "Library", "LaunchAgents", "io.github.apimgr.airports.plist")
+		want := filepath.Join(homeDir, "Library", "LaunchAgents", "io.github.apimgr.volarisca.plist")
 		if got != want {
 			t.Fatalf("userServiceFilePath() = %q, want %q", got, want)
 		}
@@ -272,7 +272,7 @@ func TestServiceHomeDir(t *testing.T) {
 // never Local System, Administrator, or a plain username. This guards
 // against an accidental regression toward a less-secure account.
 func TestWindowsVSAConstant(t *testing.T) {
-	want := `NT SERVICE\airports`
+	want := `NT SERVICE\volarisca`
 	if windowsVSA != want {
 		t.Errorf("windowsVSA = %q, want %q", windowsVSA, want)
 	}

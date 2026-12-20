@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/airports"
-	"github.com/apimgr/airports/src/geoip"
+	"github.com/apimgr/volarisca/src/airports"
+	"github.com/apimgr/volarisca/src/geoip"
 )
 
 // fakeAirportSource is a minimal in-memory AirportSource used to exercise

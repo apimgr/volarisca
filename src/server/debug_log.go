@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/mode"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/mode"
 )
 
 // debugMiddleware records request metadata and, when explicitly enabled,

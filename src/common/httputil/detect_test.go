@@ -14,7 +14,7 @@ func TestClientDetection(t *testing.T) {
 		wantHTTP           bool
 		wantNonInteractive bool
 	}{
-		{name: "our client", userAgent: "airports-cli/1.0", wantCLI: true},
+		{name: "our client", userAgent: "volarisca-cli/1.0", wantCLI: true},
 		{name: "text browser", userAgent: "Lynx/2.9", wantText: true},
 		{name: "curl", userAgent: "curl/8.0", wantHTTP: true, wantNonInteractive: true},
 		{name: "empty user agent", wantHTTP: false, wantNonInteractive: false},
@@ -42,7 +42,7 @@ func TestResponseFormatDetection(t *testing.T) {
 		apiWant      string
 	}{
 		{name: "browser", path: "/", userAgent: "Mozilla/5.0", accept: "text/html", frontendWant: "html", apiWant: "json"},
-		{name: "our CLI", path: "/", userAgent: "airports-cli/1.0", frontendWant: "json", apiWant: "json"},
+		{name: "our CLI", path: "/", userAgent: "volarisca-cli/1.0", frontendWant: "json", apiWant: "json"},
 		{name: "text browser", path: "/", userAgent: "Lynx/2.9", frontendWant: "nojs", apiWant: "json"},
 		{name: "curl", path: "/", userAgent: "curl/8.0", frontendWant: "text", apiWant: "text"},
 		{name: "empty agent defaults to browser", path: "/", frontendWant: "html", apiWant: "json"},

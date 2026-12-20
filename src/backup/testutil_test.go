@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/paths"
 )
 
 // testTempDir creates a private directory in the project-scoped OS temp tree.

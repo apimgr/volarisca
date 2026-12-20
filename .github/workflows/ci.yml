@@ -54,7 +54,7 @@ jobs:
       - name: Run tests with coverage
         run: |
           set -eu
-          PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/airports"
+          PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/apimgr/volarisca"
           mkdir -p "$PROJECT_TMP_DIR/runs"
           COVDIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/github-test-XXXXXX")
           trap 'rm -r -- "$COVDIR"' EXIT
@@ -144,18 +144,18 @@ jobs:
       - name: Build image for scanning
         # Only when the project ships a Docker image
         if: hashFiles('docker/Dockerfile') != ''
-        run: docker build -t airports:scan -f docker/Dockerfile .
+        run: docker build -t volarisca:scan -f docker/Dockerfile .
       - name: Run Alpine binary suite
         if: hashFiles('docker/Dockerfile') != ''
         run: bash tests/run_tests.sh
       - name: Verify runtime image and Tor health
         if: hashFiles('docker/Dockerfile') != ''
-        run: DOCKER_TEST_IMAGE=airports:scan bash tests/image.sh
+        run: DOCKER_TEST_IMAGE=volarisca:scan bash tests/image.sh
       - name: Trivy vulnerability scan
         if: hashFiles('docker/Dockerfile') != ''
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
-          image-ref: airports:scan
+          image-ref: volarisca:scan
           format: table
           exit-code: '1'
           severity: CRITICAL,HIGH

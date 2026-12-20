@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	graphqlpkg "github.com/apimgr/airports/src/graphql"
+	graphqlpkg "github.com/apimgr/volarisca/src/graphql"
 )
 
 func TestWriteOpenAPICandidateUsesRequestedPath(t *testing.T) {

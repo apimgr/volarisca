@@ -14,10 +14,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/client/gui"
-	"github.com/apimgr/airports/src/client/tui"
-	"github.com/apimgr/airports/src/common/display"
-	"github.com/apimgr/airports/src/paths"
+	"github.com/apimgr/volarisca/src/client/gui"
+	"github.com/apimgr/volarisca/src/client/tui"
+	"github.com/apimgr/volarisca/src/common/display"
+	"github.com/apimgr/volarisca/src/paths"
 	"github.com/google/uuid"
 )
 
@@ -297,7 +297,7 @@ func TestCLIBinaryDownloadURLUsesConfiguredServerOrigin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "https://server.example/prefix/cli/binaries/airports-cli-" + runtime.GOOS + "-" + runtime.GOARCH
+	want := "https://server.example/prefix/cli/binaries/volarisca-cli-" + runtime.GOOS + "-" + runtime.GOARCH
 	if got != want || base.Host != "server.example" {
 		t.Errorf("cliBinaryDownloadURL() = %q, base host %q; want %q on configured origin", got, base.Host, want)
 	}
@@ -402,7 +402,7 @@ func TestCliConfigDir(t *testing.T) {
 		if err != nil {
 			t.Fatalf("cliConfigDir: %v", err)
 		}
-		want := filepath.Join("/xdg/base", "apimgr", "airports")
+		want := filepath.Join("/xdg/base", "apimgr", "volarisca")
 		if dir != want {
 			t.Errorf("cliConfigDir() = %q, want %q", dir, want)
 		}
@@ -414,11 +414,34 @@ func TestCliConfigDir(t *testing.T) {
 		if err != nil {
 			t.Fatalf("cliConfigDir: %v", err)
 		}
-		want := filepath.Join(home, ".config", "apimgr", "airports")
+		want := filepath.Join(home, ".config", "apimgr", "volarisca")
 		if dir != want {
 			t.Errorf("cliConfigDir() = %q, want %q", dir, want)
 		}
 	})
+}
+
+func TestMigrateLegacyCLIConfigDir(t *testing.T) {
+	root := testTempDir(t)
+	oldDir := filepath.Join(root, "airports")
+	newDir := filepath.Join(root, "volarisca")
+	if err := os.Mkdir(oldDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	want := []byte("server:\n  primary: https://example.test\n")
+	if err := os.WriteFile(filepath.Join(oldDir, "cli.yml"), want, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrateLegacyCLIConfigDir(oldDir, newDir); err != nil {
+		t.Fatalf("migrateLegacyCLIConfigDir: %v", err)
+	}
+	got, err := os.ReadFile(filepath.Join(newDir, "cli.yml"))
+	if err != nil {
+		t.Fatalf("read migrated CLI config: %v", err)
+	}
+	if string(got) != string(want) {
+		t.Fatalf("migrated CLI config = %q, want %q", got, want)
+	}
 }
 
 // Covers cliConfigPath: absolute path passthrough, empty name -> "cli.yml",
@@ -444,7 +467,7 @@ func TestCliConfigPath(t *testing.T) {
 		if err != nil {
 			t.Fatalf("cliConfigPath: %v", err)
 		}
-		want := filepath.Join(dir, "apimgr", "airports", "cli.yml")
+		want := filepath.Join(dir, "apimgr", "volarisca", "cli.yml")
 		if got != want {
 			t.Errorf("cliConfigPath(\"\") = %q, want %q", got, want)
 		}
@@ -455,7 +478,7 @@ func TestCliConfigPath(t *testing.T) {
 		if err != nil {
 			t.Fatalf("cliConfigPath: %v", err)
 		}
-		want := filepath.Join(dir, "apimgr", "airports", "profile.yaml")
+		want := filepath.Join(dir, "apimgr", "volarisca", "profile.yaml")
 		if got != want {
 			t.Errorf("cliConfigPath = %q, want %q", got, want)
 		}
@@ -466,14 +489,14 @@ func TestCliConfigPath(t *testing.T) {
 		if err != nil {
 			t.Fatalf("cliConfigPath: %v", err)
 		}
-		want := filepath.Join(dir, "apimgr", "airports", "newprofile.yml")
+		want := filepath.Join(dir, "apimgr", "volarisca", "newprofile.yml")
 		if got != want {
 			t.Errorf("cliConfigPath = %q, want %q", got, want)
 		}
 	})
 
 	t.Run("bare-name-existing-yaml-file-detected", func(t *testing.T) {
-		confDir := filepath.Join(dir, "apimgr", "airports")
+		confDir := filepath.Join(dir, "apimgr", "volarisca")
 		if err := os.MkdirAll(confDir, 0o700); err != nil {
 			t.Fatalf("MkdirAll: %v", err)
 		}
@@ -491,7 +514,7 @@ func TestCliConfigPath(t *testing.T) {
 	})
 
 	t.Run("bare-name-existing-yml-file-preferred-over-yaml", func(t *testing.T) {
-		confDir := filepath.Join(dir, "apimgr", "airports")
+		confDir := filepath.Join(dir, "apimgr", "volarisca")
 		if err := os.MkdirAll(confDir, 0o700); err != nil {
 			t.Fatalf("MkdirAll: %v", err)
 		}
@@ -564,7 +587,7 @@ func TestLoadSaveCLIConfig(t *testing.T) {
 	})
 
 	t.Run("legacy-color-is-read-and-canonicalized-on-save", func(t *testing.T) {
-		confDir := filepath.Join(dir, "apimgr", "airports")
+		confDir := filepath.Join(dir, "apimgr", "volarisca")
 		if err := os.MkdirAll(confDir, 0o700); err != nil {
 			t.Fatalf("create config directory: %v", err)
 		}
@@ -596,7 +619,7 @@ func TestLoadSaveCLIConfig(t *testing.T) {
 	})
 
 	t.Run("legacy-root-token-migrates-to-auth-section", func(t *testing.T) {
-		confDir := filepath.Join(dir, "apimgr", "airports")
+		confDir := filepath.Join(dir, "apimgr", "volarisca")
 		if err := os.MkdirAll(confDir, 0o700); err != nil {
 			t.Fatalf("create config directory: %v", err)
 		}
@@ -621,7 +644,7 @@ func TestLoadSaveCLIConfig(t *testing.T) {
 	})
 
 	t.Run("boolean-output-color-is-accepted", func(t *testing.T) {
-		confDir := filepath.Join(dir, "apimgr", "airports")
+		confDir := filepath.Join(dir, "apimgr", "volarisca")
 		if err := os.MkdirAll(confDir, 0o700); err != nil {
 			t.Fatalf("create config directory: %v", err)
 		}
@@ -636,7 +659,7 @@ func TestLoadSaveCLIConfig(t *testing.T) {
 	})
 
 	t.Run("truthy-falsey-output-color-is-canonicalized", func(t *testing.T) {
-		confDir := filepath.Join(dir, "apimgr", "airports")
+		confDir := filepath.Join(dir, "apimgr", "volarisca")
 		if err := os.MkdirAll(confDir, 0o700); err != nil {
 			t.Fatalf("create config directory: %v", err)
 		}
@@ -651,7 +674,7 @@ func TestLoadSaveCLIConfig(t *testing.T) {
 	})
 
 	t.Run("invalid-yaml-returns-error", func(t *testing.T) {
-		confDir := filepath.Join(dir, "apimgr", "airports")
+		confDir := filepath.Join(dir, "apimgr", "volarisca")
 		if err := os.MkdirAll(confDir, 0o700); err != nil {
 			t.Fatalf("MkdirAll: %v", err)
 		}
@@ -790,7 +813,7 @@ func TestRunFirstRunWizard(t *testing.T) {
 			if r.URL.Path != "/api/autodiscover" {
 				t.Errorf("autodiscover path = %q", r.URL.Path)
 			}
-			_, _ = w.Write([]byte(`{"ok":true,"data":{"name":"airports"}}`))
+			_, _ = w.Write([]byte(`{"ok":true,"data":{"name":"volarisca"}}`))
 		}))
 		defer server.Close()
 		cfg := &cliConfig{}
@@ -860,8 +883,8 @@ func TestClientGet(t *testing.T) {
 			if r.Header.Get("Accept") != "application/json" {
 				t.Errorf("Accept header = %q, want application/json", r.Header.Get("Accept"))
 			}
-			if !strings.HasPrefix(r.Header.Get("User-Agent"), "airports-cli/") {
-				t.Errorf("User-Agent = %q, want airports-cli/ prefix", r.Header.Get("User-Agent"))
+			if !strings.HasPrefix(r.Header.Get("User-Agent"), "volarisca-cli/") {
+				t.Errorf("User-Agent = %q, want volarisca-cli/ prefix", r.Header.Get("User-Agent"))
 			}
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"ok":true,"data":{"code":"KJFK"}}`))
@@ -974,7 +997,7 @@ func TestDispatch(t *testing.T) {
 		case strings.Contains(r.URL.Path, "/server/healthz"):
 			_, _ = w.Write([]byte(`{"ok":true,"status":"ok"}`))
 		case strings.Contains(r.URL.Path, "/server/about"):
-			_, _ = w.Write([]byte(`{"ok":true,"data":{"name":"airports"}}`))
+			_, _ = w.Write([]byte(`{"ok":true,"data":{"name":"volarisca"}}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -1045,9 +1068,9 @@ func TestPrintResult(t *testing.T) {
 // binary name and required server option.
 func TestPrintUsage(t *testing.T) {
 	var buf bytes.Buffer
-	printUsage(&buf, "airports-cli", "en")
+	printUsage(&buf, "volarisca-cli", "en")
 	out := buf.String()
-	if !strings.Contains(out, "airports-cli") {
+	if !strings.Contains(out, "volarisca-cli") {
 		t.Error("printUsage output missing binary name")
 	}
 	if !strings.Contains(out, "--server URL") {

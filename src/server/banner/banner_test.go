@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/common/display"
-	"github.com/apimgr/airports/src/common/terminal"
+	"github.com/apimgr/volarisca/src/common/display"
+	"github.com/apimgr/volarisca/src/common/terminal"
 )
 
 func TestServerBannerLayouts(t *testing.T) {

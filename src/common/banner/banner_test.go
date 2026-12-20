@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/common/display"
-	"github.com/apimgr/airports/src/common/terminal"
+	"github.com/apimgr/volarisca/src/common/display"
+	"github.com/apimgr/volarisca/src/common/terminal"
 )
 
 func TestPrintStartupBannerIncludesApplicationName(t *testing.T) {
@@ -18,7 +18,7 @@ func TestPrintStartupBannerIncludesApplicationName(t *testing.T) {
 	}
 	original := os.Stdout
 	os.Stdout = writer
-	PrintStartupBanner(BannerConfig{AppName: "Airports Client", Version: "1.2.3"})
+	PrintStartupBanner(BannerConfig{AppName: "Volarisca Client", Version: "1.2.3"})
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestPrintStartupBannerIncludesApplicationName(t *testing.T) {
 	if err := reader.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(output.String(), "Airports Client") {
+	if !strings.Contains(output.String(), "Volarisca Client") {
 		t.Fatalf("startup banner omitted application name: %q", output.String())
 	}
 }
@@ -38,19 +38,19 @@ func TestPrintStartupBannerIncludesApplicationName(t *testing.T) {
 func TestRenderUsesSharedResponsiveLayouts(t *testing.T) {
 	banner := Banner{
 		Groups: [][]Line{
-			{{Plain: "airports · 1.2.3", Fancy: "🚀 airports · 📦 1.2.3"}},
+			{{Plain: "volarisca · 1.2.3", Fancy: "🚀 volarisca · 📦 1.2.3"}},
 			{{Icon: "📡", Plain: "Server: https://api.example.test"}},
 		},
-		Micro: "airports-cli https://api.example.test", After: []string{"Admin token (shown once): adm_test"},
+		Micro: "volarisca-cli https://api.example.test", After: []string{"Admin token (shown once): adm_test"},
 	}
 	tty := display.DisplayEnv{IsTerminal: true, TerminalType: "xterm-256color"}
 	for _, test := range []struct {
 		name, want, absent string
 		width              int
 	}{
-		{name: "small", width: 39, want: "airports-cli https://api.example.test\nAdmin token", absent: "1.2.3"},
-		{name: "medium", width: 50, want: "airports · 1.2.3\nServer: https://api.example.test", absent: "🚀"},
-		{name: "large", width: 70, want: "🚀 airports · 📦 1.2.3\n📡 Server:", absent: "╭"},
+		{name: "small", width: 39, want: "volarisca-cli https://api.example.test\nAdmin token", absent: "1.2.3"},
+		{name: "medium", width: 50, want: "volarisca · 1.2.3\nServer: https://api.example.test", absent: "🚀"},
+		{name: "large", width: 70, want: "🚀 volarisca · 📦 1.2.3\n📡 Server:", absent: "╭"},
 		{name: "x-large", width: 120, want: "╭", absent: ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -69,7 +69,7 @@ func TestRenderUsesSharedResponsiveLayouts(t *testing.T) {
 }
 
 func TestRenderPlainForNoColorAndDumbTerm(t *testing.T) {
-	banner := Banner{Groups: [][]Line{{{Icon: "🚀", Plain: "airports", Fancy: "🚀 airports"}}}}
+	banner := Banner{Groups: [][]Line{{{Icon: "🚀", Plain: "volarisca", Fancy: "🚀 volarisca"}}}}
 	for _, test := range []struct {
 		name    string
 		env     display.DisplayEnv
@@ -81,7 +81,7 @@ func TestRenderPlainForNoColorAndDumbTerm(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			got := RenderFor(banner, terminal.TerminalSize{Cols: 120}, test.env, test.noColor)
-			if got != "airports\n" {
+			if got != "volarisca\n" {
 				t.Fatalf("plain banner = %q, want undecorated line", got)
 			}
 		})
@@ -89,7 +89,7 @@ func TestRenderPlainForNoColorAndDumbTerm(t *testing.T) {
 }
 
 func TestDumbTermOnlyAllowsForcedColorAndNeverEmoji(t *testing.T) {
-	banner := Banner{Groups: [][]Line{{{Icon: "🚀", Plain: "airports", Fancy: "🚀 airports"}}}}
+	banner := Banner{Groups: [][]Line{{{Icon: "🚀", Plain: "volarisca", Fancy: "🚀 volarisca"}}}}
 	configColor := true
 	term := display.DisplayEnv{IsTerminal: true, TerminalType: "dumb"}
 	configured := RenderFor(Banner{Groups: banner.Groups, ConfigColor: &configColor}, terminal.TerminalSize{Cols: 120}, term, "")

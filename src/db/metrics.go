@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/common/diagnostics"
+	"github.com/apimgr/volarisca/src/common/diagnostics"
 	"github.com/prometheus/client_golang/prometheus"
 )
 

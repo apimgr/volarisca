@@ -5,8 +5,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/apimgr/airports/src/mode"
-	swaggerpkg "github.com/apimgr/airports/src/swagger"
+	"github.com/apimgr/volarisca/src/mode"
+	swaggerpkg "github.com/apimgr/volarisca/src/swagger"
 	"github.com/go-chi/chi/v5"
 )
 

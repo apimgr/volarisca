@@ -15,8 +15,8 @@ func TestBuildSpec_TopLevelStructure(t *testing.T) {
 	if !ok {
 		t.Fatal("spec missing info object")
 	}
-	if info["title"] != "Airports API" {
-		t.Errorf("info.title = %v, want Airports API", info["title"])
+	if info["title"] != "Volarisca API" {
+		t.Errorf("info.title = %v, want Volarisca API", info["title"])
 	}
 	if info["version"] != "1.0.0" {
 		t.Errorf("info.version = %v, want 1.0.0", info["version"])

@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apimgr/airports/src/common/i18n"
-	"github.com/apimgr/airports/src/common/urlvars"
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/db"
+	"github.com/apimgr/volarisca/src/common/i18n"
+	"github.com/apimgr/volarisca/src/common/urlvars"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/db"
 )
 
 func TestServerPageAPIContracts(t *testing.T) {
@@ -93,7 +93,7 @@ func TestDefaultAboutAPIIsIDEADerivedAndProjectSpecific(t *testing.T) {
 	s := newTestServer(t)
 	w := httptest.NewRecorder()
 	s.handleServerAboutAPI(w, httptest.NewRequest(http.MethodGet, "/api/v1/server/about", nil))
-	for _, expected := range []string{"Global airport reference data.", "48,069 small, medium, and large airports", "REST API", "GraphQL", "github.com/apimgr/airports"} {
+	for _, expected := range []string{"Global airport reference data.", "48,069 small, medium, and large airports", "REST API", "GraphQL", "github.com/apimgr/volarisca"} {
 		if !strings.Contains(w.Body.String(), expected) {
 			t.Errorf("default About API content is missing %q: %s", expected, w.Body.String())
 		}
@@ -479,7 +479,7 @@ func TestSEOBrandingIsRenderedInPublicPageHead(t *testing.T) {
 	s.renderTemplate(w, r, "server_about", map[string]interface{}{"Title": "About"})
 	body := html.UnescapeString(w.Body.String())
 	for _, want := range []string{
-		`<title>About Airports API - Airport Directory - Find your next destination</title>`,
+		`<title>About Volarisca API - Airport Directory - Find your next destination</title>`,
 		`<meta name="description" content="A directory of airports">`,
 		`<meta name="keywords" content="airport, directory">`,
 		`<meta name="author" content="Airport Team">`,

@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apimgr/airports/src/common/datasource"
-	"github.com/apimgr/airports/src/common/urlutil"
+	"github.com/apimgr/volarisca/src/common/datasource"
+	"github.com/apimgr/volarisca/src/common/urlutil"
 )
 
 const layerMediaType = "application/vnd.aquasec.trivy.db.layer.v1.tar+gzip"

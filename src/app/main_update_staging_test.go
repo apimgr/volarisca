@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apimgr/airports/src/config"
-	"github.com/apimgr/airports/src/svcmgr"
+	"github.com/apimgr/volarisca/src/config"
+	"github.com/apimgr/volarisca/src/svcmgr"
 )
 
 func TestStageReleaseBinaryVerifiesAndPublishesArtifacts(t *testing.T) {
@@ -168,7 +168,7 @@ func TestFetchOfficialReleaseDigestRejectsUntrustedRedirects(t *testing.T) {
 	previousEndpoint := officialReleaseChecksumURL
 	officialReleaseChecksumURL = func(string) string { return origin.URL + "/checksums" }
 	t.Cleanup(func() { officialReleaseChecksumURL = previousEndpoint })
-	if _, err := fetchOfficialReleaseDigest("2.4.0", "airports-linux-amd64"); err == nil || !strings.Contains(err.Error(), "untrusted official checksum redirect") {
+	if _, err := fetchOfficialReleaseDigest("2.4.0", "volarisca-linux-amd64"); err == nil || !strings.Contains(err.Error(), "untrusted official checksum redirect") {
 		t.Fatalf("fetchOfficialReleaseDigest error = %v, want untrusted redirect rejection", err)
 	}
 	if destinationRequests != 0 {
@@ -181,7 +181,7 @@ func TestOfficialReleaseRedirectHostAllowlist(t *testing.T) {
 		endpoint string
 		want     bool
 	}{
-		{"https://github.com/apimgr/airports/releases/download/v1/SHA256SUMS", true},
+		{"https://github.com/apimgr/volarisca/releases/download/v1/SHA256SUMS", true},
 		{"https://release-assets.githubusercontent.com/object", true},
 		{"https://objects.githubusercontent.com/object", true},
 		{"https://127.0.0.1/object", false},
