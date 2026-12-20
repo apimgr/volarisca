@@ -148,7 +148,7 @@ Base URL: `http://YOUR_SERVER/api/{api_version}` (`{api_version}` defaults to `v
 |----------|-------------|
 | `GET /api/{api_version}/airports` | List airports (paginated) |
 | `GET /api/{api_version}/airports/{ident}` | Airport by ICAO/IATA code |
-| `GET /api/{api_version}/airports/{ident}/metar` | Latest public NOAA METAR observation for an airport |
+| `GET /api/{api_version}/airports/{ident}/metar` | Latest public NOAA METAR observation for an airport (60-second cache; stale fallback up to 10 minutes) |
 | `GET /api/{api_version}/airports/search?q=...` | Search by name, city, country |
 | `GET /api/{api_version}/airports/nearby?lat=...&lon=...&radius=...` | Airports within radius (miles by default; pass `units=metric` for kilometers) |
 | `GET /api/{api_version}/airports/within?min_lat=...&max_lat=...&min_lon=...&max_lon=...` | Airports in bounding box |

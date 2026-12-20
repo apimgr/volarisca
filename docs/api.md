@@ -207,7 +207,7 @@ GET /api/{api_version}/airports/{ident}.txt
 GET /api/{api_version}/airports/{ident}/metar
 ```
 
-`ident` is an ICAO or IATA code resolved against the airport dataset. The server requests only the resolved airport's ICAO station from NOAA AWC. A successful response is the standard `{ "ok": true, "data": ... }` envelope containing `station`, `rawReport`, `observedAt`, optional `flightCategory`, `source`, `sourceUrl`, `retrievedAt`, and `stale`. Fresh responses are cached for 60 seconds. If AWC fails, a successful response from the previous 10 minutes may be returned with `stale: true`; otherwise the endpoint returns `503`. `204` means no METAR is available, and an unknown airport returns `404`. The equivalent read-only GraphQL field is `airportsIdentMetar(ident: String!): MetarReport`.
+`ident` is an ICAO or IATA code resolved against the airport dataset. The server requests only the resolved airport's ICAO station from NOAA AWC. A successful response is the standard `{ "ok": true, "data": ... }` envelope containing `station`, `rawReport`, `observedAt`, optional `flightCategory`, `source`, `sourceUrl`, `retrievedAt`, and `stale`. Fresh responses are cached for 60 seconds. If AWC fails, a successful response from the previous 10 minutes may be returned with `stale: true`; otherwise the endpoint returns `503`. `503` also applies when the local request budget is reached with no eligible cached report. `204` means no METAR is available, and an unknown airport returns `404`. The equivalent read-only GraphQL field is `airportsIdentMetar(ident: String!): MetarReport`.
 
 ### Search Airports
 
