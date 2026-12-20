@@ -57,6 +57,10 @@ from `data.trivy.source` and stored under
 
 The 48,069 small, medium, and large airport records are baked into the binary at compile time from the [OurAirports](https://ourairports.com/data/) public dataset. The snapshot is commit `a9426f7711df70678dfb745ceaa3d8891bf98328`, retrieved 2026-11-27. Timezone identifiers are joined by airport ident from [mwgg/Airports](https://github.com/mwgg/Airports), commit `a89e4e0dda9d9878337e2da190ebe1ef1d6af705`, retrieved 2026-11-27; unmatched records omit timezone. There is **no runtime fetch** of airport data. Updating the dataset requires rebuilding the binary and shipping a new release. See the [project license](https://github.com/apimgr/volarisca/blob/main/LICENSE.md) for source terms and changes.
 
+## METAR observations — NOAA Aviation Weather Center
+
+The public, keyless [AWC Data API](https://aviationweather.gov/data/api/) provides worldwide METAR observations. `GET /api/{api_version}/airports/{ident}/metar` resolves an airport from the embedded dataset and queries only its ICAO station. Successful data is cached for 60 seconds; during provider errors the last success may be served for up to 10 minutes with `stale: true`. The endpoint makes no bulk or prefetch requests and limits each server process to 50 uncached calls per minute, under AWC's published limit. Only the public station code and server network address reach AWC. ATIS and NOTAM feeds are not integrated because no suitable free, keyless source with public redistribution terms has been verified.
+
 ## TLS Certificates — Let's Encrypt (optional)
 
 | Item | Value |

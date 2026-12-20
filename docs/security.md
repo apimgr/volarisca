@@ -177,7 +177,8 @@ allowed origin.
 - Admin panel compromise — no admin panel exists.
 - Account enumeration / credential stuffing — no login accounts exist.
 - Airport records are public and have no user-scoped ownership. Owner-token management and private security-report status remain scoped to their credentials.
-- Live ATIS / METAR / NOTAM tampering — not provided.
+- Live METAR feed tampering or stale reports — provider observations are treated as untrusted, timestamped, size-bounded, and marked stale when served after an upstream failure.
+- ATIS and NOTAM integration — not provided until an open, keyless source with suitable public redistribution terms is verified.
 
 ## `.well-known` and Discovery Files
 

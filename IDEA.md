@@ -40,14 +40,20 @@ resource_label_plural: airports
 - OpenAPI/Swagger docs at `/api/{api_version}/server/swagger`
 - GraphQL POST and read-only GET at `/api/{api_version}/server/graphql`, with current-version POST and GET aliases at `/api/graphql`
 - Map view of airport locations on OpenStreetMap tiles (no API key) for single airport, search results, and radius/bounding-box query results — server-rendered no-JS baseline (coordinates table + static OSM link), progressively enhanced to an interactive pan/zoom map when JavaScript is available
+- Latest public METAR observations for supported airports through the read-only API and GraphQL interface
 
 **Non-goals:**
 - No user accounts, registration, or login of any kind
 - No admin web panel (server configured via `server.yml` only)
 - No write/mutation API (airport data is read-only, embedded at build time)
-- No live flight tracking or real-time data
-- No aviation ATIS, METAR, NOTAMs, or operational data
+- No ADS-B live aircraft positions, flight tracking, or flight history
+- No ATIS or NOTAM integration until a free, keyless source with suitable public redistribution terms is verified
 - No paid tiers or user-facing API-key product; the operator, owner, linked-owner, and per-service metrics tokens required by AI.md are platform authentication controls, not access tiers
+
+### Data sources
+
+- **Airport records:** the pinned OurAirports public dataset embedded at build time; see `src/data/airports.provenance.json` for the exact snapshot and transformation details.
+- **METAR observations:** the NOAA Aviation Weather Center (AWC) public Data API (`https://aviationweather.gov/api/data/metar`). The API provides worldwide decoded METAR observations without a user API key. Volarisca requests one airport's ICAO station at a time, uses the API's latest observation, caches successful results for 60 seconds, and may serve a last successful result up to 10 minutes old during a provider failure. Each server process limits uncached requests to 50 per minute, below AWC's published 100 requests per minute limit. The service's own current request limits and availability apply; no bulk fetch or prefetch is performed.
 
 ### Roles & permissions
 
@@ -91,6 +97,8 @@ The server operator uses local configuration files and the CLI (`volarisca --ser
 
 Airport records contain no PII. The source-record join key is embedded for dataset refreshes and is not exposed by the public model. A caller's IP-derived GeoIP result is sensitive location data: it is returned only to that caller to find nearby airports and is never logged or stored.
 
+**METAR observation** (public provider data): a station ICAO code, the provider's raw report, its UTC observation time, an optional flight-category summary, the provider name and source link, the server retrieval time, and whether a cached report is being served stale. These fields contain no PII and are not persisted as airport records.
+
 ### Trust boundaries & external services
 
 | Boundary | Trust level | Notes |
@@ -98,6 +106,7 @@ Airport records contain no PII. The source-record join key is embedded for datas
 | Airport dataset (embedded at build) | Fully trusted | Static, embedded at compile time |
 | sapics/ip-location-db (MMDB GitHub Release assets, downloaded at first run) | Validated by MMDB metadata and known-public-address lookup before atomic replacement; upstream SHA-256 sidecars are not used | Used for caller location, request-country policy, risk signals, and geographic content restrictions |
 | OpenStreetMap tile server (fetched client-side, browser to tile server) | External public service | Used only to render map view; the browser sends its IP and viewed map area directly to the provider; server never calls out to it |
+| NOAA Aviation Weather Center Data API (server-side HTTPS) | External government service | Used only for a single airport's latest METAR; each request sends that airport's public ICAO station code and the Volarisca server's network address, never the visitor's IP or request headers; [API documentation and usage limits](https://aviationweather.gov/data/api/) |
 | Incoming HTTP requests | **Untrusted** | All input validated; GeoIP lookup is best-effort, not security-critical |
 | CI/CD build pipeline | Trusted | GitHub release, beta, and development workflows publish provenance attestations; Gitea, Forgejo, GitLab, and Jenkins release workflows publish checksums |
 
@@ -124,6 +133,7 @@ Map rendering follows progressive enhancement, per the no-JS-required rule: the 
 - No login accounts means credential stuffing and account takeover are not applicable; stolen or misused owner tokens and operator credentials remain in scope and follow the authentication controls in AI.md PART 11
 - Owner-token and operator access follows AI.md PART 11; the operator token is the system owner's primary, MCP requires linked owner tokens, metrics use separate service tokens, and token-management requests are owner-scoped
 - Caller GeoIP results are not logged or stored; security-report status links do not expose report bodies
+- METAR reports are untrusted external data and may be delayed, malformed, unavailable, or stale. The endpoint accepts no provider URL or station identifier outside the embedded airport lookup, and rate limits and response-size limits protect the provider and server.
 
 **Non-threats (explicitly out of scope):**
 - Separate admin-panel compromise — there is no separate admin console or admin account
@@ -136,6 +146,7 @@ Map rendering follows progressive enhancement, per the no-JS-required rule: the 
 - Caller GeoIP results are used only to find nearby airports, are returned only to that caller, and are never logged or stored. GeoIP failure leaves the rest of the product available and shows a generic location view.
 - Public airport data is available to browser clients on other origins under the configured public-origin policy.
 - Map tiles come from OpenStreetMap without an API key. The browser contacts the tile provider directly, and the product identifies the provider and its privacy implications to visitors.
+- METAR lookups run server-side against the fixed NOAA AWC endpoint. Only the resolved airport's public ICAO code and the server connection metadata reach AWC; visitor IP addresses and headers are not forwarded. Responses are bounded and cached, and a provider failure does not affect other airport features.
 
 ### Data access capabilities
 
@@ -146,6 +157,7 @@ Airport data and GraphQL queries do not require authentication. The product prov
 - Geographic queries for nearby airports, radius and bounding-box results, and caller-location-based nearby results when GeoIP is available.
 - JSON, CSV, and GeoJSON exports, plus country/region counts and aggregate dataset statistics.
 - A read-only GraphQL interface and OpenAPI documentation.
+- Latest METAR observation for an airport when AWC has a report; provider failures may return a cached report for up to 10 minutes, marked stale.
 - A safe public settings view that excludes credentials and internal topology.
 
 The platform's owner-token, metrics-token, MCP, server-information, and other baseline interfaces follow the contracts in the applicable AI.md PARTs. Their paths and transport details are defined by AI.md, not duplicated here.
@@ -182,6 +194,7 @@ Each public read is listed with its operation-derived GraphQL field. The `.txt` 
 | GET | `/api/{api_version}/homepage` | Return localized homepage content. | `homepage` |
 | GET | `/api/{api_version}/airports` | List airports with pagination and optional result limits. | `airports` |
 | GET | `/api/{api_version}/airports/{ident}` | Retrieve one airport by ICAO/IATA identifier. | `airport` |
+| GET | `/api/{api_version}/airports/{ident}/metar` | Return the latest NOAA AWC METAR for an airport resolved by ICAO or IATA code. No query parameters. `200` returns `{station, rawReport, observedAt, flightCategory?, source, sourceUrl, retrievedAt, stale}`; `204` means no METAR is available; `404` means the airport code is unknown; `503` means AWC is unavailable and no successful report from the prior 10 minutes can be served. Anonymous and read-only. GraphQL field: `airportMetar(ident: String!): MetarReport`. |
 | GET | `/api/{api_version}/airports/search` | Search airports by supported text fields with pagination. | `searchAirports` |
 | GET | `/api/{api_version}/airports/nearby` | Find airports near supplied coordinates. | `nearbyAirports` |
 | GET | `/api/{api_version}/airports/within` | Find airports inside supplied geographic bounds. | `airportsWithin` |
