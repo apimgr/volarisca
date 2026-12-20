@@ -68,7 +68,7 @@ var pageFiles = map[string]string{
 
 var pageScriptFiles = map[string][]string{
 	"home":                {"js/pages/home.js"},
-	"airport":             {"js/components/airport-map.js"},
+	"airport":             {"js/pages/airport.js", "js/components/airport-map.js"},
 	"search":              {"js/components/airport-map.js"},
 	"nearby":              {"js/pages/nearby.js", "js/components/airport-map.js"},
 	"geoip":               {"js/pages/geoip.js"},

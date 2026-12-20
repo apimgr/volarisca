@@ -221,6 +221,24 @@ func TestBuildSpec_PathShape(t *testing.T) {
 	}
 }
 
+func TestBuildSpecMetarResponsesUseLocalizedDescriptions(t *testing.T) {
+	spec := BuildSpecWithRoutes("dev", "v1", "fr", []OpenAPIRoute{{Method: "GET", Path: "/airports/{ident}/metar"}})
+	paths := spec["paths"].(map[string]interface{})
+	operation := paths["/airports/{ident}/metar"].(map[string]interface{})["get"].(map[string]interface{})
+	responses := operation["responses"].(map[string]interface{})
+	want := map[string]string{
+		"204": "Aucune observation METAR n’est disponible",
+		"404": "Aéroport introuvable",
+		"503": "Fournisseur indisponible et aucune observation récente en cache",
+	}
+	for status, description := range want {
+		response := responses[status].(map[string]interface{})
+		if response["description"] != description {
+			t.Errorf("METAR response %s description = %q, want %q", status, response["description"], description)
+		}
+	}
+}
+
 // TestBuildSpec_ServersReflectsAPIVersion ensures the OpenAPI "servers" URL
 // is built from the apiVersion parameter, not a hardcoded "v1" (PART 14,
 // "NEVER hardcode v1").

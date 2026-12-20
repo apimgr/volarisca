@@ -242,13 +242,15 @@
   },
   "cli": {
     "description": "Volarisca API 用のコマンドラインクライアント",
-    "running_in_mode_label": "実行モード",
+    "running_in_mode_label": "モード",
+    "banner_running_as_label": "実行ユーザー",
     "banner_onion_label": "Tor",
     "banner_i2p_label": "I2P",
     "banner_smtp_label": "SMTP",
     "banner_listening_label": "待受中",
-    "banner_started_label": "サーバー起動日時",
-    "banner_admin_token_label": "管理者トークン（一度だけ表示）",
+    "banner_started_label": "起動日時",
+    "banner_admin_token_label": "トークン",
+    "banner_shown_once": "一度だけ表示",
     "usage": "使い方:",
     "commands": "コマンド:",
     "flags": "オプション:",
@@ -289,7 +291,10 @@
     "shell_completions_desc": "シェル補完を出力",
     "shell_init_desc": "シェル初期化コマンドを出力",
     "shell_help_desc": "シェルヘルプを表示",
-    "config_paragraph": "サーバー URL、トークン、色、言語は、初回実行時に ~/.config/apimgr/volarisca/cli.yml（または --config で指定されたプロファイル）に保存されます。以前の値が空であった場合を除き、保存された値がフラグによって上書きされることはありません。上書きするには、ファイルを削除するか、AIRPORTS_SERVER/AIRPORTS_TOKEN を設定してください。"
+    "config_paragraph": "サーバー URL、トークン、色、言語は、初回実行時に ~/.config/apimgr/volarisca/cli.yml（または --config で指定されたプロファイル）に保存されます。以前の値が空であった場合を除き、保存された値がフラグによって上書きされることはありません。上書きするには、ファイルを削除するか、AIRPORTS_SERVER/AIRPORTS_TOKEN を設定してください。",
+    "cmd_metar": "空港の最新METARを取得",
+    "err_missing_metar_code": "metar: 空港コードがありません",
+    "metar_none": "現在利用できるMETAR観測情報はありません。"
   },
   "graphql": {
     "playground_title": "GraphQL プレイグラウンド",
@@ -373,7 +378,10 @@
     "about_description": "バージョン、コミット、ビルド日を含むビルドメタデータを返します",
     "resp_server_metadata": "サーバーメタデータ",
     "homepage_summary": "ホームページのデータを取得",
-    "homepage_description": "ホームページのデータ"
+    "homepage_description": "ホームページのデータ",
+    "resp_metar_not_available": "利用できるMETAR観測情報はありません",
+    "resp_metar_airport_not_found": "空港が見つかりません",
+    "resp_metar_provider_unavailable": "プロバイダーは利用できず、最近のキャッシュ済み観測情報もありません"
   },
   "homepage": {
     "title": "空港を探す",
@@ -475,7 +483,16 @@
     "not_found_title": "空港が見つかりません",
     "not_found_body": "空港コード「{code}」はデータベースに見つかりませんでした。",
     "search_airports_button": "空港を検索",
-    "type_label": "空港の種類"
+    "type_label": "空港の種類",
+    "metar_heading": "最新のMETAR",
+    "metar_loading": "最新の観測情報を読み込んでいます…",
+    "metar_empty": "現在利用できるMETAR観測情報はありません。",
+    "metar_unavailable": "METARサービスは一時的に利用できません。",
+    "metar_stale": "以前取得した観測情報を表示しています。",
+    "metar_report_label": "レポート",
+    "metar_observed_label": "観測時刻",
+    "metar_source_label": "情報源",
+    "metar_api_link": "METAR APIの応答を開く"
   },
   "stats": {
     "title": "データベース統計",
@@ -654,6 +671,7 @@
     "ep_list_desc": "ページ分割リスト（limit、offset）",
     "ep_export_desc": "データセット全体のエクスポート",
     "ep_single_desc": "ICAOまたはIATAコードによる単一の空港",
+    "ep_metar_desc": "空港の最新の公開METAR観測",
     "ep_search_desc": "名前、都市、国、またはコードで検索",
     "ep_nearby_desc": "半径内の空港",
     "ep_bbox_desc": "境界ボックス内の空港",
@@ -839,7 +857,9 @@
     "sharing_user_initiated_when": "訪問者がコンテンツ共有を選択した場合のみ。",
     "sharing_user_initiated_data": "訪問者が共有を選んだコンテンツ。",
     "analytics_service_purpose": "利用状況の分析",
-    "analytics_service_data": "匿名化されたページビュー、ブラウザーの種類、国。"
+    "analytics_service_data": "匿名化されたページビュー、ブラウザーの種類、国。",
+    "metar_service_purpose": "リクエストされた空港の最新METAR観測を取得します。",
+    "metar_service_data": "空港の公開ICAOコードとサーバーのネットワークアドレス。訪問者のIPアドレスやリクエストヘッダーは転送されません。"
   },
   "terms": {
     "title": "利用規約",

@@ -27,6 +27,7 @@ import (
 	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/log"
 	"github.com/chromedp/cdproto/network"
+	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 )
@@ -384,6 +385,28 @@ func TestSSR_PWAHeadAndPublicPageCacheContract(t *testing.T) {
 	}
 }
 
+func TestJS_AirportPageRendersLatestMETAR(t *testing.T) {
+	ctx := browserContext(t, false)
+	if err := chromedp.Run(ctx, chromedp.ActionFunc(func(ctx context.Context) error {
+		_, err := page.AddScriptToEvaluateOnNewDocument(`(() => {
+			const originalFetch = window.fetch.bind(window);
+			window.fetch = (input, init) => {
+				const url = typeof input === 'string' ? input : input.url;
+				if (url.endsWith('/airports/KJFK/metar')) {
+					return Promise.resolve(new Response(JSON.stringify({ok:true,data:{station:'KJFK',rawReport:'METAR KJFK 010000Z 00000KT 10SM CLR 20/10 A2992',observedAt:'2026-12-20T00:00:00Z',source:'NOAA Aviation Weather Center',sourceUrl:'https://aviationweather.gov/data/metar/?id=KJFK',stale:false}}), {status:200,headers:{'Content-Type':'application/json'}}));
+				}
+				return originalFetch(input, init);
+			};
+		})()` ).Do(ctx)
+		return err
+	})); err != nil {
+		t.Fatalf("stub browser METAR response: %v", err)
+	}
+	if err := chromedp.Run(ctx, chromedp.Navigate(baseURL(t)+"/airports/KJFK"), chromedp.WaitReady("body"), chromedp.Poll(`document.querySelector('[data-metar-raw]')?.textContent.includes('METAR KJFK')`, nil, chromedp.WithPollingInterval(50*time.Millisecond), chromedp.WithPollingTimeout(5*time.Second))); err != nil {
+		t.Fatalf("airport page did not render its METAR observation: %v", err)
+	}
+}
+
 func TestSSR_FrontendJSONMatchesPairedAPIResponses(t *testing.T) {
 	pairs := []struct{ page, api string }{
 		{"/", "/api/v1/"},
@@ -427,7 +450,7 @@ func TestSSR_FrontendJSONMatchesPairedAPIResponses(t *testing.T) {
 					t.Fatal(err)
 				}
 				request.Header.Set("Accept", "application/json")
-			request.Header.Set("X-Request-ID", "volarisca-e2e-paired-route")
+				request.Header.Set("X-Request-ID", "volarisca-e2e-paired-route")
 				response, err := client.Do(request)
 				if err != nil {
 					t.Fatalf("GET %s: %v", path, err)
@@ -513,6 +536,33 @@ func TestNoJS_PWAInstallInstructionsAreStaticOnHelp(t *testing.T) {
 
 func TestJS_PWAOfflineRecoveryAndUpdateApproval(t *testing.T) {
 	ctx := browserContext(t, false)
+	var workerErrors []string
+	var workerErrorsMu sync.Mutex
+	chromedp.ListenTarget(ctx, func(event interface{}) {
+		if entry, ok := event.(*log.EventEntryAdded); ok && entry.Entry.Level == log.LevelError {
+			workerErrorsMu.Lock()
+			workerErrors = append(workerErrors, entry.Entry.Text)
+			workerErrorsMu.Unlock()
+		}
+	})
+	if err := chromedp.Run(ctx,
+		log.Enable(),
+		emulation.SetEmulatedMedia().WithFeatures([]*emulation.MediaFeature{{Name: "display-mode", Value: "standalone"}}),
+		chromedp.ActionFunc(func(ctx context.Context) error {
+			_, err := page.AddScriptToEvaluateOnNewDocument(`(() => {
+			const originalMatchMedia = window.matchMedia.bind(window);
+			window.matchMedia = query => {
+				const media = originalMatchMedia(query);
+				if (query !== '(display-mode: standalone)') return media;
+				return new Proxy(media, {get(target, property) { return property === 'matches' ? true : Reflect.get(target, property); }});
+			};
+			Object.defineProperty(navigator, 'standalone', {value: true, configurable: true});
+		})()`).Do(ctx)
+			return err
+		}),
+	); err != nil {
+		t.Fatalf("emulate installed app display mode: %v", err)
+	}
 	page := navigate(t, ctx, "/")
 	if !strings.Contains(page, `rel="manifest"`) {
 		t.Fatal("JavaScript page is missing its install manifest link")
@@ -523,22 +573,86 @@ func TestJS_PWAOfflineRecoveryAndUpdateApproval(t *testing.T) {
 	}
 	if err := chromedp.Run(ctx,
 		network.Enable(),
-		chromedp.Evaluate(`navigator.serviceWorker.ready.then(() => new Promise(resolve => { if (navigator.serviceWorker.controller) resolve(true); else navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true), {once:true}); }))`, nil),
+		chromedp.Evaluate(`navigator.serviceWorker.ready.then(() => new Promise(resolve => { if (navigator.serviceWorker.controller) resolve(true); else navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true), {once:true}); }))`, nil, func(params *runtime.EvaluateParams) *runtime.EvaluateParams {
+			return params.WithAwaitPromise(true)
+		}),
 	); err != nil {
 		t.Fatalf("wait for service worker control: %v", err)
 	}
 	if err := chromedp.Run(ctx, chromedp.Navigate(baseURL(t)+"/server/help"), chromedp.WaitReady("body")); err != nil {
 		t.Fatalf("prime the public page cache under service-worker control: %v", err)
 	}
+	var cacheEligibility struct {
+		Cache        string   `json:"cache"`
+		Variant      string   `json:"variant"`
+		PageVariant  string   `json:"pageVariant"`
+		Forms        []string `json:"forms"`
+		Status       int      `json:"status"`
+		Redirected   bool     `json:"redirected"`
+		CacheControl string   `json:"cacheControl"`
+	}
+	if err := chromedp.Run(ctx, chromedp.Evaluate(`fetch('/server/help').then(async response => ({
+		cache: response.headers.get('X-Offline-Cache') || '',
+		variant: response.headers.get('X-Offline-Variant') || '',
+		pageVariant: document.querySelector('meta[name="offline-variant"]')?.content || '',
+		forms: Array.from(document.forms).map(form => form.className || form.id || '<unnamed>'),
+		status: response.status,
+		redirected: response.redirected,
+		cacheControl: response.headers.get('Cache-Control') || ''
+	}))`, &cacheEligibility, func(params *runtime.EvaluateParams) *runtime.EvaluateParams {
+		return params.WithAwaitPromise(true)
+	})); err != nil {
+		t.Fatalf("check public help cache response: %v", err)
+	}
+	if cacheEligibility.Cache != "public" || cacheEligibility.Variant == "" || cacheEligibility.Variant != cacheEligibility.PageVariant {
+		t.Fatalf("public help page is not cache eligible: %+v", cacheEligibility)
+	}
+	var offlineCacheState struct {
+		CurrentVariant string   `json:"currentVariant"`
+		CacheNames     []string `json:"cacheNames"`
+		Keys           []string `json:"keys"`
+		Installed      bool     `json:"installed"`
+		Controlled     bool     `json:"controlled"`
+		PutError       string   `json:"putError"`
+	}
+	if err := chromedp.Run(ctx, chromedp.Evaluate(`caches.keys().then(async cacheNames => {
+		const cacheName = cacheNames.find(name => name.startsWith('volarisca-cache-')) || '';
+		const cache = await caches.open(cacheName);
+		let putError = '';
+		try {
+			const response = await fetch('/server/help');
+			await cache.put('/__offline/probe', response.clone());
+			await cache.delete('/__offline/probe');
+		} catch (error) {
+			putError = String(error);
+		}
+		return {
+			cacheNames,
+			currentVariant: await (await cache.match('/__offline/current-variant'))?.text() || '',
+			keys: (await cache.keys()).map(request => new URL(request.url).pathname),
+			installed: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+			controlled: !!navigator.serviceWorker.controller,
+			putError
+		};
+	})`, &offlineCacheState, func(params *runtime.EvaluateParams) *runtime.EvaluateParams {
+		return params.WithAwaitPromise(true)
+	})); err != nil {
+		t.Fatalf("inspect offline page cache: %v", err)
+	}
+	if offlineCacheState.CurrentVariant != cacheEligibility.Variant || !strings.Contains(strings.Join(offlineCacheState.Keys, "\n"), "/__offline/"+cacheEligibility.Variant+"/server/help") {
+		workerErrorsMu.Lock()
+		defer workerErrorsMu.Unlock()
+		t.Fatalf("public help page was not stored under its offline variant: response=%+v cache=%+v worker_errors=%v", cacheEligibility, offlineCacheState, workerErrors)
+	}
 	if err := chromedp.Run(ctx, network.EmulateNetworkConditions(true, 0, 0, 0)); err != nil {
 		t.Fatalf("disable browser network: %v", err)
 	}
 	var cachedHTML string
-	if err := chromedp.Run(ctx, chromedp.Navigate(baseURL(t)+"/"), chromedp.OuterHTML("html", &cachedHTML)); err != nil {
-		t.Fatalf("load public home page while offline: %v", err)
+	if err := chromedp.Run(ctx, chromedp.Navigate(baseURL(t)+"/server/help"), chromedp.OuterHTML("html", &cachedHTML)); err != nil {
+		t.Fatalf("load public help page while offline: %v", err)
 	}
-	if !strings.Contains(cachedHTML, "airport-search") && !strings.Contains(cachedHTML, "/airports/search") {
-		t.Fatal("offline public-page fallback did not return cached airport UI")
+	if !strings.Contains(cachedHTML, "server/help") && !strings.Contains(cachedHTML, "Help") {
+		t.Fatal("offline public-page fallback did not return cached help content")
 	}
 	var apiResult struct {
 		Reachable bool `json:"reachable"`
@@ -591,7 +705,7 @@ func TestJS_PWAOfflineRecoveryAndUpdateApproval(t *testing.T) {
 	if err := chromedp.Run(ctx, chromedp.Evaluate(`sessionStorage.getItem('__skipWaitingMessage') || JSON.stringify(window.__skipWaitingMessage)`, &initialMessage)); err != nil || initialMessage != "null" {
 		t.Fatalf("waiting worker was activated without approval: message=%q err=%v", initialMessage, err)
 	}
-	if err := chromedp.Run(ctx, chromedp.Click(`#app-update-banner .btn-primary`, chromedp.ByQuery)); err != nil {
+	if err := chromedp.Run(ctx, chromedp.Click(`[data-update-banner] .btn-primary`, chromedp.ByQuery)); err != nil {
 		t.Fatalf("approve service-worker update: %v", err)
 	}
 	if err := chromedp.Run(ctx, chromedp.WaitReady("body")); err != nil {
@@ -603,6 +717,25 @@ func TestJS_PWAOfflineRecoveryAndUpdateApproval(t *testing.T) {
 		chromedp.Evaluate(`sessionStorage.getItem('__skipWaitingMessage') || JSON.stringify(window.__skipWaitingMessage)`, &skipWaitingMessage),
 	); err != nil || skipWaitingMessage != `{"type":"SKIP_WAITING"}` {
 		t.Fatalf("explicit approval did not request worker handover: message=%q err=%v", skipWaitingMessage, err)
+	}
+}
+
+func TestJS_OrdinaryTabRemovesPreviousServiceWorkerAndCaches(t *testing.T) {
+	ctx := browserContext(t, false)
+	if err := chromedp.Run(ctx, chromedp.Navigate(baseURL(t)+"/"), chromedp.WaitReady("body")); err != nil {
+		t.Fatalf("load ordinary browser tab: %v", err)
+	}
+	if err := chromedp.Run(ctx, chromedp.Evaluate(`navigator.serviceWorker.register('/sw.js').then(() => caches.open('volarisca-cache-previous').then(c => c.put('/previous', new Response('old'))))`, nil)); err != nil {
+		t.Fatalf("seed previous worker and cache: %v", err)
+	}
+	if err := chromedp.Run(ctx, chromedp.Navigate(baseURL(t)+"/server/help"), chromedp.WaitReady("body")); err != nil {
+		t.Fatalf("reload ordinary browser tab: %v", err)
+	}
+	if err := chromedp.Run(ctx, chromedp.Poll(`navigator.serviceWorker.getRegistrations().then(r => r.length === 0)`, nil, chromedp.WithPollingInterval(50*time.Millisecond), chromedp.WithPollingTimeout(5*time.Second))); err != nil {
+		t.Fatalf("ordinary tab retained a service-worker registration: %v", err)
+	}
+	if err := chromedp.Run(ctx, chromedp.Poll(`caches.keys().then(names => !names.some(name => name.startsWith('volarisca-')))`, nil, chromedp.WithPollingInterval(50*time.Millisecond), chromedp.WithPollingTimeout(5*time.Second))); err != nil {
+		t.Fatalf("ordinary tab retained an app cache: %v", err)
 	}
 }
 
@@ -1006,7 +1139,7 @@ func TestJS_GeoIPControlledHTTP500ShowsLookupError(t *testing.T) {
 		"ok": false, "error": "SERVER_ERROR", "message": "Controlled GeoIP failure", "details": map[string]interface{}{},
 	})
 	navigate(t, ctx, "/geoip")
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.getElementById("ip-input").value = "203.0.113.5"; lookupIP({preventDefault: function(){}}); true`, nil)); err != nil {
+	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.getElementById("ip-input").value = "203.0.113.5"; document.getElementById("geoip-form").requestSubmit(); true`, nil)); err != nil {
 		t.Fatalf("start GeoIP lookup that returns HTTP 500: %v", err)
 	}
 	waitCtx, cancelWait := context.WithTimeout(ctx, 5*time.Second)

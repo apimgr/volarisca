@@ -70,6 +70,7 @@ func TestDocumentationUIThemeAssets(t *testing.T) {
 		"/static/js/docs-graphql.js",
 		"/static/js/app.js",
 		"/static/js/pages/home.js",
+		"/static/js/pages/airport.js",
 		"/static/js/pages/geoip.js",
 		"/static/js/pages/nearby.js",
 		"/static/js/components/airport-map.js",

@@ -32,6 +32,9 @@ func (line Line) fancy() string {
 type Banner struct {
 	Groups      [][]Line
 	Micro       string
+	MicroName   string
+	MicroURL    string
+	MicroAfter  []string
 	After       []string
 	ForceColor  *bool
 	ConfigColor *bool
@@ -69,11 +72,21 @@ func RenderFor(b Banner, size terminal.TerminalSize, env display.DisplayEnv, noC
 	case plain:
 		writeLines(false)
 	case size.Cols < 40:
+		if size.Cols > 0 && b.MicroName != "" && b.MicroURL != "" && lipgloss.Width(b.Micro) > size.Cols {
+			output.WriteString(b.MicroName + "\n" + b.MicroURL + "\n")
+			for _, line := range b.MicroAfter {
+				output.WriteString(line + "\n")
+			}
+			break
+		}
 		value := b.Micro
 		if color {
 			value = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6")).Render(value)
 		}
 		output.WriteString(value + "\n")
+		for _, line := range b.MicroAfter {
+			output.WriteString(line + "\n")
+		}
 	case size.Cols < 60:
 		writeLines(false)
 	case size.Cols < 80:
@@ -112,16 +125,11 @@ func renderBox(groups [][]Line, width int, color bool) (string, bool) {
 	bar := strings.Repeat("─", inner+4)
 	var output strings.Builder
 	output.WriteString("╭" + bar + "╮\n")
-	firstGroup := true
 	firstLine := true
 	for _, group := range groups {
 		if len(group) == 0 {
 			continue
 		}
-		if !firstGroup {
-			output.WriteString("├" + bar + "┤\n")
-		}
-		firstGroup = false
 		for _, line := range group {
 			value := line.fancy()
 			if color && firstLine {

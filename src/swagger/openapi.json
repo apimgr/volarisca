@@ -54,6 +54,9 @@
           "healthz": {
             "type": "string"
           },
+          "metar": {
+            "type": "string"
+          },
           "nearby": {
             "type": "string"
           },
@@ -77,6 +80,7 @@
           "within",
           "autocomplete",
           "airport",
+          "metar",
           "geoip",
           "stats",
           "countries",
@@ -1063,6 +1067,59 @@
         "required": [
           "name",
           "description"
+        ],
+        "type": "object"
+      },
+      "MetarReport": {
+        "properties": {
+          "flightCategory": {
+            "type": "string"
+          },
+          "observedAt": {
+            "type": "string"
+          },
+          "rawReport": {
+            "type": "string"
+          },
+          "retrievedAt": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "station": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "station",
+          "rawReport",
+          "observedAt",
+          "source",
+          "sourceUrl",
+          "retrievedAt",
+          "stale"
+        ],
+        "type": "object"
+      },
+      "MetarResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MetarReport"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
         ],
         "type": "object"
       },
@@ -3005,6 +3062,50 @@
           }
         },
         "summary": "GET /airports/{ident}.txt",
+        "tags": [
+          "airports"
+        ]
+      }
+    },
+    "/airports/{ident}/metar": {
+      "get": {
+        "description": "Operation generated from the routes active on this server.",
+        "operationId": "getAirportsIdentMetar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ident",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetarResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "204": {
+            "description": "No METAR observation is available"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "404": {
+            "description": "Airport not found"
+          },
+          "503": {
+            "description": "Provider unavailable and no recent cached observation is available"
+          }
+        },
+        "summary": "GET /airports/{ident}/metar",
         "tags": [
           "airports"
         ]

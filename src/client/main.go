@@ -63,7 +63,7 @@ const (
 // "Shell Completions") so completion scripts stay in sync with the
 // subcommands/flags actually implemented below.
 var (
-	cliShellCommands = []string{"search", "get", "nearby", "health", "shell"}
+	cliShellCommands = []string{"search", "get", "metar", "nearby", "health", "shell"}
 	cliShellFlags    = []string{
 		"--server", "--api-version", "--format", "--output", "--limit", "--json", "--yaml", "--version", "-v",
 		"--help", "-h", "--token", "--config", "--color", "--lang", "--debug", "--shell",
@@ -1148,12 +1148,13 @@ func firstNonEmptyStr(values ...string) string {
 }
 
 func printUsage(w io.Writer, binaryName string, lang string) {
-	_, _ = fmt.Fprintf(w, "%s - %s\n\n%s\n  %s [flags] <command> [args...]\n\n%s\n  search <query>            %s\n  get <code>                %s\n  nearby <lat> <lon> [n]    %s\n  health                    %s\n\n%s\n",
+	_, _ = fmt.Fprintf(w, "%s - %s\n\n%s\n  %s [flags] <command> [args...]\n\n%s\n  search <query>            %s\n  get <code>                %s\n  metar <code>              %s\n  nearby <lat> <lon> [n]    %s\n  health                    %s\n\n%s\n",
 		binaryName, i18n.TranslateText(lang, "cli.description"),
 		i18n.TranslateText(lang, "cli.usage"), binaryName,
 		i18n.TranslateText(lang, "cli.commands"),
 		i18n.TranslateText(lang, "cli.cmd_search"),
 		i18n.TranslateText(lang, "cli.cmd_get"),
+		i18n.TranslateText(lang, "cli.cmd_metar"),
 		i18n.TranslateText(lang, "cli.cmd_nearby"),
 		i18n.TranslateText(lang, "cli.cmd_health"),
 		i18n.TranslateText(lang, "cli.flags"))
@@ -1339,6 +1340,21 @@ func dispatch(c *client, cmd string, args []string, format string, lang string) 
 		code := strings.ToUpper(args[0])
 		body, err := c.get(ctx, c.apiURL("/airports/"+url.PathEscape(code), nil), nil)
 		if err != nil {
+			return err
+		}
+		return printResult(body, format, lang)
+
+	case "metar":
+		if len(args) < 1 {
+			return errors.New(i18n.TranslateText(lang, "cli.err_missing_metar_code"))
+		}
+		code := strings.ToUpper(args[0])
+		body, err := c.get(ctx, c.apiURL("/airports/"+url.PathEscape(code)+"/metar", nil), nil)
+		if err != nil {
+			return err
+		}
+		if len(body) == 0 {
+			_, err = fmt.Fprintln(os.Stdout, i18n.TranslateText(lang, "cli.metar_none"))
 			return err
 		}
 		return printResult(body, format, lang)

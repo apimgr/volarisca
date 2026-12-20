@@ -98,6 +98,7 @@ volarisca-cli
 
 # Examples
 volarisca-cli get KJFK
+volarisca-cli metar KJFK
 volarisca-cli search "New York"
 volarisca-cli JFK
 volarisca-cli --limit 10 "New York"

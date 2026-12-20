@@ -1,6 +1,6 @@
 {{define "banner-dock"}}
 {{template "site-banner" .}}
-<div class="banner-dock">
+<div class="banner-dock" id="banner-dock" aria-live="polite" data-update-available="{{.OfflineStrings.UpdateAvailable}}" data-update-now="{{.OfflineStrings.UpdateNow}}" data-update-later="{{.OfflineStrings.UpdateLater}}">
     {{template "cookie-consent" .}}
 </div>
 {{end}}

@@ -44,6 +44,7 @@ curl -q -LSsf "{{.APIBaseURL}}/airports.geojson"</code></pre><button class="copy
             <tr><td class="data-table-cell">GET</td><td class="data-table-cell">{{.APIBase}}/airports</td><td class="data-table-cell">{{t "help.ep_list_desc"}}</td></tr>
             <tr><td class="data-table-cell">GET</td><td class="data-table-cell">{{.APIBase}}/airports.json|.csv|.geojson</td><td class="data-table-cell">{{t "help.ep_export_desc"}}</td></tr>
             <tr><td class="data-table-cell">GET</td><td class="data-table-cell">{{.APIBase}}/airports/{ident}</td><td class="data-table-cell">{{t "help.ep_single_desc"}}</td></tr>
+            <tr><td class="data-table-cell">GET</td><td class="data-table-cell">{{.APIBase}}/airports/{ident}/metar</td><td class="data-table-cell">{{t "help.ep_metar_desc"}}</td></tr>
             <tr><td class="data-table-cell">GET</td><td class="data-table-cell">{{.APIBase}}/airports/search?q=...</td><td class="data-table-cell">{{t "help.ep_search_desc"}}</td></tr>
             <tr><td class="data-table-cell">GET</td><td class="data-table-cell">{{.APIBase}}/airports/nearby?lat=&amp;lon=&amp;radius=</td><td class="data-table-cell">{{t "help.ep_nearby_desc"}}</td></tr>
             <tr><td class="data-table-cell">GET</td><td class="data-table-cell">{{.APIBase}}/airports/within?minLat=&amp;maxLat=&amp;minLon=&amp;maxLon=</td><td class="data-table-cell">{{t "help.ep_bbox_desc"}}</td></tr>

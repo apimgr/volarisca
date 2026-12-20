@@ -143,9 +143,12 @@ function showBootRecoveryError() {
         message: 'The application could not start. Check your connection and try again.'
     };
     const strings = window.caches
-        ? caches.open('airports-offline-strings').then(function(cache) {
-            return cache.match('/offline-strings.json').then(function(response) {
-                return response ? response.json() : defaults;
+        ? caches.keys().then(function(names) {
+            if (!names.includes('volarisca-offline-strings')) return defaults;
+            return caches.open('volarisca-offline-strings').then(function(cache) {
+                return cache.match('/offline-strings.json').then(function(response) {
+                    return response ? response.json() : defaults;
+                });
             });
         }).catch(function() { return defaults; })
         : Promise.resolve(defaults);
@@ -200,31 +203,49 @@ window.addEventListener('offline', function() {
 window.addEventListener('online', clearConnectionBanner);
 
 function showUpdateNotification() {
-    if (document.getElementById('app-update-banner')) return;
+    if (!isInstalledApp()) {
+        navigator.serviceWorker.ready.then(function(registration) {
+            if (registration.waiting) registration.waiting.postMessage({type: 'SKIP_WAITING'});
+        }).catch(function() {});
+        return;
+    }
+    const dock = document.getElementById('banner-dock');
+    if (!dock || dock.querySelector('[data-update-banner]')) return;
+    const labels = dock.dataset;
     const banner = document.createElement('div');
-    banner.id = 'app-update-banner';
-    banner.className = 'status-banner status-warning';
-    banner.setAttribute('role', 'status');
+    banner.className = 'site-banner site-banner-info';
+    banner.setAttribute('data-update-banner', '');
     const label = document.createElement('span');
-    label.textContent = metaText('app-update-available', 'A new version is available');
-    const actions = document.createElement('div');
-    actions.className = 'cluster';
+    label.className = 'site-banner-text';
+    label.textContent = labels.updateAvailable || 'A new version is available';
     const update = document.createElement('button');
     update.type = 'button';
-    update.className = 'btn btn-primary';
-    update.textContent = metaText('app-update-now', 'Update Now');
+    update.className = 'btn btn-primary btn-sm';
+    update.textContent = labels.updateNow || 'Update Now';
     update.addEventListener('click', function() {
         serviceWorkerUpdateAccepted = true;
         applyServiceWorkerUpdate();
     });
     const later = document.createElement('button');
     later.type = 'button';
-    later.className = 'btn btn-secondary';
-    later.textContent = metaText('app-update-later', 'Later');
+    later.className = 'btn btn-secondary btn-sm';
+    later.textContent = labels.updateLater || 'Later';
     later.addEventListener('click', function() { banner.remove(); });
-    actions.append(update, later);
-    banner.append(label, actions);
-    document.body.appendChild(banner);
+    banner.append(label, update, later);
+    dock.appendChild(banner);
+}
+
+function isInstalledApp() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+async function removeServiceWorkers() {
+    try {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map(function(registration) { return registration.unregister(); }));
+        const names = await caches.keys();
+        await Promise.all(names.filter(function(name) { return name.startsWith('volarisca-'); }).map(function(name) { return caches.delete(name); }));
+    } catch (_) {}
 }
 
 function reloadOnce() {
@@ -554,7 +575,7 @@ if ('caches' in window) {
         unavailable_message: metaValue('offline-unavailable-message'),
         reload: metaValue('offline-reload')
     };
-    caches.open('airports-offline-strings').then(function(cache) {
+    caches.open('volarisca-offline-strings').then(function(cache) {
         return cache.put('/offline-strings.json', new Response(JSON.stringify(offlineStrings), {
             headers: {'Content-Type': 'application/json'}
         }));
@@ -574,12 +595,23 @@ if ('serviceWorker' in navigator) {
         if (serviceWorkerUpdateAccepted) reloadOnce();
     });
     window.addEventListener('load', function() {
-        navigator.serviceWorker.register(appPath('/sw.js')).then(function(registration) {
+        const workerRequired = document.querySelector('meta[name="service-worker"][content="required"]') !== null;
+        if (!isInstalledApp() && !workerRequired) {
+            removeServiceWorkers();
+            return;
+        }
+        navigator.serviceWorker.register(appPath('/sw.js'), {scope: appPath('/'), updateViaCache: 'none'}).then(function(registration) {
             postOfflineVariant(navigator.serviceWorker.controller || registration.active);
             navigator.serviceWorker.ready.then(function(readyRegistration) {
                 postOfflineVariant(navigator.serviceWorker.controller || readyRegistration.active);
             }).catch(function() {});
-            setInterval(function() { registration.update().catch(function() {}); }, 60 * 60 * 1000);
+            const checkForUpdate = function() { registration.update().catch(function() {}); };
+            checkForUpdate();
+            document.addEventListener('visibilitychange', function() {
+                if (document.visibilityState === 'visible') checkForUpdate();
+            });
+            window.addEventListener('online', checkForUpdate);
+            setInterval(checkForUpdate, 60 * 60 * 1000);
             registration.addEventListener('updatefound', function() {
                 const worker = registration.installing;
                 if (!worker) return;
@@ -587,7 +619,10 @@ if ('serviceWorker' in navigator) {
                     if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateNotification();
                 });
             });
-            if (registration.waiting && navigator.serviceWorker.controller) showUpdateNotification();
+            if (registration.waiting && navigator.serviceWorker.controller) {
+                serviceWorkerUpdateAccepted = true;
+                applyServiceWorkerUpdate();
+            }
         }).catch(function() {});
     });
 }

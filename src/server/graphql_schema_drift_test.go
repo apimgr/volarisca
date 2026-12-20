@@ -80,6 +80,9 @@ func TestGraphQLPublicReadPayloadsMatchOpenAPISchemas(t *testing.T) {
 	paths := spec["paths"].(map[string]interface{})
 	components := spec["components"].(map[string]interface{})["schemas"].(map[string]interface{})
 	reads := server.graphqlPublicReads()
+	previousAWCClient := awcHTTPClient
+	awcHTTPClient = &http.Client{Transport: metarTestRoundTripper{body: `[{"icaoId":"KJFK","rawOb":"METAR KJFK 010000Z 00000KT 10SM CLR 20/10 A2992","obsTime":1764547200,"fltCat":"VFR"}]`}}
+	t.Cleanup(func() { awcHTTPClient = previousAWCClient })
 	args := map[string]interface{}{
 		"ident": "KJFK", "q": "JFK", "limit": 10, "page": 1,
 		"lat": 40.6398, "lon": -73.7789, "radius": 50, "units": "km",

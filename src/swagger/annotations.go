@@ -484,13 +484,13 @@ func BuildSpecWithRoutes(version, apiVersion, lang string, routes []OpenAPIRoute
 			operation["requestBody"] = cloneJSONValue(route.Request)
 		}
 		if route.Response != nil {
-			applyOpenAPIRouteSchema(operation, route.Path, method)
+			applyOpenAPIRouteSchema(operation, route.Path, method, lang)
 			operation["responses"] = cloneJSONValue(route.Response)
 			if method == "get" && strings.HasSuffix(route.Path, ".txt") {
 				setOpenAPITextResponse(operation)
 			}
 		} else {
-			applyOpenAPIRouteSchema(operation, route.Path, method)
+			applyOpenAPIRouteSchema(operation, route.Path, method, lang)
 		}
 		if route.OperationID != "" {
 			operation["operationId"] = route.OperationID
@@ -544,7 +544,7 @@ func CanonicalRouteModels(version, apiVersion, lang, method, path string) (opera
 			}
 		}
 	}
-	applyOpenAPIRouteSchema(operation, path, strings.ToLower(method))
+	applyOpenAPIRouteSchema(operation, path, strings.ToLower(method), lang)
 	operationID, _ = operation["operationId"].(string)
 	summary, _ = operation["summary"].(string)
 	request = cloneJSONValue(operation["requestBody"])
@@ -588,10 +588,10 @@ func openAPIPathParameters(path string) []map[string]interface{} {
 	return parameters
 }
 
-func applyOpenAPIRouteSchema(operation map[string]interface{}, path, method string) {
+func applyOpenAPIRouteSchema(operation map[string]interface{}, path, method, lang string) {
 	if method == "get" && strings.HasSuffix(path, ".txt") {
 		responses := operation["responses"]
-		applyOpenAPIRouteSchema(operation, strings.TrimSuffix(path, ".txt"), method)
+		applyOpenAPIRouteSchema(operation, strings.TrimSuffix(path, ".txt"), method, lang)
 		operation["responses"] = responses
 		setOpenAPITextResponse(operation)
 		return
@@ -636,6 +636,12 @@ func applyOpenAPIRouteSchema(operation map[string]interface{}, path, method stri
 			setOpenAPIJSONResponse(operation, "#/components/schemas/BoundingBoxResponse")
 		case "/airports/{ident}":
 			setOpenAPIJSONResponse(operation, "#/components/schemas/AirportItemResponse")
+		case "/airports/{ident}/metar":
+			setOpenAPIJSONResponse(operation, "#/components/schemas/MetarResponse")
+			responses, _ := operation["responses"].(map[string]interface{})
+			responses["204"] = map[string]interface{}{"description": i18n.TranslateText(lang, "swagger.resp_metar_not_available")}
+			responses["404"] = map[string]interface{}{"description": i18n.TranslateText(lang, "swagger.resp_metar_airport_not_found")}
+			responses["503"] = map[string]interface{}{"description": i18n.TranslateText(lang, "swagger.resp_metar_provider_unavailable")}
 		case "/airports.json":
 			setOpenAPIJSONResponse(operation, "#/components/schemas/AirportDataset")
 		case "/countries":
@@ -765,9 +771,9 @@ func addPublicResponseSchemas(spec map[string]interface{}) {
 	for name, schema := range map[string]interface{}{
 		"APIInfoEndpoints": object(map[string]interface{}{
 			"airports": stringSchema, "search": stringSchema, "nearby": stringSchema, "within": stringSchema,
-			"autocomplete": stringSchema, "airport": stringSchema, "geoip": stringSchema, "stats": stringSchema,
+			"autocomplete": stringSchema, "airport": stringSchema, "metar": stringSchema, "geoip": stringSchema, "stats": stringSchema,
 			"countries": stringSchema, "swagger": stringSchema, "graphql": stringSchema, "healthz": stringSchema, "autodiscover": stringSchema,
-		}, "airports", "search", "nearby", "within", "autocomplete", "airport", "geoip", "stats", "countries", "swagger", "graphql", "healthz", "autodiscover"),
+		}, "airports", "search", "nearby", "within", "autocomplete", "airport", "metar", "geoip", "stats", "countries", "swagger", "graphql", "healthz", "autodiscover"),
 		"APIInfoData": object(map[string]interface{}{
 			"name": stringSchema, "version": stringSchema, "description": stringSchema,
 			"endpoints": ref("APIInfoEndpoints"), "documentation": stringSchema,
@@ -786,6 +792,12 @@ func addPublicResponseSchemas(spec map[string]interface{}) {
 			"cities": map[string]string{"type": "integer"}, "with_iata": map[string]string{"type": "integer"},
 		}, "total_airports", "countries", "cities", "with_iata"),
 		"StatsResponse": envelope("StatsData"),
+		"MetarReport": object(map[string]interface{}{
+			"station": stringSchema, "rawReport": stringSchema, "observedAt": stringSchema,
+			"flightCategory": stringSchema, "source": stringSchema, "sourceUrl": stringSchema,
+			"retrievedAt": stringSchema, "stale": booleanSchema,
+		}, "station", "rawReport", "observedAt", "source", "sourceUrl", "retrievedAt", "stale"),
+		"MetarResponse": envelope("MetarReport"),
 		"GeoLocationData": object(map[string]interface{}{
 			"ip": stringSchema, "country": stringSchema, "country_name": stringSchema, "region": stringSchema,
 			"region_name": stringSchema, "city": stringSchema, "latitude": map[string]string{"type": "number"},

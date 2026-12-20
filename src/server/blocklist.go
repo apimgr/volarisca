@@ -576,6 +576,7 @@ var fireholLevel1URL = "https://raw.githubusercontent.com/firehol/blocklist-ipse
 // SourceURLs lists built-in and optional remote service endpoints.
 func SourceURLs() []datasource.SourceURL {
 	return []datasource.SourceURL{
+		{ID: "metar_awc", URL: metarEndpoint},
 		{ID: "blocklist_firehol_level1", URL: fireholLevel1URL},
 		{ID: "captcha_recaptcha", URL: "https://www.google.com/recaptcha/api/siteverify"},
 		{ID: "captcha_hcaptcha", URL: "https://api.hcaptcha.com/siteverify"},

@@ -1023,7 +1023,11 @@ func run(ctx context.Context, options runConfig) error {
 	}
 	cfg.Server.FQDN = resolveFQDNWithMode(isDevelopmentMode(modeFlag))
 	notify.WarnMissingOrigin(cfg)
-	log.Printf("FQDN: %s", cfg.Server.FQDN)
+	if cfg.Server.FQDN == "" {
+		log.Printf("Warning: server FQDN could not be resolved from configured domain, system hostname, HOSTNAME, or public IP")
+	} else {
+		log.Printf("FQDN: %s", cfg.Server.FQDN)
+	}
 
 	refreshSMTPStatus(cfg, true)
 	log.Printf("email.configured=%t", notify.CanSend(cfg))
@@ -1460,13 +1464,36 @@ func run(ctx context.Context, options runConfig) error {
 			i2pAddress = "http://" + i2pAddress
 		}
 	}
-	appbanner.PrintServerStartupBanner(appbanner.ServerBannerInfo{
+	runningUser, runningGroup := "", ""
+	if current, currentErr := user.Current(); currentErr == nil {
+		runningUser = current.Username
+		if runningUser == "" {
+			runningUser = current.Uid
+		}
+		if runtime.GOOS != "windows" {
+			if currentGroup, groupErr := user.LookupGroupId(current.Gid); groupErr == nil {
+				runningGroup = currentGroup.Name
+			} else {
+				runningGroup = current.Gid
+			}
+		}
+	}
+	globalIP := urlvars.DiscoveredPublicIP(false)
+	if globalIP == "" {
+		globalIP = urlvars.DiscoveredPublicIP(true)
+	}
+	listenerPort := ""
+	if len(portBindings) > 0 {
+		listenerPort = portBindings[0].Port
+	}
+	startupBannerInfo := appbanner.ServerBannerInfo{
 		AppName: options.BinaryName, Version: Version, AppMode: mode.GetAppModeString(),
 		StartupDatetime: formatStartupDatetime(time.Now()), URLs: urls,
+		RunningUser: runningUser, RunningGroup: runningGroup, GlobalIP: globalIP, ListenerPort: listenerPort,
 		OnionURL: onionAddress, I2PURL: i2pAddress, AdminToken: setupToken,
 		ForceColor: forceColorSetting, ConfigColor: cfg.Output.Color,
 		ConfigEmoji: outputEmojiSetting, Lang: lang,
-	})
+	}
 	for _, listener := range listeners {
 		log.Printf("Listening on %s", listener.Addr().String())
 	}
@@ -1479,9 +1506,6 @@ func run(ctx context.Context, options runConfig) error {
 	}
 	if err := markUpdateCandidateReady(dataDir); err != nil {
 		return err
-	}
-	if options.Ready != nil {
-		close(options.Ready)
 	}
 	if err := notify.Send(cfg, configDir, "startup", notifyRecipient(cfg), nil); err != nil {
 		log.Printf("Warning: failed to send startup notification email: %v", err)
@@ -1549,6 +1573,10 @@ func run(ctx context.Context, options runConfig) error {
 	}
 	if sigs := appsignal.StatusDumpSignals(); len(sigs) > 0 {
 		ossignal.Notify(statusDump, sigs...)
+	}
+	appbanner.PrintServerStartupBanner(startupBannerInfo)
+	if options.Ready != nil {
+		close(options.Ready)
 	}
 
 	updateRestart := false

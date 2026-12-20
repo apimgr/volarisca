@@ -2,6 +2,7 @@
 package banner
 
 import (
+	"net"
 	"os"
 	"strings"
 
@@ -17,6 +18,12 @@ type ServerBannerInfo struct {
 	AppMode         string
 	StartupDatetime string
 	URLs            []string
+	RunningUser     string
+	RunningGroup    string
+	GlobalIP        string
+	ListenerPort    string
+	SMTPAddress     string
+	SMTPPort        string
 	OnionURL        string
 	I2PURL          string
 	AdminToken      string
@@ -30,7 +37,7 @@ func bannerGroups(info ServerBannerInfo) [][]commonbanner.Line {
 	translate := func(key string) string {
 		value := i18n.TranslateText(info.Lang, key)
 		if value == key {
-			return keyFallback(key)
+			return key
 		}
 		return value
 	}
@@ -42,48 +49,36 @@ func bannerGroups(info ServerBannerInfo) [][]commonbanner.Line {
 		modeIcon = "🔧"
 	}
 	groups := [][]commonbanner.Line{
-		{{Plain: info.AppName + " · " + info.Version, Fancy: "🚀 " + info.AppName + " · 📦 " + info.Version}},
-		{iconLine(modeIcon, translate("cli.running_in_mode_label")+": "+info.AppMode)},
+		{{Plain: info.AppName + ": " + info.Version, Fancy: "🚀 " + info.AppName + ": 📦 " + info.Version}},
+		{iconLine(modeIcon, strings.ToLower(translate("cli.running_in_mode_label"))+": "+info.AppMode)},
+		{iconLine("👤", strings.ToLower(translate("cli.banner_running_as_label"))+": "+strings.TrimSpace(info.RunningUser+" "+info.RunningGroup))},
+	}
+	if info.GlobalIP != "" && info.ListenerPort != "" {
+		groups = append(groups, []commonbanner.Line{iconLine("📡", strings.ToLower(translate("cli.banner_listening_label"))+": "+net.JoinHostPort(info.GlobalIP, info.ListenerPort))})
 	}
 	var overlays []commonbanner.Line
-	for _, overlay := range []struct{ icon, key, value string }{
-		{"🧅", "cli.banner_onion_label", info.OnionURL},
-		{"🔗", "cli.banner_i2p_label", info.I2PURL},
+	for _, overlay := range []struct{ icon, value string }{
+		{"🧅", info.OnionURL},
+		{"🔗", info.I2PURL},
 	} {
 		if overlay.value != "" {
-			overlays = append(overlays, iconLine(overlay.icon, translate(overlay.key)+": "+overlay.value))
+			overlays = append(overlays, iconLine(overlay.icon, overlay.value))
 		}
 	}
 	if len(overlays) > 0 {
 		groups = append(groups, overlays)
 	}
-	listening := make([]commonbanner.Line, 0, len(info.URLs))
+	if info.SMTPAddress != "" && info.SMTPPort != "" {
+		groups = append(groups, []commonbanner.Line{iconLine("📧", strings.ToLower(translate("cli.banner_smtp_label"))+": "+net.JoinHostPort(info.SMTPAddress, info.SMTPPort))})
+	}
 	for _, address := range info.URLs {
-		listening = append(listening, iconLine("📡", translate("cli.banner_listening_label")+" "+address))
+		groups = append(groups, []commonbanner.Line{iconLine("🌐", address)})
 	}
-	listening = append(listening, iconLine("✅", translate("cli.banner_started_label")+" "+info.StartupDatetime))
-	return append(groups, listening)
-}
-
-func keyFallback(key string) string {
-	switch key {
-	case "cli.running_in_mode_label":
-		return "Running in mode"
-	case "cli.banner_onion_label":
-		return "Tor"
-	case "cli.banner_i2p_label":
-		return "I2P"
-	case "cli.banner_smtp_label":
-		return "SMTP"
-	case "cli.banner_listening_label":
-		return "Listening on"
-	case "cli.banner_started_label":
-		return "Server started on"
-	case "cli.banner_admin_token_label":
-		return "Admin token (shown once)"
-	default:
-		return key
+	if info.AdminToken != "" {
+		groups = append(groups, []commonbanner.Line{iconLine("🔑", strings.ToLower(translate("cli.banner_admin_token_label"))+": "+info.AdminToken+" ("+translate("cli.banner_shown_once")+")")})
 	}
+	groups = append(groups, []commonbanner.Line{iconLine("✅", strings.ToLower(translate("cli.banner_started_label"))+" "+info.StartupDatetime)})
+	return groups
 }
 
 func makeBanner(info ServerBannerInfo) commonbanner.Banner {
@@ -94,25 +89,19 @@ func makeBanner(info ServerBannerInfo) commonbanner.Banner {
 		info.Version = "unknown"
 	}
 	micro := info.AppName
+	microURL := ""
 	if len(info.URLs) > 0 {
-		micro += " " + info.URLs[0]
+		microURL = info.URLs[0]
+		micro += " " + microURL
 	}
-	var after []string
+	var microAfter []string
 	if info.AdminToken != "" {
-		after = append(after, keyFallbackIfMissing(info.Lang, "cli.banner_admin_token_label")+": "+info.AdminToken)
+		microAfter = append(microAfter, info.AdminToken)
 	}
 	return commonbanner.Banner{
-		Groups: bannerGroups(info), Micro: micro, After: after,
+		Groups: bannerGroups(info), Micro: micro, MicroName: info.AppName, MicroURL: microURL, MicroAfter: microAfter,
 		ForceColor: info.ForceColor, ConfigColor: info.ConfigColor, ConfigEmoji: info.ConfigEmoji,
 	}
-}
-
-func keyFallbackIfMissing(lang, key string) string {
-	value := i18n.TranslateText(lang, key)
-	if value == key {
-		return keyFallback(key)
-	}
-	return value
 }
 
 func RenderServerStartupBanner(info ServerBannerInfo) string {

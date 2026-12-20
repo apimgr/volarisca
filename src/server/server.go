@@ -22,6 +22,7 @@ import (
 
 	"github.com/apimgr/volarisca/src/airports"
 	cachepkg "github.com/apimgr/volarisca/src/cache"
+	"github.com/apimgr/volarisca/src/common/datasource"
 	commonhttputil "github.com/apimgr/volarisca/src/common/httputil"
 	"github.com/apimgr/volarisca/src/common/i18n"
 	"github.com/apimgr/volarisca/src/common/urlvars"
@@ -193,6 +194,11 @@ func NewServer(airportSvc *airports.AirportDataService, geoipSvc *geoip.GeoIPSer
 		return "ok"
 	}); err != nil {
 		log.Printf("Warning: failed to register airport data health check: %v", err)
+	}
+	if err := RegisterHealthCheck("data_metar", false, func() string {
+		return datasource.HealthStatus("", "metar_awc", "ok")
+	}); err != nil {
+		log.Printf("Warning: failed to register METAR data health check: %v", err)
 	}
 	if cfg.Server.Security.Blocklists.Enabled {
 		if err := RegisterHealthCheck("blocklist_firehol_level1", false, func() string {
@@ -629,6 +635,7 @@ func (s *Server) handleAPIInfo(w http.ResponseWriter, r *http.Request) {
 			"within":       base + "/airports/within?lat_min=&lat_max=&lon_min=&lon_max=",
 			"autocomplete": base + "/airports/autocomplete?q=",
 			"airport":      base + "/airports/{ident}",
+			"metar":        base + "/airports/{ident}/metar",
 			"geoip":        base + "/geoip",
 			"stats":        base + "/stats",
 			"countries":    base + "/countries",
@@ -1128,9 +1135,8 @@ func (s *Server) handleManifest(w http.ResponseWriter, r *http.Request) {
 
 // handleServiceWorker returns the PWA service worker
 func (s *Server) handleServiceWorker(w http.ResponseWriter, r *http.Request) {
-	if applyBuildAssetCacheHeaders(w, r) {
-		return
-	}
+	w.Header().Set("Cache-Control", "no-cache, no-transform")
+	w.Header().Set("ETag", `"`+currentBuildStamp()+`"`)
 	baseURL, _ := json.Marshal(strings.TrimSuffix(RequestBaseURL(r), "/"))
 	stamp := currentBuildStamp()
 	sw := `// Service Worker for Volarisca API
@@ -1138,7 +1144,7 @@ const BASE_URL = __BASE_URL__;
 const ASSET_STAMP = '__ASSET_STAMP__';
 const CACHE_PREFIX = 'volarisca-cache-';
 const CACHE_NAME = CACHE_PREFIX + '__ASSET_STAMP__';
-const STRINGS_CACHE = 'airports-offline-strings';
+const STRINGS_CACHE = 'volarisca-offline-strings';
 const FETCH_TIMEOUT_MS = 30000;
 const MAX_CACHE_BYTES = 50 * 1024 * 1024;
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -1288,7 +1294,7 @@ self.addEventListener('fetch', event => {
           const cache = await caches.open(CACHE_NAME);
           const variant = response.headers.get('X-Offline-Variant') || '';
           if (response.ok && !response.redirected && response.headers.get('X-Offline-Cache') === 'public' && validVariant(variant)) {
-            event.waitUntil(cache.put(offlineKey(variant, url), response.clone()).catch(() => {}));
+            await cache.put(offlineKey(variant, url), response.clone()).catch(error => console.error('offline page cache write failed', error));
           } else {
             await deleteOfflineCopies(cache, url);
           }

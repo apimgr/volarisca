@@ -64,6 +64,23 @@
         </div>
     </div>
 
+    <section class="detail-card" id="airport-metar"
+        data-api-base="{{.APIBasePath}}" data-station="{{if .Airport.ICAO}}{{.Airport.ICAO}}{{else}}{{.Code}}{{end}}"
+        data-loading="{{t "airport.metar_loading"}}"
+        data-empty="{{t "airport.metar_empty"}}"
+        data-unavailable="{{t "airport.metar_unavailable"}}"
+        data-stale="{{t "airport.metar_stale"}}">
+        <h3 class="detail-card-title">{{t "airport.metar_heading"}}</h3>
+        <p data-metar-status role="status" aria-live="polite">{{t "airport.metar_loading"}}</p>
+        <div data-metar-report hidden>
+            <p><strong>{{t "airport.metar_report_label"}}</strong> <code data-metar-raw></code></p>
+            <p><strong>{{t "airport.metar_observed_label"}}</strong> <time data-metar-observed></time></p>
+            <p data-metar-stale hidden>{{t "airport.metar_stale"}}</p>
+            <p><strong>{{t "airport.metar_source_label"}}</strong> <a data-metar-source target="_blank" rel="noopener"></a></p>
+        </div>
+        <noscript><a href="{{.APIBasePath}}/airports/{{if .Airport.ICAO}}{{.Airport.ICAO}}{{else}}{{.Code}}{{end}}/metar">{{t "airport.metar_api_link"}}</a></noscript>
+    </section>
+
     <section class="airport-map" hidden data-map-points="{{.MapJSON}}" data-map-error="{{t "airport.map_unavailable"}}" aria-label="{{t "airport.map_heading"}}">
         <div class="map-toolbar">
             <h3 class="map-heading">{{t "airport.map_heading"}}</h3>

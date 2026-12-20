@@ -659,6 +659,7 @@ func TestHandleManifest(t *testing.T) {
 func TestHandleServiceWorker(t *testing.T) {
 	s := newTestServer(t)
 	r := httptest.NewRequest(http.MethodGet, "/sw.js", nil)
+	r.Header.Set("If-None-Match", `"`+currentBuildStamp()+`"`)
 	w := httptest.NewRecorder()
 
 	s.handleServiceWorker(w, r)

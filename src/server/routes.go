@@ -293,6 +293,7 @@ func (s *Server) registerRoutes(r chi.Router, registerMetrics func(chi.Router, s
 	registerVersioned(http.MethodGet, "/airports/search.txt", "none", s.handleSearchAirports)
 	registerVersioned(http.MethodGet, "/airports/nearby", "none", s.handleNearbyAirports)
 	registerVersioned(http.MethodGet, "/airports/nearby.txt", "none", s.handleNearbyAirports)
+	registerVersioned(http.MethodGet, "/airports/{ident}/metar", "none", s.handleAirportMetar)
 	registerVersioned(http.MethodGet, "/airports/within", "none", s.handleBBoxAirports)
 	registerVersioned(http.MethodGet, "/airports/autocomplete", "none", s.handleAutocomplete)
 	registerVersioned(http.MethodGet, "/airports/{ident}", "none", s.handleGetAirportByIdent)

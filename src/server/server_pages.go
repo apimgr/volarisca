@@ -371,6 +371,24 @@ func (s *Server) renderOwnerTokensPage(w http.ResponseWriter, r *http.Request) {
 
 func configuredThirdPartyServices(privacy config.PrivacyConfig, tracking config.TrackingConfig, lang string) []config.ThirdPartyService {
 	services := append([]config.ThirdPartyService(nil), privacy.ThirdParty.Services...)
+	awc := config.ThirdPartyService{Name: "NOAA Aviation Weather Center", Purpose: i18n.TranslateText(lang, "privacy.metar_service_purpose"), DataSent: i18n.TranslateText(lang, "privacy.metar_service_data"), PolicyURL: "https://aviationweather.gov/data/api/"}
+	foundAWC := false
+	for index := 0; index < len(services); {
+		if !strings.EqualFold(services[index].Name, awc.Name) {
+			index++
+			continue
+		}
+		if !foundAWC {
+			services[index] = awc
+			foundAWC = true
+			index++
+			continue
+		}
+		services = append(services[:index], services[index+1:]...)
+	}
+	if !foundAWC {
+		services = append(services, awc)
+	}
 	if tracking.Type == "" || tracking.Type == "none" {
 		return services
 	}

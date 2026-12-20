@@ -242,13 +242,15 @@
   },
   "cli": {
     "description": "عميل سطر الأوامر لواجهة برمجة تطبيقات المطارات",
-    "running_in_mode_label": "يعمل في الوضع",
+    "running_in_mode_label": "الوضع",
+    "banner_running_as_label": "يعمل باسم",
     "banner_onion_label": "Tor",
     "banner_i2p_label": "I2P",
     "banner_smtp_label": "SMTP",
     "banner_listening_label": "يستمع على",
-    "banner_started_label": "بدأ الخادم في",
-    "banner_admin_token_label": "رمز المسؤول (يُعرض مرة واحدة)",
+    "banner_started_label": "بدأ في",
+    "banner_admin_token_label": "الرمز",
+    "banner_shown_once": "يُعرض مرة واحدة",
     "usage": "الاستخدام:",
     "commands": "الأوامر:",
     "flags": "الخيارات:",
@@ -289,7 +291,10 @@
     "shell_completions_desc": "طباعة إكمالات الصدفة",
     "shell_init_desc": "طباعة أمر تهيئة الصدفة",
     "shell_help_desc": "عرض مساعدة الصدفة",
-    "config_paragraph": "يتم حفظ عنوان URL للخادم والرمز واللون واللغة في ~/.config/apimgr/volarisca/cli.yml (أو الملف المسمى بواسطة --config) عند التشغيل الأول. لا يتم استبدال القيمة المحفوظة بواسطة خيار إلا إذا كانت فارغة مسبقًا. احذف الملف أو عيّن AIRPORTS_SERVER/AIRPORTS_TOKEN لتجاوزها."
+    "config_paragraph": "يتم حفظ عنوان URL للخادم والرمز واللون واللغة في ~/.config/apimgr/volarisca/cli.yml (أو الملف المسمى بواسطة --config) عند التشغيل الأول. لا يتم استبدال القيمة المحفوظة بواسطة خيار إلا إذا كانت فارغة مسبقًا. احذف الملف أو عيّن AIRPORTS_SERVER/AIRPORTS_TOKEN لتجاوزها.",
+    "cmd_metar": "الحصول على أحدث تقرير METAR للمطار",
+    "err_missing_metar_code": "metar: رمز المطار مفقود",
+    "metar_none": "لا يتوفر تقرير METAR حاليًا."
   },
   "graphql": {
     "playground_title": "ساحة GraphQL",
@@ -373,7 +378,10 @@
     "about_description": "إرجاع البيانات الوصفية للبناء، بما في ذلك الإصدار والالتزام وتاريخ البناء",
     "resp_server_metadata": "البيانات الوصفية للخادم",
     "homepage_summary": "الحصول على بيانات الصفحة الرئيسية",
-    "homepage_description": "بيانات الصفحة الرئيسية"
+    "homepage_description": "بيانات الصفحة الرئيسية",
+    "resp_metar_not_available": "لا يتوفر رصد METAR",
+    "resp_metar_airport_not_found": "المطار غير موجود",
+    "resp_metar_provider_unavailable": "المزوّد غير متاح ولا يوجد رصد حديث مخزّن مؤقتًا"
   },
   "homepage": {
     "title": "اكتشف المطارات",
@@ -475,7 +483,16 @@
     "not_found_title": "المطار غير موجود",
     "not_found_body": "لم يتم العثور على رمز المطار \"{code}\" في قاعدة بياناتنا.",
     "search_airports_button": "البحث عن المطارات",
-    "type_label": "نوع المطار"
+    "type_label": "نوع المطار",
+    "metar_heading": "أحدث تقرير METAR",
+    "metar_loading": "جارٍ تحميل أحدث رصد…",
+    "metar_empty": "لا يتوفر تقرير METAR حاليًا.",
+    "metar_unavailable": "خدمة METAR غير متاحة مؤقتًا.",
+    "metar_stale": "يُعرض رصد جرى استلامه سابقًا.",
+    "metar_report_label": "التقرير",
+    "metar_observed_label": "وقت الرصد",
+    "metar_source_label": "المصدر",
+    "metar_api_link": "فتح استجابة METAR من واجهة API"
   },
   "stats": {
     "title": "إحصائيات قاعدة البيانات",
@@ -654,6 +671,7 @@
     "ep_list_desc": "قائمة مقسمة على صفحات (limit، offset)",
     "ep_export_desc": "تصدير كامل لمجموعة البيانات",
     "ep_single_desc": "مطار واحد برمز ICAO أو IATA",
+    "ep_metar_desc": "أحدث تقرير METAR عام للمطار",
     "ep_search_desc": "البحث بالاسم أو المدينة أو البلد أو الرمز",
     "ep_nearby_desc": "المطارات ضمن نطاق نصف قطر",
     "ep_bbox_desc": "المطارات ضمن مربع حدودي",
@@ -839,7 +857,9 @@
     "sharing_user_initiated_when": "فقط عندما يختار الزائر مشاركة المحتوى.",
     "sharing_user_initiated_data": "المحتوى الذي يختار الزائر مشاركته.",
     "analytics_service_purpose": "تحليلات الاستخدام",
-    "analytics_service_data": "مشاهدات صفحات مجهولة ونوع المتصفح والبلد."
+    "analytics_service_data": "مشاهدات صفحات مجهولة ونوع المتصفح والبلد.",
+    "metar_service_purpose": "استرداد أحدث تقرير METAR للمطار الذي طلبه الزائر.",
+    "metar_service_data": "رمز ICAO العام للمطار وعنوان شبكة الخادم؛ لا تُرسل عناوين IP للزوار أو ترويسات الطلب."
   },
   "terms": {
     "title": "شروط الاستخدام",

@@ -242,13 +242,15 @@
   },
   "cli": {
     "description": "command-line client for the Volarisca API",
-    "running_in_mode_label": "Running in mode",
+    "running_in_mode_label": "Mode",
+    "banner_running_as_label": "Running as",
     "banner_onion_label": "Tor",
     "banner_i2p_label": "I2P",
     "banner_smtp_label": "SMTP",
     "banner_listening_label": "Listening on",
-    "banner_started_label": "Server started on",
-    "banner_admin_token_label": "Admin token (shown once)",
+    "banner_started_label": "Started on",
+    "banner_admin_token_label": "Token",
+    "banner_shown_once": "shown once",
     "usage": "Usage:",
     "commands": "Commands:",
     "flags": "Flags:",
@@ -289,7 +291,10 @@
     "shell_completions_desc": "Print shell completions",
     "shell_init_desc": "Print shell init command",
     "shell_help_desc": "Show shell help",
-    "config_paragraph": "Server URL, token, color, and lang are saved in ~/.config/apimgr/volarisca/cli.yml (or the profile named by --config) on first run. A saved value is never overwritten by a flag unless it was previously empty. Delete the file or set AIRPORTS_SERVER/AIRPORTS_TOKEN to override."
+    "config_paragraph": "Server URL, token, color, and lang are saved in ~/.config/apimgr/volarisca/cli.yml (or the profile named by --config) on first run. A saved value is never overwritten by a flag unless it was previously empty. Delete the file or set AIRPORTS_SERVER/AIRPORTS_TOKEN to override.",
+    "cmd_metar": "Get the latest METAR for an airport",
+    "err_missing_metar_code": "metar: missing airport code",
+    "metar_none": "No METAR observation is currently available."
   },
   "graphql": {
     "playground_title": "GraphQL Playground",
@@ -373,7 +378,10 @@
     "about_description": "Returns build metadata including version, commit, and build date",
     "resp_server_metadata": "Server metadata",
     "homepage_summary": "Get homepage data",
-    "homepage_description": "Homepage data"
+    "homepage_description": "Homepage data",
+    "resp_metar_not_available": "No METAR observation is available",
+    "resp_metar_airport_not_found": "Airport not found",
+    "resp_metar_provider_unavailable": "Provider unavailable and no recent cached observation is available"
   },
   "homepage": {
     "title": "Airport discovery",
@@ -475,7 +483,16 @@
     "not_found_title": "Airport Not Found",
     "not_found_body": "The airport code \"{code}\" was not found in our database.",
     "search_airports_button": "Search Airports",
-    "type_label": "Airport type"
+    "type_label": "Airport type",
+    "metar_heading": "Latest METAR",
+    "metar_loading": "Loading the latest observation…",
+    "metar_empty": "No METAR observation is currently available.",
+    "metar_unavailable": "The METAR service is temporarily unavailable.",
+    "metar_stale": "Showing a previously retrieved observation.",
+    "metar_report_label": "Report",
+    "metar_observed_label": "Observed",
+    "metar_source_label": "Source",
+    "metar_api_link": "Open the METAR API response"
   },
   "stats": {
     "title": "Database Statistics",
@@ -654,6 +671,7 @@
     "ep_list_desc": "Paginated list (limit, offset)",
     "ep_export_desc": "Full dataset export",
     "ep_single_desc": "Single airport by ICAO or IATA code",
+    "ep_metar_desc": "Latest public METAR observation for an airport",
     "ep_search_desc": "Search by name, city, country, or code",
     "ep_nearby_desc": "Airports within a radius",
     "ep_bbox_desc": "Airports in a bounding box",
@@ -839,7 +857,9 @@
     "sharing_user_initiated_when": "Only when a visitor chooses to share content.",
     "sharing_user_initiated_data": "The content the visitor chooses to share.",
     "analytics_service_purpose": "Usage analytics",
-    "analytics_service_data": "Anonymized page views, browser type, and country."
+    "analytics_service_data": "Anonymized page views, browser type, and country.",
+    "metar_service_purpose": "Retrieve the latest METAR observation for the airport requested by the visitor.",
+    "metar_service_data": "The airport's public ICAO station code and the server's network address; visitor IP addresses and request headers are not forwarded."
   },
   "terms": {
     "title": "Terms of Use",

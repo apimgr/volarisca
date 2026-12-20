@@ -992,6 +992,8 @@ func TestDispatch(t *testing.T) {
 			_, _ = w.Write([]byte(`{"ok":true,"data":[]}`))
 		case strings.Contains(r.URL.Path, "/airports/nearby"):
 			_, _ = w.Write([]byte(`{"ok":true,"data":[]}`))
+		case strings.HasSuffix(r.URL.Path, "/airports/KJFK/metar"):
+			_, _ = w.Write([]byte(`{"ok":true,"data":{"station":"KJFK","rawReport":"METAR KJFK"}}`))
 		case strings.Contains(r.URL.Path, "/airports/KJFK"):
 			_, _ = w.Write([]byte(`{"ok":true,"data":{"code":"KJFK"}}`))
 		case strings.Contains(r.URL.Path, "/server/healthz"):
@@ -1017,6 +1019,8 @@ func TestDispatch(t *testing.T) {
 		{"search-missing-query", "search", nil, true},
 		{"get-ok", "get", []string{"kjfk"}, false},
 		{"get-missing-code", "get", nil, true},
+		{"metar-ok", "metar", []string{"kjfk"}, false},
+		{"metar-missing-code", "metar", nil, true},
 		{"nearby-ok", "nearby", []string{"40.7128", "-74.0060"}, false},
 		{"nearby-ok-with-n", "nearby", []string{"40.7128", "-74.0060", "5"}, false},
 		{"nearby-missing-args", "nearby", []string{"40.7128"}, true},
@@ -1076,7 +1080,7 @@ func TestPrintUsage(t *testing.T) {
 	if !strings.Contains(out, "--server URL") {
 		t.Error("printUsage output missing required server option")
 	}
-	if !strings.Contains(out, "search") || !strings.Contains(out, "nearby") {
+	if !strings.Contains(out, "search") || !strings.Contains(out, "nearby") || !strings.Contains(out, "metar") {
 		t.Error("printUsage output missing documented commands")
 	}
 }

@@ -40,7 +40,7 @@ resource_label_plural: airports
 - OpenAPI/Swagger docs at `/api/{api_version}/server/swagger`
 - GraphQL POST and read-only GET at `/api/{api_version}/server/graphql`, with current-version POST and GET aliases at `/api/graphql`
 - Map view of airport locations on OpenStreetMap tiles (no API key) for single airport, search results, and radius/bounding-box query results — server-rendered no-JS baseline (coordinates table + static OSM link), progressively enhanced to an interactive pan/zoom map when JavaScript is available
-- Latest public METAR observations for supported airports through the read-only API and GraphQL interface
+- Latest public METAR observations on the airport detail page and installed PWA, through the read-only API and GraphQL interface, and with `volarisca-cli metar <code>`
 
 **Non-goals:**
 - No user accounts, registration, or login of any kind

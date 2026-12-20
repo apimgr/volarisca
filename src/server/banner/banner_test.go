@@ -16,7 +16,8 @@ func TestServerBannerLayouts(t *testing.T) {
 		AppName: "airports", Version: "1.2.3", AppMode: "development [debugging]",
 		StartupDatetime: "December 4, 2026 at 18:19:15 EST",
 		URLs:            []string{"https://airports.example:8443"},
-		OnionURL:        "http://airports.onion", I2PURL: "http://airports.b32.i2p",
+		RunningUser:     "volarisca", RunningGroup: "volarisca", GlobalIP: "203.0.113.5", ListenerPort: "8443",
+		OnionURL: "http://airports.onion", I2PURL: "http://airports.b32.i2p",
 		AdminToken: "adm_example-token", ConfigEmoji: &emoji, Lang: "en",
 	}
 	tests := []struct {
@@ -27,24 +28,23 @@ func TestServerBannerLayouts(t *testing.T) {
 		absent []string
 	}{
 		{name: "plain non tty", width: 120, env: display.DisplayEnv{TerminalType: "xterm-256color"}, checks: []string{
-			"airports · 1.2.3", "Running in mode: development [debugging]", "Tor: http://airports.onion",
-			"I2P: http://airports.b32.i2p", "Listening on https://airports.example:8443",
-			"Server started on December 4, 2026 at 18:19:15 EST", "Admin token (shown once): adm_example-token",
+			"airports: 1.2.3", "mode: development [debugging]", "running as: volarisca volarisca", "listening on: 203.0.113.5:8443", "http://airports.onion",
+			"http://airports.b32.i2p", "https://airports.example:8443", "token: adm_example-token (shown once)",
+			"started on December 4, 2026 at 18:19:15 EST",
 		}, absent: []string{"╭", "🚀", "🔒"}},
 		{name: "boxed", width: 120, env: display.DisplayEnv{IsTerminal: true, TerminalType: "xterm-256color"}, checks: []string{
-			"╭", "🚀 airports · 📦 1.2.3", "🔧 Running in mode: development [debugging]",
-			"🧅 Tor: http://airports.onion", "🔗 I2P: http://airports.b32.i2p",
-			"📡 Listening on https://airports.example:8443", "✅ Server started on December 4, 2026 at 18:19:15 EST",
-			"Admin token (shown once): adm_example-token",
+			"╭", "🚀 airports: 📦 1.2.3", "🔧 mode: development [debugging]", "👤 running as: volarisca volarisca",
+			"📡 listening on: 203.0.113.5:8443", "🧅 http://airports.onion", "🔗 http://airports.b32.i2p",
+			"🌐 https://airports.example:8443", "🔑 token: adm_example-token (shown once)", "✅ started on December 4, 2026 at 18:19:15 EST",
 		}, absent: []string{"__|__", "Commit:", "SMTP:"}},
 		{name: "lines", width: 70, env: display.DisplayEnv{IsTerminal: true, TerminalType: "xterm-256color"}, checks: []string{
-			"🚀 airports · 📦 1.2.3", "🔧 Running in mode: development [debugging]", "🧅 Tor:", "Server started on",
+			"🚀 airports: 📦 1.2.3", "🔧 mode: development [debugging]", "🧅 http://", "started on",
 		}, absent: []string{"╭", "__|__"}},
 		{name: "medium", width: 50, env: display.DisplayEnv{IsTerminal: true, TerminalType: "xterm-256color"}, checks: []string{
-			"airports · 1.2.3", "Running in mode:", "Listening on", "Server started on",
+			"airports: 1.2.3", "mode:", "running as:", "started on",
 		}, absent: []string{"🚀", "╭"}},
 		{name: "micro", width: 30, env: display.DisplayEnv{IsTerminal: true, TerminalType: "xterm-256color"}, checks: []string{
-			"airports https://airports.example:8443\nAdmin token (shown once): adm_example-token\n",
+			"airports\nhttps://airports.example:8443\nadm_example-token\n",
 		}, absent: []string{"1.2.3", "🚀", "╭"}},
 	}
 	for _, test := range tests {
@@ -62,8 +62,8 @@ func TestServerBannerLayouts(t *testing.T) {
 			}
 			if test.name == "boxed" {
 				assertOrdered(t, output, []string{
-					"🚀 airports · 📦 1.2.3", "🔧 Running in mode", "🧅 Tor:", "🔗 I2P:",
-					"📡 Listening on", "✅ Server started on", "╰", "Admin token (shown once):",
+					"🚀 airports: 📦 1.2.3", "🔧 mode:", "👤 running as:", "📡 listening on:", "🧅 http://", "🔗 http://",
+					"🌐 https://", "🔑 token:", "✅ started on", "╰",
 				})
 				for _, line := range strings.Split(output, "\n") {
 					if strings.HasPrefix(line, "╭") || strings.HasPrefix(line, "├") || strings.HasPrefix(line, "╰") {
@@ -81,7 +81,7 @@ func TestServerBannerLongLineFallsBackFromBox(t *testing.T) {
 	t.Setenv("NO_COLOR", "")
 	info := ServerBannerInfo{AppName: "airports", Version: "1.0", AppMode: "production", URLs: []string{"https://" + strings.Repeat("a", 100) + ".example"}}
 	output := renderServerStartupBanner(info, terminal.TerminalSize{Cols: 80}, display.DisplayEnv{IsTerminal: true, TerminalType: "xterm-256color"})
-	if strings.Contains(output, "╭") || !strings.Contains(output, "📡 Listening on https://") {
+	if strings.Contains(output, "╭") || !strings.Contains(output, "🌐 https://") {
 		t.Fatalf("long URL did not fall back to the large layout: %q", output)
 	}
 }

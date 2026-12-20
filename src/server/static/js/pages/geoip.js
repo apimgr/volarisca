@@ -17,8 +17,10 @@ if (geoIPForm) {
 
         fetch(apiBase + '/geoip/' + encodeURIComponent(ip))
             .then(function(response) {
-                if (!response.ok) throw new Error('GeoIP lookup failed');
-                return response.json();
+                return response.json().catch(function() { return {}; }).then(function(payload) {
+                    if (!response.ok) throw new Error(payload.message || 'GeoIP lookup failed');
+                    return payload;
+                });
             })
             .then(function(payload) {
                 if (payload.ok === false) throw new Error(payload.message || CLIENT_TRANSLATIONS['ui.lookup_failed']);

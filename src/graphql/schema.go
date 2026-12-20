@@ -36,6 +36,17 @@ type AirportWithDistance {
   distanceUnit: String
 }
 
+type MetarReport {
+  station: String!
+  rawReport: String!
+  observedAt: String!
+  flightCategory: String
+  source: String!
+  sourceUrl: String!
+  retrievedAt: String!
+  stale: Boolean!
+}
+
 type Stats {
   totalAirports: Int
   countries: Int
@@ -132,6 +143,7 @@ type APIInfoEndpoints {
   within: String!
   autocomplete: String!
   airport: String!
+  metar: String!
   geoip: String!
   stats: String!
   countries: String!
@@ -605,6 +617,7 @@ type Query {
   homepage: Homepage!
   settings: Settings!
   airport(ident: String!): Airport
+  airportsIdentMetar(ident: String!): MetarReport
   airports(limit: Int = 250, page: Int = 1): [Airport!]!
   searchAirports(q: String!, limit: Int = 50, page: Int = 1): [Airport!]!
   nearbyAirports(lat: Float!, lon: Float!, radius: Float = 50, limit: Int = 20, units: String): NearbyAirportsResult!

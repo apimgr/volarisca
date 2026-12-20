@@ -242,13 +242,15 @@
   },
   "cli": {
     "description": "Volarisca API 的命令行客户端",
-    "running_in_mode_label": "运行模式",
+    "running_in_mode_label": "模式",
+    "banner_running_as_label": "运行身份",
     "banner_onion_label": "Tor",
     "banner_i2p_label": "I2P",
     "banner_smtp_label": "SMTP",
     "banner_listening_label": "监听地址",
-    "banner_started_label": "服务器启动时间",
-    "banner_admin_token_label": "管理员令牌（仅显示一次）",
+    "banner_started_label": "启动时间",
+    "banner_admin_token_label": "令牌",
+    "banner_shown_once": "仅显示一次",
     "usage": "用法：",
     "commands": "命令：",
     "flags": "选项：",
@@ -289,7 +291,10 @@
     "shell_completions_desc": "打印 shell 补全脚本",
     "shell_init_desc": "打印 shell 初始化命令",
     "shell_help_desc": "显示 shell 帮助",
-    "config_paragraph": "服务器 URL、令牌、颜色和语言会在首次运行时保存到 ~/.config/apimgr/volarisca/cli.yml（或 --config 指定的配置文件）。已保存的值不会被标志覆盖，除非该值之前为空。删除该文件或设置 AIRPORTS_SERVER/AIRPORTS_TOKEN 即可覆盖。"
+    "config_paragraph": "服务器 URL、令牌、颜色和语言会在首次运行时保存到 ~/.config/apimgr/volarisca/cli.yml（或 --config 指定的配置文件）。已保存的值不会被标志覆盖，除非该值之前为空。删除该文件或设置 AIRPORTS_SERVER/AIRPORTS_TOKEN 即可覆盖。",
+    "cmd_metar": "获取机场最新 METAR",
+    "err_missing_metar_code": "metar：缺少机场代码",
+    "metar_none": "当前没有可用的 METAR 观测信息。"
   },
   "graphql": {
     "playground_title": "GraphQL 查询工具",
@@ -373,7 +378,10 @@
     "about_description": "返回构建元数据，包括版本、提交和构建日期",
     "resp_server_metadata": "服务器元数据",
     "homepage_summary": "获取主页数据",
-    "homepage_description": "主页数据"
+    "homepage_description": "主页数据",
+    "resp_metar_not_available": "没有可用的 METAR 观测信息",
+    "resp_metar_airport_not_found": "未找到机场",
+    "resp_metar_provider_unavailable": "提供方不可用，且没有近期缓存的观测信息"
   },
   "homepage": {
     "title": "探索机场",
@@ -475,7 +483,16 @@
     "not_found_title": "未找到机场",
     "not_found_body": "在我们的数据库中未找到机场代码“{code}”。",
     "search_airports_button": "搜索机场",
-    "type_label": "机场类型"
+    "type_label": "机场类型",
+    "metar_heading": "最新 METAR",
+    "metar_loading": "正在加载最新观测信息…",
+    "metar_empty": "当前没有可用的 METAR 观测信息。",
+    "metar_unavailable": "METAR 服务暂时不可用。",
+    "metar_stale": "正在显示之前获取的观测信息。",
+    "metar_report_label": "报告",
+    "metar_observed_label": "观测时间",
+    "metar_source_label": "来源",
+    "metar_api_link": "打开 METAR API 响应"
   },
   "stats": {
     "title": "数据库统计",
@@ -654,6 +671,7 @@
     "ep_list_desc": "分页列表（limit、offset）",
     "ep_export_desc": "完整数据集导出",
     "ep_single_desc": "按 ICAO 或 IATA 代码查询单个机场",
+    "ep_metar_desc": "机场最新的公开 METAR 观测",
     "ep_search_desc": "按名称、城市、国家或代码搜索",
     "ep_nearby_desc": "半径范围内的机场",
     "ep_bbox_desc": "边界框内的机场",
@@ -839,7 +857,9 @@
     "sharing_user_initiated_when": "仅在访客选择共享内容时。",
     "sharing_user_initiated_data": "访客选择共享的内容。",
     "analytics_service_purpose": "使用情况分析",
-    "analytics_service_data": "匿名页面浏览、浏览器类型和国家/地区。"
+    "analytics_service_data": "匿名页面浏览、浏览器类型和国家/地区。",
+    "metar_service_purpose": "获取访客所请求机场的最新 METAR 观测。",
+    "metar_service_data": "机场的公开 ICAO 代码和服务器网络地址；不会转发访客 IP 地址或请求标头。"
   },
   "terms": {
     "title": "使用条款",

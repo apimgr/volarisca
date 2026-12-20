@@ -20,6 +20,7 @@ func (s *Server) graphqlPublicReads() map[string]graphqlpkg.PublicRead {
 		"get":                  s.graphqlPublicRead(api+"/", http.HandlerFunc(s.handleAPIInfo)),
 		"airports":             s.graphqlPublicRead(api+"/airports", http.HandlerFunc(s.handleGetAirports)),
 		"airport":              s.graphqlPublicRead(api+"/airports/{ident}", http.HandlerFunc(s.handleGetAirportByIdent)),
+		"airportsIdentMetar":   s.graphqlPublicRead(api+"/airports/{ident}/metar", http.HandlerFunc(s.handleAirportMetar)),
 		"searchAirports":       s.graphqlPublicRead(api+"/airports/search", http.HandlerFunc(s.handleSearchAirports)),
 		"nearbyAirports":       s.graphqlPublicRead(api+"/airports/nearby", http.HandlerFunc(s.handleNearbyAirports)),
 		"airportsWithin":       s.graphqlPublicRead(api+"/airports/within", http.HandlerFunc(s.handleBBoxAirports)),
@@ -81,6 +82,9 @@ func (s *Server) graphqlPublicRead(path string, handler http.Handler) graphqlpkg
 		handler.ServeHTTP(recorder, clone)
 		status := recorder.Code
 		body := recorder.Body.Bytes()
+		if status == http.StatusNoContent {
+			return graphqlpkg.PublicReadResult{Data: nil, Status: http.StatusOK}
+		}
 		healthRead := strings.Contains(path, "healthz")
 		if status >= http.StatusBadRequest && !healthRead {
 			return graphqlpkg.PublicReadResult{Code: publicReadErrorCode(body), Message: publicReadErrorMessage(body), Status: status}

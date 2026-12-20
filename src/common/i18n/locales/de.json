@@ -242,13 +242,15 @@
   },
   "cli": {
     "description": "Kommandozeilen-Client für die Flughafen-API",
-    "running_in_mode_label": "Ausführungsmodus",
+    "running_in_mode_label": "Modus",
+    "banner_running_as_label": "Ausgeführt als",
     "banner_onion_label": "Tor",
     "banner_i2p_label": "I2P",
     "banner_smtp_label": "SMTP",
     "banner_listening_label": "Lauscht auf",
-    "banner_started_label": "Server gestartet am",
-    "banner_admin_token_label": "Admin-Token (einmal angezeigt)",
+    "banner_started_label": "Gestartet am",
+    "banner_admin_token_label": "Token",
+    "banner_shown_once": "einmal angezeigt",
     "usage": "Verwendung:",
     "commands": "Befehle:",
     "flags": "Optionen:",
@@ -289,7 +291,10 @@
     "shell_completions_desc": "Shell-Vervollständigungen ausgeben",
     "shell_init_desc": "Shell-Initialisierungsbefehl ausgeben",
     "shell_help_desc": "Shell-Hilfe anzeigen",
-    "config_paragraph": "Server-URL, Token, Farbe und Sprache werden beim ersten Start in ~/.config/apimgr/volarisca/cli.yml (oder dem mit --config benannten Profil) gespeichert. Ein gespeicherter Wert wird nur dann durch eine Option überschrieben, wenn er zuvor leer war. Löschen Sie die Datei oder setzen Sie AIRPORTS_SERVER/AIRPORTS_TOKEN, um dies zu überschreiben."
+    "config_paragraph": "Server-URL, Token, Farbe und Sprache werden beim ersten Start in ~/.config/apimgr/volarisca/cli.yml (oder dem mit --config benannten Profil) gespeichert. Ein gespeicherter Wert wird nur dann durch eine Option überschrieben, wenn er zuvor leer war. Löschen Sie die Datei oder setzen Sie AIRPORTS_SERVER/AIRPORTS_TOKEN, um dies zu überschreiben.",
+    "cmd_metar": "Aktuellsten METAR für einen Flughafen abrufen",
+    "err_missing_metar_code": "metar: Flughafencode fehlt",
+    "metar_none": "Derzeit ist keine METAR-Beobachtung verfügbar."
   },
   "graphql": {
     "playground_title": "GraphQL-Spielwiese",
@@ -373,7 +378,10 @@
     "about_description": "Gibt Build-Metadaten zurück, einschließlich Version, Commit und Build-Datum",
     "resp_server_metadata": "Servermetadaten",
     "homepage_summary": "Startseitendaten abrufen",
-    "homepage_description": "Startseitendaten"
+    "homepage_description": "Startseitendaten",
+    "resp_metar_not_available": "Keine METAR-Beobachtung verfügbar",
+    "resp_metar_airport_not_found": "Flughafen nicht gefunden",
+    "resp_metar_provider_unavailable": "Anbieter nicht verfügbar und keine aktuelle Beobachtung im Cache"
   },
   "homepage": {
     "title": "Flughäfen entdecken",
@@ -475,7 +483,16 @@
     "not_found_title": "Flughafen nicht gefunden",
     "not_found_body": "Der Flughafencode „{code}\" wurde in unserer Datenbank nicht gefunden.",
     "search_airports_button": "Flughäfen suchen",
-    "type_label": "Flughafentyp"
+    "type_label": "Flughafentyp",
+    "metar_heading": "Aktuellster METAR",
+    "metar_loading": "Aktuelle Beobachtung wird geladen…",
+    "metar_empty": "Derzeit ist keine METAR-Beobachtung verfügbar.",
+    "metar_unavailable": "Der METAR-Dienst ist vorübergehend nicht verfügbar.",
+    "metar_stale": "Eine zuvor abgerufene Beobachtung wird angezeigt.",
+    "metar_report_label": "Meldung",
+    "metar_observed_label": "Beobachtet",
+    "metar_source_label": "Quelle",
+    "metar_api_link": "METAR-API-Antwort öffnen"
   },
   "stats": {
     "title": "Datenbankstatistiken",
@@ -654,6 +671,7 @@
     "ep_list_desc": "Paginierte Liste (limit, offset)",
     "ep_export_desc": "Vollständiger Datensatzexport",
     "ep_single_desc": "Einzelner Flughafen nach ICAO- oder IATA-Code",
+    "ep_metar_desc": "Aktuellster öffentlicher METAR-Bericht für einen Flughafen",
     "ep_search_desc": "Suche nach Name, Stadt, Land oder Code",
     "ep_nearby_desc": "Flughäfen innerhalb eines Radius",
     "ep_bbox_desc": "Flughäfen in einem Begrenzungsrahmen",
@@ -839,7 +857,9 @@
     "sharing_user_initiated_when": "Nur wenn ein Besucher Inhalte teilen möchte.",
     "sharing_user_initiated_data": "Die Inhalte, die der Besucher teilen möchte.",
     "analytics_service_purpose": "Nutzungsanalyse",
-    "analytics_service_data": "Anonymisierte Seitenaufrufe, Browsertyp und Land."
+    "analytics_service_data": "Anonymisierte Seitenaufrufe, Browsertyp und Land.",
+    "metar_service_purpose": "Den neuesten METAR-Bericht für den angefragten Flughafen abrufen.",
+    "metar_service_data": "Der öffentliche ICAO-Code des Flughafens und die Netzwerkadresse des Servers; Besucher-IP-Adressen und Request-Header werden nicht weitergeleitet."
   },
   "terms": {
     "title": "Nutzungsbedingungen",

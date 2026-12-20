@@ -242,13 +242,15 @@
   },
   "cli": {
     "description": "client en ligne de commande pour l'API des aéroports",
-    "running_in_mode_label": "Mode d’exécution",
+    "running_in_mode_label": "Mode",
+    "banner_running_as_label": "Exécuté en tant que",
     "banner_onion_label": "Tor",
     "banner_i2p_label": "I2P",
     "banner_smtp_label": "SMTP",
     "banner_listening_label": "En écoute sur",
-    "banner_started_label": "Serveur démarré le",
-    "banner_admin_token_label": "Jeton administrateur (affiché une fois)",
+    "banner_started_label": "Démarré le",
+    "banner_admin_token_label": "Jeton",
+    "banner_shown_once": "affiché une fois",
     "usage": "Utilisation :",
     "commands": "Commandes :",
     "flags": "Options :",
@@ -289,7 +291,10 @@
     "shell_completions_desc": "Afficher les complétions du shell",
     "shell_init_desc": "Afficher la commande d'initialisation du shell",
     "shell_help_desc": "Afficher l'aide du shell",
-    "config_paragraph": "L'URL du serveur, le jeton, la couleur et la langue sont enregistrés dans ~/.config/apimgr/volarisca/cli.yml (ou le profil nommé par --config) lors de la première exécution. Une valeur enregistrée n'est jamais écrasée par un indicateur sauf si elle était vide auparavant. Supprimez le fichier ou définissez AIRPORTS_SERVER/AIRPORTS_TOKEN pour la remplacer."
+    "config_paragraph": "L'URL du serveur, le jeton, la couleur et la langue sont enregistrés dans ~/.config/apimgr/volarisca/cli.yml (ou le profil nommé par --config) lors de la première exécution. Une valeur enregistrée n'est jamais écrasée par un indicateur sauf si elle était vide auparavant. Supprimez le fichier ou définissez AIRPORTS_SERVER/AIRPORTS_TOKEN pour la remplacer.",
+    "cmd_metar": "Obtenir le METAR le plus récent d’un aéroport",
+    "err_missing_metar_code": "metar : code d’aéroport manquant",
+    "metar_none": "Aucune observation METAR n’est disponible actuellement."
   },
   "graphql": {
     "playground_title": "Explorateur GraphQL",
@@ -373,7 +378,10 @@
     "about_description": "Renvoie les métadonnées de compilation, notamment la version, le commit et la date de compilation",
     "resp_server_metadata": "Métadonnées du serveur",
     "homepage_summary": "Obtenir les données de la page d’accueil",
-    "homepage_description": "Données de la page d’accueil"
+    "homepage_description": "Données de la page d’accueil",
+    "resp_metar_not_available": "Aucune observation METAR n’est disponible",
+    "resp_metar_airport_not_found": "Aéroport introuvable",
+    "resp_metar_provider_unavailable": "Fournisseur indisponible et aucune observation récente en cache"
   },
   "homepage": {
     "title": "Découvrir les aéroports",
@@ -475,7 +483,16 @@
     "not_found_title": "Aéroport Introuvable",
     "not_found_body": "Le code d'aéroport « {code} » n'a pas été trouvé dans notre base de données.",
     "search_airports_button": "Rechercher des Aéroports",
-    "type_label": "Type d’aéroport"
+    "type_label": "Type d’aéroport",
+    "metar_heading": "Dernier METAR",
+    "metar_loading": "Chargement de la dernière observation…",
+    "metar_empty": "Aucune observation METAR n’est disponible actuellement.",
+    "metar_unavailable": "Le service METAR est temporairement indisponible.",
+    "metar_stale": "Une observation récupérée précédemment est affichée.",
+    "metar_report_label": "Rapport",
+    "metar_observed_label": "Observation",
+    "metar_source_label": "Source",
+    "metar_api_link": "Ouvrir la réponse de l’API METAR"
   },
   "stats": {
     "title": "Statistiques de la Base de Données",
@@ -654,6 +671,7 @@
     "ep_list_desc": "Liste paginée (limit, offset)",
     "ep_export_desc": "Export complet du jeu de données",
     "ep_single_desc": "Un seul aéroport par code ICAO ou IATA",
+    "ep_metar_desc": "Dernière observation METAR publique d'un aéroport",
     "ep_search_desc": "Rechercher par nom, ville, pays ou code",
     "ep_nearby_desc": "Aéroports dans un rayon",
     "ep_bbox_desc": "Aéroports dans une zone délimitée",
@@ -839,7 +857,9 @@
     "sharing_user_initiated_when": "Uniquement lorsque le visiteur choisit de partager du contenu.",
     "sharing_user_initiated_data": "Le contenu que le visiteur choisit de partager.",
     "analytics_service_purpose": "Analyse d’utilisation",
-    "analytics_service_data": "Pages vues anonymisées, type de navigateur et pays."
+    "analytics_service_data": "Pages vues anonymisées, type de navigateur et pays.",
+    "metar_service_purpose": "Récupérer la dernière observation METAR de l'aéroport demandé.",
+    "metar_service_data": "Le code ICAO public de l'aéroport et l'adresse réseau du serveur ; l'adresse IP du visiteur et ses en-têtes ne sont pas transmis."
   },
   "terms": {
     "title": "Conditions d'Utilisation",

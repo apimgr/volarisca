@@ -31,6 +31,17 @@
   "Value selected from the distanceUnit GraphQL field." distanceUnit: String
 }
 
+"Public data described by the MetarReport GraphQL type." type MetarReport {
+  "Value selected from the station GraphQL field." station: String!
+  "Value selected from the rawReport GraphQL field." rawReport: String!
+  "Value selected from the observedAt GraphQL field." observedAt: String!
+  "Value selected from the flightCategory GraphQL field." flightCategory: String
+  "Value selected from the source GraphQL field." source: String!
+  "Value selected from the sourceUrl GraphQL field." sourceUrl: String!
+  "Value selected from the retrievedAt GraphQL field." retrievedAt: String!
+  "Value selected from the stale GraphQL field." stale: Boolean!
+}
+
 "Public data described by the Stats GraphQL type." type Stats {
   "Value selected from the totalAirports GraphQL field." totalAirports: Int
   "Value selected from the countries GraphQL field." countries: Int
@@ -127,6 +138,7 @@
   "Value selected from the within GraphQL field." within: String!
   "Value selected from the autocomplete GraphQL field." autocomplete: String!
   "Value selected from the airport GraphQL field." airport: String!
+  "Value selected from the metar GraphQL field." metar: String!
   "Value selected from the geoip GraphQL field." geoip: String!
   "Value selected from the stats GraphQL field." stats: String!
   "Value selected from the countries GraphQL field." countries: String!
@@ -600,6 +612,7 @@
   "Value selected from the homepage GraphQL field." homepage: Homepage!
   "Value selected from the settings GraphQL field." settings: Settings!
   "Value selected from the airport GraphQL field." airport(ident: String!): Airport
+  "Value selected from the airportsIdentMetar GraphQL field." airportsIdentMetar(ident: String!): MetarReport
   "Value selected from the airports GraphQL field." airports(limit: Int = 250, page: Int = 1): [Airport!]!
   "Value selected from the searchAirports GraphQL field." searchAirports(q: String!, limit: Int = 50, page: Int = 1): [Airport!]!
   "Value selected from the nearbyAirports GraphQL field." nearbyAirports(lat: Float!, lon: Float!, radius: Float = 50, limit: Int = 20, units: String): NearbyAirportsResult!
