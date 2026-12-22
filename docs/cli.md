@@ -176,7 +176,7 @@ as its default when that metadata is set; the value is still checked before use.
 | `--api-version VERSION` | — | API version path segment (default: `v1`) |
 | `--format FORMAT` | `AIRPORTS_OUTPUT_FORMAT` | Output format: `table`\|`json`\|`yaml`\|`plain`\|`csv` |
 | `--output FORMAT` | — | Alias for `--format` |
-| `--limit N` | — | Maximum search results, from 1 to 1000 (default: 20; configurable with `defaults.limit` in `cli.yml`) |
+| `--limit N` | — | Maximum search results, from 1 to 250 (default: 20; configurable with `defaults.limit` in `cli.yml`) |
 | `--json` | — | Output as JSON (default) |
 | `--yaml` | — | Output as YAML |
 | `--color {auto\|on\|off}` | `AIRPORTS_OUTPUT_COLOR` | Color output (default: `auto`; accepts truthy/falsey values and respects `NO_COLOR`) |

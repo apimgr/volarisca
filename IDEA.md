@@ -17,8 +17,8 @@ repo: https://github.com/apimgr/volarisca
 license: MIT
 binary: volarisca
 client_binary: volarisca-cli
-owner_token: airports_owner_token_qwhzkfta
-owner_token_legacy: airports_owner_token_6kP9qV2x
+owner_token: volarisca_owner_token_qwhzkfta
+owner_token_legacy: airports_owner_token_qwhzkfta
 resource_label: airport
 resource_label_plural: airports
 
