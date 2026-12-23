@@ -990,10 +990,25 @@ func run(ctx context.Context, options runConfig) error {
 	// Load configuration from YAML file (.yml per BASE.md)
 	configPath := filepath.Join(configDir, "server.yml")
 	log.Printf("Loading configuration from: %s", configPath)
+	earlyDNSKeyFilePath := ""
+	if startedElevated {
+		earlyDNSKeyFilePath, _ = config.PeekDNSCredentialFilePath(configDir)
+	}
+	var earlyDNSCredentials map[string]string
+	var earlyDNSImportErr error
+	if earlyDNSKeyFilePath != "" {
+		earlyDNSCredentials, earlyDNSImportErr = ssl.ImportRFC2136KeyFile(earlyDNSKeyFilePath, filepath.Join(configDir, "ssl"))
+	}
 
 	cfg, err := config.LoadApplicationConfig(configPath)
 	if err != nil {
 		return fmt.Errorf("failed to load configuration: %w", err)
+	}
+	var dnsCredentialsImported []string
+	if earlyDNSKeyFilePath != "" {
+		dnsCredentialsImported = applyRFC2136Credentials(cfg, configPath, earlyDNSKeyFilePath, earlyDNSCredentials, earlyDNSImportErr)
+	} else {
+		dnsCredentialsImported = importRFC2136Credentials(cfg, configPath)
 	}
 	db.SetQueryLoggingEnabled(cfg.Server.Debug.LogQueries)
 	if i2PFlagSet {
@@ -1053,6 +1068,13 @@ func run(ctx context.Context, options runConfig) error {
 		log.Println("Debug mode enabled")
 	}
 	startupLogManager := logging.NewLogManager(logsDir, toRuntimeLoggingConfig(cfg.Server, configDir))
+	if len(dnsCredentialsImported) > 0 {
+		sort.Strings(dnsCredentialsImported)
+		line := "event=config.updated actor=system keys=" + strconv.Quote(strings.Join(dnsCredentialsImported, ","))
+		if auditErr := startupLogManager.WriteAudit(logging.AuditCategoryConfiguration, line); auditErr != nil {
+			log.Printf("Warning: could not write DNS credential import audit event: %v", auditErr)
+		}
+	}
 	logLevel := cfg.Server.Logging.Level
 	if strings.TrimSpace(logLevel) == "" {
 		logLevel = mode.GetLogLevel()
@@ -1658,6 +1680,74 @@ shutdown:
 		return errRestartForUpdate
 	}
 	return nil
+}
+
+func importRFC2136Credentials(cfg *config.ApplicationConfig, configPath string) []string {
+	if cfg == nil || (!strings.EqualFold(cfg.Server.SSL.LetsEncrypt.DNSProvider, "rfc2136") && !strings.EqualFold(cfg.Server.SSL.LetsEncrypt.DNSProvider, "dnsupdate")) {
+		return nil
+	}
+	credentials := cfg.Server.SSL.LetsEncrypt.DNSCredentials
+	if credentials == nil {
+		return nil
+	}
+	path := credentials["DNSUPDATE_TSIG_FILE"]
+	if path == "" {
+		path = credentials["RFC2136_TSIG_FILE"]
+	}
+	if path == "" {
+		return nil
+	}
+	imported, err := ssl.ImportRFC2136KeyFile(path, filepath.Join(filepath.Dir(configPath), "ssl"))
+	return applyRFC2136Credentials(cfg, configPath, path, imported, err)
+}
+
+func applyRFC2136Credentials(cfg *config.ApplicationConfig, configPath, path string, imported map[string]string, importErr error) []string {
+	if cfg == nil || (!strings.EqualFold(cfg.Server.SSL.LetsEncrypt.DNSProvider, "rfc2136") && !strings.EqualFold(cfg.Server.SSL.LetsEncrypt.DNSProvider, "dnsupdate")) {
+		return nil
+	}
+	if importErr != nil {
+		log.Printf("ERROR: %v", importErr)
+		return nil
+	}
+	credentials := cfg.Server.SSL.LetsEncrypt.DNSCredentials
+	previous := make(map[string]string, len(credentials))
+	for key, value := range credentials {
+		previous[key] = value
+	}
+	if credentials == nil {
+		credentials = make(map[string]string)
+		cfg.Server.SSL.LetsEncrypt.DNSCredentials = credentials
+	}
+	if credentials["DNSUPDATE_TSIG_FILE"] == "" && credentials["RFC2136_TSIG_FILE"] == "" {
+		credentials["DNSUPDATE_TSIG_FILE"] = path
+	}
+	changed := make([]string, 0, len(imported))
+	for key, value := range imported {
+		if key == "DNSUPDATE_NAMESERVER" && strings.TrimSpace(credentials[key]) != "" {
+			continue
+		}
+		currentValue := credentials[key]
+		if strings.HasPrefix(currentValue, "enc:v1:") {
+			decrypted, err := ssl.DecryptDNSCredentialsMap(cfg.Server.Security.EncryptionKey, map[string]string{key: currentValue})
+			if err == nil {
+				currentValue = decrypted[key]
+			}
+		}
+		if currentValue == value {
+			continue
+		}
+		credentials[key] = value
+		changed = append(changed, "ssl.letsencrypt.dns_credentials."+key)
+	}
+	if len(changed) == 0 {
+		return nil
+	}
+	if err := config.SaveApplicationConfig(configPath, cfg); err != nil {
+		cfg.Server.SSL.LetsEncrypt.DNSCredentials = previous
+		log.Printf("ERROR: DNSUPDATE_TSIG_FILE %q: settings write failed", path)
+		return nil
+	}
+	return changed
 }
 
 func chownPathTree(root string, uid, gid int) error {
@@ -2636,11 +2726,20 @@ func configuredRemoteSecrets(settings config.ServerSettings) []string {
 func toSSLConfig(cfg config.SSLConfig, encryptionKey string, certPath string) ssl.SSLManagerConfig {
 	var dnsCreds map[string]string
 	if len(cfg.LetsEncrypt.DNSCredentials) > 0 {
-		decrypted, err := ssl.DecryptDNSCredentialsMap(encryptionKey, cfg.LetsEncrypt.DNSCredentials)
-		if err != nil {
-			log.Printf("Warning: failed to decrypt dns-01 provider credentials: %v", err)
-		} else {
-			dnsCreds = decrypted
+		encrypted := make(map[string]string, len(cfg.LetsEncrypt.DNSCredentials))
+		for key, value := range cfg.LetsEncrypt.DNSCredentials {
+			if key == "DNSUPDATE_TSIG_FILE" || key == "RFC2136_TSIG_FILE" {
+				continue
+			}
+			encrypted[key] = value
+		}
+		if len(encrypted) > 0 {
+			decrypted, err := ssl.DecryptDNSCredentialsMap(encryptionKey, encrypted)
+			if err != nil {
+				log.Printf("Warning: failed to decrypt dns-01 provider credentials: %v", err)
+			} else {
+				dnsCreds = decrypted
+			}
 		}
 	}
 

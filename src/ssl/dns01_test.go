@@ -170,7 +170,7 @@ func TestRFC2136DynamicUpdates(t *testing.T) {
 			response.SetReply(req)
 			response.Authoritative = true
 			if req.IsTsig() != nil {
-				response.SetTsig("acme.example.", dns.HmacSHA256, 300, time.Now().Unix())
+				response.SetTsig("acme.example.", req.IsTsig().Algorithm, 300, time.Now().Unix())
 				if w.TsigStatus() != nil {
 					response.IsTsig().Error = dns.RcodeBadSig
 					response.Rcode = dns.RcodeNotAuth
@@ -220,11 +220,14 @@ func TestRFC2136DynamicUpdates(t *testing.T) {
 		namespace  string
 		key        string
 		secret     string
+		keyFile    string
 		wantError  string
 		wantSigned bool
 	}{
 		{name: "DNSUPDATE signed insert and remove", namespace: "DNSUPDATE", key: "acme.example.", secret: secret, wantSigned: true},
 		{name: "RFC2136 alias signed insert and remove", namespace: "RFC2136", key: "acme.example.", secret: secret, wantSigned: true},
+		{name: "BIND HMAC-SHA512 key file", namespace: "DNSUPDATE", keyFile: `key "acme.example." { algorithm hmac-sha512.; secret "` + secret + `"; };`, wantSigned: true},
+		{name: "certbot HMAC-SHA512 credentials file", namespace: "DNSUPDATE", keyFile: "dns_rfc2136_server = " + strings.Split(addr, ":")[0] + "\ndns_rfc2136_name = acme.example.\ndns_rfc2136_secret = " + secret + "\ndns_rfc2136_algorithm = HMAC-SHA512\n", wantSigned: true},
 		{name: "unsigned update rejected", namespace: "DNSUPDATE"},
 		{name: "wrong TSIG secret rejected", namespace: "DNSUPDATE", key: "acme.example.", secret: base64.StdEncoding.EncodeToString([]byte("fedcba9876543210fedcba9876543210")), wantError: "BADSIG"},
 	}
@@ -239,6 +242,22 @@ func TestRFC2136DynamicUpdates(t *testing.T) {
 				creds[tc.namespace+"_TSIG_KEY"] = tc.key
 				creds[tc.namespace+"_TSIG_SECRET"] = tc.secret
 				creds[tc.namespace+"_TSIG_ALGORITHM"] = "hmac-sha256."
+			}
+			configDir := testTempDir(t)
+			if tc.keyFile != "" {
+				keyPath := filepath.Join(configDir, "dns.conf")
+				if err := os.WriteFile(keyPath, []byte(tc.keyFile), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				imported, importErr := ImportRFC2136KeyFile("dns.conf", configDir)
+				if importErr != nil {
+					t.Fatalf("ImportRFC2136KeyFile: %v", importErr)
+				}
+				for key, value := range imported {
+					if key != "DNSUPDATE_NAMESERVER" || creds[key] == "" {
+						creds[key] = value
+					}
+				}
 			}
 			provider, err := BuildDNSProvider("rfc2136", creds)
 			if err != nil {
@@ -273,8 +292,8 @@ func TestRFC2136DynamicUpdates(t *testing.T) {
 
 	mu.Lock()
 	defer mu.Unlock()
-	if len(inserted) != 2 || len(removed) != 2 {
-		t.Fatalf("record updates inserted=%v removed=%v; want two signed inserts and removes", inserted, removed)
+	if len(inserted) != 4 || len(removed) != 4 {
+		t.Fatalf("record updates inserted=%v removed=%v; want four signed inserts and removes", inserted, removed)
 	}
 	for index := range inserted {
 		if inserted[index] == "" || inserted[index] != removed[index] {
@@ -291,6 +310,67 @@ func TestRFC2136PortlessNameserverDefaultsTo53(t *testing.T) {
 	config := reflect.ValueOf(provider).Elem().FieldByName("provider").Elem().Elem().FieldByName("config").Elem()
 	if got := config.FieldByName("Nameserver").String(); got != net.JoinHostPort("127.0.0.1", "53") {
 		t.Errorf("portless nameserver normalized to %q, want %s", got, net.JoinHostPort("127.0.0.1", "53"))
+	}
+}
+
+func TestParseRFC2136KeyFileFormats(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		want map[string]string
+		fail bool
+	}{
+		{
+			name: "certbot credentials",
+			data: "dns_rfc2136_server = ns.example.test\ndns_rfc2136_name = key.example.test.\ndns_rfc2136_secret = c2VjcmV0\ndns_rfc2136_port = 5353\ndns_rfc2136_algorithm = HMAC-SHA512\ndns_rfc2136_sign_query = true\nunknown = ignored\n",
+			want: map[string]string{"DNSUPDATE_NAMESERVER": "ns.example.test:5353", "DNSUPDATE_TSIG_KEY": "key.example.test.", "DNSUPDATE_TSIG_SECRET": "c2VjcmV0", "DNSUPDATE_TSIG_ALGORITHM": "hmac-sha512."},
+		},
+		{
+			name: "BIND key",
+			data: `key "key.example.test." { algorithm hmac-sha256.; secret "c2VjcmV0"; };`,
+			want: map[string]string{"DNSUPDATE_TSIG_KEY": "key.example.test.", "DNSUPDATE_TSIG_SECRET": "c2VjcmV0", "DNSUPDATE_TSIG_ALGORITHM": "hmac-sha256."},
+		},
+		{name: "missing certbot algorithm", data: "dns_rfc2136_server=ns.example.test\ndns_rfc2136_name=key.example.test.\ndns_rfc2136_secret=c2VjcmV0\n", fail: true},
+		{name: "md5 certbot algorithm", data: "dns_rfc2136_server=ns.example.test\ndns_rfc2136_name=key.example.test.\ndns_rfc2136_secret=c2VjcmV0\ndns_rfc2136_algorithm=HMAC-MD5\n", fail: true},
+		{name: "unsupported BIND algorithm", data: `key "key.example.test." { algorithm hmac-sha999.; secret "c2VjcmV0"; };`, fail: true},
+		{name: "unsupported certbot algorithm", data: "dns_rfc2136_server=ns.example.test\ndns_rfc2136_name=key.example.test.\ndns_rfc2136_secret=c2VjcmV0\ndns_rfc2136_algorithm=HMAC-SHA999\n", fail: true},
+		{name: "invalid certbot port", data: "dns_rfc2136_server=ns.example.test\ndns_rfc2136_name=key.example.test.\ndns_rfc2136_secret=c2VjcmV0\ndns_rfc2136_port=65536\ndns_rfc2136_algorithm=HMAC-SHA256\n", fail: true},
+		{name: "embedded server port", data: "dns_rfc2136_server=ns.example.test:99999\ndns_rfc2136_name=key.example.test.\ndns_rfc2136_secret=c2VjcmV0\ndns_rfc2136_algorithm=HMAC-SHA256\n", fail: true},
+		{name: "unknown format", data: "not a key file\n", fail: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := parseRFC2136KeyFile([]byte(test.data))
+			if (err != nil) != test.fail {
+				t.Fatalf("parseRFC2136KeyFile error = %v, fail=%v", err, test.fail)
+			}
+			if !test.fail && !reflect.DeepEqual(got, test.want) {
+				t.Errorf("parseRFC2136KeyFile = %#v, want %#v", got, test.want)
+			}
+		})
+	}
+}
+
+func TestLoadRFC2136KeyFileRejectsSymlinkAndUsesRelativeSSLPath(t *testing.T) {
+	sslDir := testTempDir(t)
+	keyPath := filepath.Join(sslDir, "dns.conf")
+	content := "dns_rfc2136_server=ns.example.test\ndns_rfc2136_name=key.example.test.\ndns_rfc2136_secret=c2VjcmV0\ndns_rfc2136_algorithm=HMAC-SHA256\n"
+	if err := os.WriteFile(keyPath, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	values, err := ImportRFC2136KeyFile("dns.conf", sslDir)
+	if err != nil {
+		t.Fatalf("ImportRFC2136KeyFile: %v", err)
+	}
+	if values["DNSUPDATE_NAMESERVER"] != "ns.example.test:53" || values["DNSUPDATE_TSIG_KEY"] != "key.example.test." {
+		t.Errorf("imported credentials = %#v", values)
+	}
+	link := filepath.Join(sslDir, "link.conf")
+	if err := os.Symlink(keyPath, link); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ImportRFC2136KeyFile("link.conf", sslDir); err == nil {
+		t.Fatal("symlinked key file was accepted")
 	}
 }
 

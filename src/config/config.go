@@ -3532,6 +3532,85 @@ func configDropInDirectory(configDir string) string {
 	}
 }
 
+// PeekDNSCredentialFilePath reads only the RFC 2136 key-file path from the
+// merged main configuration so startup can import the file before privilege
+// drop without loading unrelated settings in the early step.
+func PeekDNSCredentialFilePath(configDir string) (string, error) {
+	files := []string{filepath.Join(configDir, "server.yml")}
+	dropInDir := filepath.Join(configDir, "server.d")
+	if _, err := os.Lstat(dropInDir); os.IsNotExist(err) {
+		dropInDir = filepath.Join(configDir, "yaml.d")
+	}
+	entries, err := os.ReadDir(dropInDir)
+	if err != nil && !os.IsNotExist(err) {
+		return "", fmt.Errorf("read config drop-ins: %w", err)
+	}
+	resolvedDropInDir, err := filepath.EvalSymlinks(dropInDir)
+	if err != nil && !os.IsNotExist(err) {
+		return "", nil
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if strings.HasPrefix(name, ".") || (!strings.HasSuffix(name, ".yml") && !strings.HasSuffix(name, ".yaml")) || strings.HasSuffix(name, ".bak") || strings.HasSuffix(name, "~") || strings.HasSuffix(name, ".orig") {
+			continue
+		}
+		files = append(files, filepath.Join(dropInDir, name))
+	}
+	path := ""
+	for _, file := range files {
+		info, err := os.Lstat(file)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			continue
+		}
+		if filepath.Dir(file) == dropInDir && info.Mode()&os.ModeSymlink != 0 {
+			resolved, resolveErr := filepath.EvalSymlinks(file)
+			if resolveErr != nil {
+				continue
+			}
+			relative, relErr := filepath.Rel(resolvedDropInDir, resolved)
+			if relErr != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+				continue
+			}
+			file = resolved
+			info, err = os.Stat(file)
+			if err != nil {
+				continue
+			}
+		}
+		if !info.Mode().IsRegular() {
+			continue
+		}
+		data, err := os.ReadFile(file)
+		if err != nil {
+			continue
+		}
+		var document yaml.Node
+		if yaml.Unmarshal(data, &document) != nil || len(document.Content) == 0 {
+			continue
+		}
+		root := document.Content[0]
+		normalizeConfigNodeToRuntime(root)
+		canonicalizeRuntimeConfigNode(root)
+		server := mappingValue(root, "server")
+		ssl := mappingValue(server, "ssl")
+		if ssl == nil {
+			ssl = mappingValue(root, "ssl")
+		}
+		letsencrypt := mappingValue(ssl, "letsencrypt")
+		credentials := mappingValue(letsencrypt, "dns_credentials")
+		for _, key := range []string{"DNSUPDATE_TSIG_FILE", "RFC2136_TSIG_FILE"} {
+			value := mappingValue(credentials, key)
+			if value != nil && value.Kind == yaml.ScalarNode && value.Tag == "!!str" {
+				path = value.Value
+			}
+		}
+	}
+	return path, nil
+}
+
 func loadConfigDropIns(cfg *ApplicationConfig, dropInDir string) error {
 	dirInfo, err := os.Lstat(dropInDir)
 	if os.IsNotExist(err) {
@@ -4533,7 +4612,7 @@ func isSecretConfigPath(path string) bool {
 	case "server.token", "security.encryption_key", "security.encryption_key_version",
 		"notify.email.smtp_password", "cache.password",
 		"db.password", "db.token", "page.contact.captcha_secret_key",
-		"ssl.letsencrypt.dns_credentials", "data.cve.api_key", "backup.encryption.password",
+		"data.cve.api_key", "backup.encryption.password",
 		"metrics.prometheus.token", "metrics.grafana.token", "metrics.loki.token.pull",
 		"metrics.loki.token.push", "metrics.loki.username", "metrics.loki.password",
 		"metrics.auth.tokens.prometheus", "metrics.auth.tokens.grafana",
@@ -4548,7 +4627,8 @@ func isSecretConfigPath(path string) bool {
 		strings.HasPrefix(path, "contact.security.webhooks.") ||
 		strings.HasPrefix(path, "contact.abuse.webhooks.") ||
 		strings.HasPrefix(path, "contact.general.webhooks.") ||
-		strings.HasPrefix(path, "ssl.letsencrypt.dns_credentials.")
+		(strings.HasPrefix(path, "ssl.letsencrypt.dns_credentials.") &&
+			!strings.HasSuffix(path, ".DNSUPDATE_TSIG_FILE") && !strings.HasSuffix(path, ".RFC2136_TSIG_FILE"))
 }
 
 func writeConfigSourceChanges(path string, changes map[string][]string, values *yaml.Node) error {
@@ -6655,8 +6735,22 @@ func loadSecrets(path string, cfg *ApplicationConfig) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("failed to filter secrets file: %w", err)
 	}
+	dnsKeyFilePaths := make(map[string]string)
+	for _, key := range []string{"DNSUPDATE_TSIG_FILE", "RFC2136_TSIG_FILE"} {
+		if value := cfg.Server.SSL.LetsEncrypt.DNSCredentials[key]; value != "" {
+			dnsKeyFilePaths[key] = value
+		}
+	}
 	if err := yaml.Unmarshal(filteredYAML, cfg); err != nil {
 		return false, fmt.Errorf("failed to load secrets file: %w", err)
+	}
+	if len(dnsKeyFilePaths) > 0 {
+		if cfg.Server.SSL.LetsEncrypt.DNSCredentials == nil {
+			cfg.Server.SSL.LetsEncrypt.DNSCredentials = make(map[string]string)
+		}
+		for key, value := range dnsKeyFilePaths {
+			cfg.Server.SSL.LetsEncrypt.DNSCredentials[key] = value
+		}
 	}
 	return true, nil
 }
@@ -6718,14 +6812,21 @@ func saveSecrets(path string, cfg *ApplicationConfig) error {
 	} else if !os.IsNotExist(err) {
 		return fmt.Errorf("read existing secrets file: %w", err)
 	}
-	if len(cfg.Server.SSL.LetsEncrypt.DNSCredentials) > 0 {
-		encrypted, err := secret.EncryptDNSCredentialsMap(cfg.Server.Security.EncryptionKey, cfg.Server.SSL.LetsEncrypt.DNSCredentials)
+	dnsSecrets := dnsCredentialSecrets(cfg.Server.SSL.LetsEncrypt.DNSCredentials)
+	if len(dnsSecrets) > 0 {
+		encrypted, err := secret.EncryptDNSCredentialsMap(cfg.Server.Security.EncryptionKey, dnsSecrets)
 		if err != nil {
 			return fmt.Errorf("encrypt DNS provider credentials: %w", err)
 		}
-		cfg.Server.SSL.LetsEncrypt.DNSCredentials = encrypted
+		values := secretConfigValues(cfg)
+		setDottedConfigPath(values, "server.ssl.letsencrypt.dns_credentials", encrypted)
+		mergeConfigValues(secrets, values)
+		for key, value := range encrypted {
+			cfg.Server.SSL.LetsEncrypt.DNSCredentials[key] = value
+		}
+	} else {
+		mergeConfigValues(secrets, secretConfigValues(cfg))
 	}
-	mergeConfigValues(secrets, secretConfigValues(cfg))
 	if len(secrets) == 0 {
 		return nil
 	}
@@ -6738,6 +6839,17 @@ func saveSecrets(path string, cfg *ApplicationConfig) error {
 		return err
 	}
 	return writePrivateConfigFile(path, content)
+}
+
+func dnsCredentialSecrets(credentials map[string]string) map[string]string {
+	secrets := make(map[string]string, len(credentials))
+	for key, value := range credentials {
+		if key == "DNSUPDATE_TSIG_FILE" || key == "RFC2136_TSIG_FILE" {
+			continue
+		}
+		secrets[key] = value
+	}
+	return secrets
 }
 
 func normalizeConfigYAMLData(data []byte) ([]byte, error) {
@@ -6801,7 +6913,7 @@ func secretConfigValues(cfg *ApplicationConfig) map[string]interface{} {
 		{"server.cache.password", cfg.Server.Cache.Password},
 		{"server.database.token", cfg.Server.Database.Token},
 		{"server.pages.contact.captcha_secret_key", cfg.Server.Pages.Contact.CaptchaSecretKey},
-		{"server.ssl.letsencrypt.dns_credentials", cfg.Server.SSL.LetsEncrypt.DNSCredentials},
+		{"server.ssl.letsencrypt.dns_credentials", dnsCredentialSecrets(cfg.Server.SSL.LetsEncrypt.DNSCredentials)},
 		{"data.cve.api_key", cfg.Data.CVE.APIKey},
 		{"server.backup.encryption_password", cfg.Server.Backup.EncryptionPassword},
 		{"metrics.prometheus.token", cfg.Server.Metrics.Prometheus.Token},

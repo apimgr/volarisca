@@ -38,6 +38,42 @@ func TestWriteConfigProgressDetectsShortWrite(t *testing.T) {
 	}
 }
 
+func TestPeekDNSCredentialFilePathUsesMergedDropInOrder(t *testing.T) {
+	configDir, err := paths.CreateTempDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(configDir) })
+	if err := os.Mkdir(filepath.Join(configDir, "server.d"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	base := "server:\n  ssl:\n    letsencrypt:\n      dns_credentials:\n        DNSUPDATE_TSIG_FILE: base.conf\n"
+	first := "server:\n  ssl:\n    letsencrypt:\n      dns_credentials:\n        DNSUPDATE_TSIG_FILE: first.conf\n"
+	second := "server:\n  ssl:\n    letsencrypt:\n      dns_credentials:\n        DNSUPDATE_TSIG_FILE: second.conf\n"
+	linked := "server:\n  ssl:\n    letsencrypt:\n      dns_credentials:\n        DNSUPDATE_TSIG_FILE: linked.conf\n"
+	for path, contents := range map[string]string{
+		filepath.Join(configDir, "server.yml"):                     base,
+		filepath.Join(configDir, "server.d", "10-dns.yml"):         first,
+		filepath.Join(configDir, "server.d", "20-dns.yml"):         second,
+		filepath.Join(configDir, "server.d", "linked-source.conf"): linked,
+		filepath.Join(configDir, "server.d", "40-bad.yml"):         "server: [invalid",
+	} {
+		if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink("linked-source.conf", filepath.Join(configDir, "server.d", "30-dns-link.yml")); err != nil {
+		t.Fatal(err)
+	}
+	got, err := PeekDNSCredentialFilePath(configDir)
+	if err != nil {
+		t.Fatalf("PeekDNSCredentialFilePath: %v", err)
+	}
+	if got != "linked.conf" {
+		t.Fatalf("peeked DNS key-file path = %q, want linked.conf", got)
+	}
+}
+
 type shortConfigWriter struct{}
 
 func (shortConfigWriter) Write([]byte) (int, error) { return 1, nil }

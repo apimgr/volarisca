@@ -10,9 +10,14 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"io"
+	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -67,6 +72,16 @@ func (u *acmeUser) GetPrivateKey() crypto.PrivateKey        { return u.key }
 func BuildDNSProvider(providerName string, creds map[string]string) (challenge.Provider, error) {
 	if providerName == "" {
 		return nil, fmt.Errorf("server.ssl.letsencrypt.dns_provider is not configured")
+	}
+	creds = cloneDNSCredentials(creds)
+	if strings.EqualFold(providerName, "rfc2136") || strings.EqualFold(providerName, "dnsupdate") {
+		delete(creds, "DNSUPDATE_TSIG_FILE")
+		delete(creds, "RFC2136_TSIG_FILE")
+		for _, prefix := range []string{"DNSUPDATE", "RFC2136"} {
+			if creds[prefix+"_TSIG_KEY"] != "" && creds[prefix+"_TSIG_SECRET"] != "" && creds[prefix+"_TSIG_ALGORITHM"] == "" {
+				creds[prefix+"_TSIG_ALGORITHM"] = "hmac-sha256."
+			}
+		}
 	}
 
 	var set []string
@@ -184,6 +199,136 @@ func sanitizeDNSProviderError(err error) error {
 func ValidateDNSProviderCredentials(providerName string, creds map[string]string) error {
 	_, err := BuildDNSProvider(providerName, creds)
 	return err
+}
+
+// ImportRFC2136KeyFile reads and parses the configured file for startup import.
+// The returned values are merged into configuration before issuance; providers
+// never receive or open the file themselves.
+func ImportRFC2136KeyFile(path, sslDir string) (map[string]string, error) {
+	if path == "" {
+		return nil, nil
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(sslDir, path)
+	}
+	info, err := os.Lstat(path)
+	if err != nil {
+		return nil, fmt.Errorf("DNSUPDATE_TSIG_FILE %q: unreadable file", path)
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("DNSUPDATE_TSIG_FILE %q: file is not a regular file", path)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("DNSUPDATE_TSIG_FILE %q: unreadable file", path)
+	}
+	defer func() {
+		if err := file.Close(); err != nil {
+			log.Printf("Warning: could not close DNSUPDATE_TSIG_FILE %q: %v", path, err)
+		}
+	}()
+	openedInfo, err := file.Stat()
+	if err != nil || !openedInfo.Mode().IsRegular() {
+		return nil, fmt.Errorf("DNSUPDATE_TSIG_FILE %q: file is not a regular file", path)
+	}
+	pathInfo, err := os.Lstat(path)
+	if err != nil || !pathInfo.Mode().IsRegular() || !os.SameFile(openedInfo, pathInfo) {
+		return nil, fmt.Errorf("DNSUPDATE_TSIG_FILE %q: file is not a regular file", path)
+	}
+	content, err := io.ReadAll(file)
+	if err != nil {
+		return nil, fmt.Errorf("DNSUPDATE_TSIG_FILE %q: unreadable file", path)
+	}
+	if info.Mode().Perm()&0o044 != 0 {
+		log.Printf("Warning: DNSUPDATE_TSIG_FILE %q is readable by group or others", path)
+	}
+	values, err := parseRFC2136KeyFile(content)
+	if err != nil {
+		return nil, fmt.Errorf("DNSUPDATE_TSIG_FILE %q: invalid file: %w", path, err)
+	}
+	return values, nil
+}
+
+func parseRFC2136KeyFile(content []byte) (map[string]string, error) {
+	text := string(content)
+	if strings.HasPrefix(strings.TrimSpace(text), "key ") {
+		keyPattern := regexp.MustCompile(`(?s)^\s*key\s+"([^"]+)"\s*\{\s*algorithm\s+([^;]+);\s*secret\s+"([^"]+)";\s*\}\s*;?\s*$`)
+		match := keyPattern.FindStringSubmatch(text)
+		if len(match) != 4 {
+			return nil, errors.New("invalid BIND key file")
+		}
+		algorithm := strings.ToLower(strings.TrimSpace(match[2]))
+		if !supportedRFC2136Algorithm(algorithm) {
+			return nil, errors.New("unsupported TSIG algorithm")
+		}
+		return map[string]string{
+			"DNSUPDATE_TSIG_KEY":       match[1],
+			"DNSUPDATE_TSIG_SECRET":    match[3],
+			"DNSUPDATE_TSIG_ALGORITHM": algorithm,
+		}, nil
+	}
+	values := make(map[string]string)
+	for _, raw := range strings.Split(text, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			return nil, errors.New("unknown key file format")
+		}
+		key, value = strings.TrimSpace(key), strings.Trim(strings.TrimSpace(value), "\"'")
+		switch key {
+		case "dns_rfc2136_server", "dns_rfc2136_name", "dns_rfc2136_secret", "dns_rfc2136_port", "dns_rfc2136_algorithm", "dns_rfc2136_sign_query":
+			values[key] = value
+		default:
+			continue
+		}
+	}
+	if values["dns_rfc2136_server"] == "" || values["dns_rfc2136_name"] == "" || values["dns_rfc2136_secret"] == "" {
+		return nil, errors.New("missing required certbot fields")
+	}
+	port := values["dns_rfc2136_port"]
+	if port == "" {
+		port = "53"
+	}
+	portNumber, err := strconv.Atoi(port)
+	if err != nil || portNumber < 1 || portNumber > 65535 {
+		return nil, errors.New("invalid DNS server port")
+	}
+	server := values["dns_rfc2136_server"]
+	serverHost := strings.Trim(server, "[]")
+	if _, _, err := net.SplitHostPort(server); err == nil {
+		return nil, errors.New("DNS server must not include a port")
+	}
+	if net.ParseIP(serverHost) == nil && strings.Contains(serverHost, ":") {
+		return nil, errors.New("invalid DNS server host")
+	}
+	server = net.JoinHostPort(serverHost, port)
+	algorithm := values["dns_rfc2136_algorithm"]
+	if algorithm == "" || !supportedRFC2136Algorithm(algorithm) {
+		return nil, errors.New("unsupported or missing TSIG algorithm")
+	}
+	algorithm = strings.ToLower(strings.TrimSuffix(algorithm, "."))
+	if !strings.HasPrefix(algorithm, "hmac-") {
+		algorithm = "hmac-" + algorithm
+	}
+	return map[string]string{
+		"DNSUPDATE_NAMESERVER":     server,
+		"DNSUPDATE_TSIG_KEY":       values["dns_rfc2136_name"],
+		"DNSUPDATE_TSIG_SECRET":    values["dns_rfc2136_secret"],
+		"DNSUPDATE_TSIG_ALGORITHM": algorithm + ".",
+	}, nil
+}
+
+func supportedRFC2136Algorithm(algorithm string) bool {
+	algorithm = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(algorithm), "."))
+	switch algorithm {
+	case "hmac-sha1", "hmac-sha224", "hmac-sha256", "hmac-sha384", "hmac-sha512":
+		return true
+	default:
+		return false
+	}
 }
 
 // loadOrCreateDNS01Account loads a persisted ACME account private key from

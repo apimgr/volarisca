@@ -462,6 +462,24 @@ moves the map to `secrets.yml`; generated `server.yml` files never contain
 credential values. See the provider's lego documentation for its required
 field names.
 
+For an RFC 2136 DNS server, `DNSUPDATE_TSIG_FILE` may point to a BIND
+`tsig-keygen` key file or a certbot `dns-rfc2136` credentials file. Relative
+paths resolve under `{config_dir}/ssl/`; absolute paths are used as written.
+The key file must be a regular file and cannot be a symlink. A system-mode
+server reads it once at startup before dropping root privileges; a user-mode
+server reads it during normal configuration loading. Both import its key,
+secret and algorithm into encrypted settings and leave the file unchanged. For
+certbot files, set `dns_rfc2136_algorithm = HMAC-SHA256` (or another supported
+HMAC algorithm); certbot's implicit HMAC-MD5 default is refused.
+
+```yaml
+ssl:
+  letsencrypt:
+    dns_provider: rfc2136
+    dns_credentials:
+      DNSUPDATE_TSIG_FILE: /etc/certbot/dns.conf
+```
+
 GeoIP lookup is always active; there is no enable toggle. Country lists are
 empty by default. Unknown-location and Tor requests are allowed unless their
 respective behavior is set to `deny`. Presets and per-country content
