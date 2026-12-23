@@ -582,10 +582,10 @@ button[aria-busy="true"]::before {
   color: var(--color-info-text);
 }
 
-.dialog-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.dialog-header > :first-child { margin-block: var(--space-0); margin-inline: var(--space-0); }
-.dialog-body { min-inline-size: 0; }
-.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); margin-block-start: var(--space-6); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.modal-header > :first-child { margin-block: var(--space-0); margin-inline: var(--space-0); }
+.modal-body { min-inline-size: 0; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); margin-block-start: var(--space-6); }
 
 .site-banner-success {
   background: var(--color-success-bg);

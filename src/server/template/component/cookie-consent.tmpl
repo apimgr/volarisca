@@ -25,11 +25,11 @@
 
 {{define "cookie-preferences-modal"}}
 <dialog id="cookie-preferences-modal" class="modal" aria-labelledby="cookie-preferences-title">
-    <div class="dialog-header">
+    <div class="modal-header">
         <h2 id="cookie-preferences-title">{{t "privacy.cookie_categories"}}</h2>
         <form method="dialog" ><button class="btn btn-icon" aria-label="{{t "common.close"}}">×</button></form>
     </div>
-    <div class="dialog-body">
+    <div class="modal-body">
         <form method="post" action="{{path "/server/consent"}}" >
             <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
             <input type="hidden" name="choice" value="save">

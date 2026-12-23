@@ -1,5 +1,5 @@
 site_name: Volarisca API
-site_url: https://apimgr-airports.readthedocs.io
+site_url: https://apimgr-volarisca.readthedocs.io
 site_description: Global airport location information API with GeoIP integration — single static Go binary serving 48,069 airports
 site_author: apimgr
 
