@@ -54,7 +54,7 @@
 | Cache drivers | `memory` (dev default) / `valkey` (preferred prod) / `redis` |
 | Cache keys | `{type}:{id}`, lowercase, colon-separated, version-prefixed for busting (`v1:user:123`) |
 | Cache TTLs | tokens: checked against `expires_at`; rate counters: 1m; user profile: 5m; config: 1m; static hash: 24h; GeoIP: 7d; blocklist: 1h; page cache: 5m; API response: 30s |
-| HTTP cache headers | static: `public,max-age=31536000,immutable`; HTML/authenticated: `no-store`; public API: `public,max-age=60` |
+| HTTP cache headers | static: `public,max-age=31536000,immutable`; HTML/authenticated: `no-store`; public GraphQL API: `public,max-age=30` |
 | DB engine | SQLite (default) or libsql/Turso remote; `CREATE TABLE IF NOT EXISTS` only, no migrations table |
 | Remote database mirror | Remote libSQL/Turso always uses a local SQLite mirror. While the remote is unavailable, a complete mirror serves reads and writes through an atomic replay journal; conflicts keep the remote value, and reconnect completes a full sync before remote writes resume. |
 | Pool sizing | Development 5/2, small 25/5, medium 50/10, large 100/20 (`max_open`/`max_idle`) |

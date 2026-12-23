@@ -64,7 +64,7 @@ credential or scope.
 ## Owner Token Handling
 
 The owner-token page masks credentials by default. A browser create, reveal, or
-rotate action uses POST/303 and a one-use `airports_token_view` cookie whose
+rotate action uses POST/303 and a one-use `volarisca_token_view` cookie whose
 value identifies only the owner card. The following GET decrypts and displays
 only that owner's selected token, sends `Cache-Control: no-store`, and clears
 the cookie. Reloads show the masked value again. Raw tokens never appear in a

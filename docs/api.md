@@ -687,7 +687,7 @@ query {
 
 The query-only schema is available through GraphQL introspection and the
 GraphiQL schema explorer. Public query responses use `Cache-Control: public,
-max-age=60`; the schema exposes no authenticated reads or mutations.
+max-age=30`; the schema exposes no authenticated reads or mutations.
 
 ---
 
