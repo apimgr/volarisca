@@ -6,9 +6,17 @@
     </header>
     <section class="section-card" aria-labelledby="graphql-explorer-heading">
         <h2 id="graphql-explorer-heading">{{t "common.graphql_explorer"}}</h2>
+        {{if .TextBrowser}}
+        <form method="get" action="{{path (printf "%s/server/graphql" .APIBasePath)}}">
+            <label for="graphql-query">{{t "graphql.editor_label"}}</label>
+            <textarea id="graphql-query" name="query" rows="8"></textarea>
+            <button class="btn btn-primary" type="submit">{{t "common.submit"}}</button>
+        </form>
+        {{else}}
         <div id="graphql-container">
             <div id="graphiql" data-endpoint-url="{{.GraphQLEndpoint}}" data-editor-label="{{t "graphql.editor_label"}}"></div>
         </div>
+        {{end}}
     </section>
     <noscript>
         <section class="section-card" aria-labelledby="graphql-noscript-heading">

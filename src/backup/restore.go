@@ -106,6 +106,7 @@ type BackupRestoreOptions struct {
 	RestoreAppSecrets  func(context.Context, []byte) error
 	PrepareRestore     func(context.Context, *Manifest, func(string) ([]byte, error)) (RestorePlan, error)
 	SeedSQLiteToRemote func(context.Context, []byte) error
+	RewriteSecrets     func(map[string][]byte, []byte) ([]byte, error)
 }
 
 // RestorePlan lets a configured database decide key handling before archive
@@ -224,12 +225,6 @@ func RestoreBackupArchive(archivePath string, opts BackupRestoreOptions) error {
 		return fmt.Errorf("restore: %w", err)
 	}
 
-	if err := os.MkdirAll(opts.ConfigDir, 0o755); err != nil {
-		return fmt.Errorf("restore: prepare config dir: %w", err)
-	}
-	if err := os.MkdirAll(opts.DataDir, 0o755); err != nil {
-		return fmt.Errorf("restore: prepare data dir: %w", err)
-	}
 	appSecrets, err := readAppSecretsArchive(plaintext)
 	if err != nil {
 		return fmt.Errorf("restore: app secrets: %w", err)
@@ -296,11 +291,32 @@ func RestoreBackupArchive(archivePath string, opts BackupRestoreOptions) error {
 			}
 		}
 	}
+	var rewrittenSecrets []byte
+	if opts.RewriteSecrets != nil {
+		configFiles, err := readServerConfigArchiveFiles(plaintext)
+		if err != nil {
+			return fmt.Errorf("restore: read config for secret rewrite: %w", err)
+		}
+		secretsData, readErr := readArchiveFile(plaintext, "config/secrets.yml")
+		if readErr != nil && !errors.Is(readErr, os.ErrNotExist) {
+			return fmt.Errorf("restore: read secrets for rewrite: %w", readErr)
+		}
+		rewrittenSecrets, err = opts.RewriteSecrets(configFiles, secretsData)
+		if err != nil {
+			return fmt.Errorf("restore: prepare scheduled-backup secret: %w", err)
+		}
+	}
+	if err := os.MkdirAll(opts.ConfigDir, 0o755); err != nil {
+		return fmt.Errorf("restore: prepare config dir: %w", err)
+	}
+	if err := os.MkdirAll(opts.DataDir, 0o755); err != nil {
+		return fmt.Errorf("restore: prepare data dir: %w", err)
+	}
 	skipPaths := plan.SkipPaths
 	if plan.SeedSQLite {
 		skipPaths = append(append([]string(nil), plan.SkipPaths...), "data/db/sqlite/server.db")
 	}
-	if err := extractRestoreArchive(plaintext, opts.ConfigDir, opts.DataDir, skipPaths); err != nil {
+	if err := extractRestoreArchive(plaintext, opts.ConfigDir, opts.DataDir, skipPaths, rewrittenSecrets, opts.RewriteSecrets != nil); err != nil {
 		return fmt.Errorf("restore: extraction: %w", err)
 	}
 	if len(externalTLS) > 0 {
@@ -607,8 +623,26 @@ func verifyChecksum(manifest *Manifest, plaintext []byte) error {
 // zip-slip guard pattern from the previous main.go restoreBackup
 // implementation: any entry that would resolve outside its target root is
 // rejected outright.
-func extractRestoreArchive(archive []byte, configDir, dataDir string, skipPaths []string) error {
-	_, err := extractTarGzTo(archive, func(name string) (destPath, root string, ok bool) {
+func extractRestoreArchive(archive []byte, configDir, dataDir string, skipPaths []string, rewrittenSecrets []byte, rewrite bool) error {
+	secretsArchived := false
+	if rewrite {
+		if _, err := readArchiveFile(archive, "config/secrets.yml"); err == nil {
+			secretsArchived = true
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("read archived secrets file: %w", err)
+		}
+	}
+	transform := func(name string, data []byte) ([]byte, error) {
+		if rewrite && name == "config/secrets.yml" {
+			return rewrittenSecrets, nil
+		}
+		return data, nil
+	}
+	var rewriteFile func(string, []byte) ([]byte, error)
+	if rewrite {
+		rewriteFile = transform
+	}
+	_, err := extractTarGzToWithTransform(archive, func(name string) (destPath, root string, ok bool) {
 		for _, prefix := range skipPaths {
 			if name == prefix || strings.HasPrefix(name, prefix) {
 				return "", "", false
@@ -628,8 +662,19 @@ func extractRestoreArchive(archive []byte, configDir, dataDir string, skipPaths 
 		default:
 			return "", "", false
 		}
-	})
-	return err
+	}, rewriteFile)
+	if err != nil {
+		return err
+	}
+	if rewrite && !secretsArchived {
+		if err := os.MkdirAll(configDir, 0o700); err != nil {
+			return fmt.Errorf("create config directory for restored secrets: %w", err)
+		}
+		if err := writeRestoredFile(filepath.Join(configDir, "secrets.yml"), rewrittenSecrets, 0o600); err != nil {
+			return fmt.Errorf("write restored secrets file: %w", err)
+		}
+	}
+	return nil
 }
 
 func readArchiveFile(archive []byte, name string) ([]byte, error) {

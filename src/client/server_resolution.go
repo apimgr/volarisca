@@ -42,7 +42,7 @@ func serverAddressCandidates(serverFlag string, serverFlagProvided bool, envPrim
 	}
 	candidates := make([]serverCandidate, 0, 4)
 	if envPrimary != "" {
-		candidates = append(candidates, serverCandidate{source: "AIRPORTS_SERVER_PRIMARY", value: envPrimary, explicit: true})
+		candidates = append(candidates, serverCandidate{source: "VOLARISCA_SERVER_PRIMARY", value: envPrimary, explicit: true})
 	}
 	if value := domainServerURL(domain, port); value != "" {
 		candidates = append(candidates, serverCandidate{source: "DOMAIN", value: value, explicit: true})

@@ -13,7 +13,7 @@ func TestServerAddressCandidatesFollowSpecPriority(t *testing.T) {
 	for _, candidate := range candidates {
 		sources = append(sources, candidate.source)
 	}
-	want := []string{"AIRPORTS_SERVER_PRIMARY", "DOMAIN", "server.primary", "OfficialSite"}
+	want := []string{"VOLARISCA_SERVER_PRIMARY", "DOMAIN", "server.primary", "OfficialSite"}
 	if !reflect.DeepEqual(sources, want) {
 		t.Fatalf("candidate sources = %v, want %v", sources, want)
 	}

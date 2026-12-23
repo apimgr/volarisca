@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -42,37 +41,6 @@ func printTableResult(body []byte) error {
 	}
 	if err := writer.Flush(); err != nil {
 		return fmt.Errorf("format table output: %w", err)
-	}
-	return writeStdout(os.Stdout, output.Bytes())
-}
-
-func printCSVResult(body []byte) error {
-	var value any
-	if err := json.Unmarshal(body, &value); err != nil {
-		return fmt.Errorf("CSV output requires a JSON response: %w", err)
-	}
-	rows := tableRows(value)
-	if len(rows) == 0 {
-		return nil
-	}
-	columns := tableColumns(rows)
-	var output bytes.Buffer
-	writer := csv.NewWriter(&output)
-	if err := writer.Write(columns); err != nil {
-		return fmt.Errorf("write CSV header: %w", err)
-	}
-	for _, row := range rows {
-		record := make([]string, len(columns))
-		for index, column := range columns {
-			record[index] = tableCell(row[column])
-		}
-		if err := writer.Write(record); err != nil {
-			return fmt.Errorf("write CSV row: %w", err)
-		}
-	}
-	writer.Flush()
-	if err := writer.Error(); err != nil {
-		return fmt.Errorf("format CSV output: %w", err)
 	}
 	return writeStdout(os.Stdout, output.Bytes())
 }

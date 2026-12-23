@@ -870,6 +870,79 @@ func TestSaveSecretsPreservesUnknownOperatorKeys(t *testing.T) {
 	}
 }
 
+func TestBackupPasswordIsEncryptedAtRestAndDecryptedForRuntime(t *testing.T) {
+	dir := newTestDir(t)
+	path := filepath.Join(dir, "secrets.yml")
+	cfg := DefaultApplicationConfig()
+	cfg.Server.Security.EncryptionKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+	cfg.Backup.Encryption.Password = "scheduled-password"
+	if err := saveSecrets(path, cfg); err != nil {
+		t.Fatalf("saveSecrets() error = %v", err)
+	}
+	saved, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(saved), "scheduled-password") || !strings.Contains(string(saved), "enc:v1:") {
+		t.Fatalf("backup password was not encrypted at rest: %s", saved)
+	}
+	loaded := DefaultApplicationConfig()
+	loaded.Server.Security.EncryptionKey = cfg.Server.Security.EncryptionKey
+	if _, err := loadSecrets(path, loaded); err != nil {
+		t.Fatalf("loadSecrets() error = %v", err)
+	}
+	if loaded.Backup.Encryption.Password != "scheduled-password" {
+		t.Fatalf("loaded backup password = %q, want runtime plaintext value", loaded.Backup.Encryption.Password)
+	}
+}
+
+func TestUnreadableEncryptedBackupPasswordSetsFailClosedState(t *testing.T) {
+	path := filepath.Join(newTestDir(t), "secrets.yml")
+	if err := os.WriteFile(path, []byte("backup:\n  encryption:\n    password: 'enc:v1:invalid'\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := DefaultApplicationConfig()
+	cfg.Server.Security.EncryptionKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+	if _, err := loadSecrets(path, cfg); err == nil {
+		t.Fatal("loadSecrets() accepted an undecryptable backup password")
+	}
+	if !cfg.Server.BackupPasswordUnreadable {
+		t.Fatal("undecryptable backup password did not set fail-closed state")
+	}
+}
+
+func TestRewriteRestoredBackupPasswordUsesArchiveEncryptionKey(t *testing.T) {
+	key := "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+	result, err := RewriteRestoredBackupPassword(map[string][]byte{
+		"config/server.yml": []byte("server:\n  security:\n    encryption_key: " + key + "\n"),
+	}, []byte("server:\n  token: ''\n"), "new-scheduled-password")
+	if err != nil {
+		t.Fatalf("RewriteRestoredBackupPassword() error = %v", err)
+	}
+	if strings.Contains(string(result), "new-scheduled-password") {
+		t.Fatal("restored secrets contain the plaintext backup password")
+	}
+	var values map[string]interface{}
+	if err := yaml.Unmarshal(result, &values); err != nil {
+		t.Fatalf("parse rewritten secrets: %v", err)
+	}
+	serverValues, _ := values["server"].(map[string]interface{})
+	backupValues, _ := serverValues["backup"].(map[string]interface{})
+	if backupValues != nil {
+		t.Fatal("backup password was written under server.backup instead of root backup")
+	}
+	backupValues, _ = values["backup"].(map[string]interface{})
+	encryptionValues, _ := backupValues["encryption"].(map[string]interface{})
+	encrypted, _ := encryptionValues["password"].(string)
+	if !strings.HasPrefix(encrypted, "enc:v1:") {
+		t.Fatalf("encrypted password = %q, want enc:v1 value", encrypted)
+	}
+	decrypted, err := secret.DecryptDNSCredential(key, encrypted)
+	if err != nil || decrypted != "new-scheduled-password" {
+		t.Fatalf("decrypted restored password = %q, error = %v", decrypted, err)
+	}
+}
+
 func TestLoadApplicationConfigContinuesWithMalformedSecretsFile(t *testing.T) {
 	resetGlobalState(t)
 	dir := newTestDir(t)

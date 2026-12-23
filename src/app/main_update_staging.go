@@ -276,7 +276,7 @@ func applyStagedUpdateMode(dataDir string, startedElevated, manual bool) *staged
 	} else if !errors.Is(readErr, os.ErrNotExist) {
 		return &stagedUpdateFailure{version: "unknown", cause: fmt.Errorf("read pending update record: %w", readErr)}
 	}
-	if os.Getenv("AIRPORTS_UPDATE_ATTEMPT") == Version {
+	if os.Getenv("VOLARISCA_UPDATE_ATTEMPT") == Version {
 		armUpdateReadinessWatchdog(dataDir, Version)
 		return nil
 	}
@@ -766,7 +766,7 @@ func armUpdateReadinessWatchdog(dataDir, version string) {
 }
 
 func markUpdateCandidateReady(dataDir string) error {
-	version := os.Getenv("AIRPORTS_UPDATE_ATTEMPT")
+	version := os.Getenv("VOLARISCA_UPDATE_ATTEMPT")
 	if version == "" || version != Version {
 		return nil
 	}

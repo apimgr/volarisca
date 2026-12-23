@@ -301,6 +301,50 @@ func TestRestore_AppSecretsUsesCallbackAndIsNotExtracted(t *testing.T) {
 	}
 }
 
+func TestRestoreSecretsRewriteRunsBeforeDestinationMutation(t *testing.T) {
+	configDir, dataDir := newFakeSourceTree(t)
+	if err := os.WriteFile(filepath.Join(configDir, "secrets.yml"), []byte("server:\n  token: ''\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	archive := filepath.Join(testTempDir(t), "rewrite-preflight.tar.gz")
+	if err := CreateBackupArchive(archive, BackupArchiveOptions{ConfigDir: configDir, DataDir: dataDir, AppSecrets: testAppSecrets}); err != nil {
+		t.Fatalf("CreateBackupArchive() error = %v", err)
+	}
+	restoreRoot := testTempDir(t)
+	restoreConfig := filepath.Join(restoreRoot, "config")
+	restoreData := filepath.Join(restoreRoot, "data")
+	if err := os.MkdirAll(restoreConfig, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	marker := filepath.Join(restoreConfig, "preserve-me")
+	if err := os.WriteFile(marker, []byte("original"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	wantErr := errors.New("scheduled password invalid")
+	err := RestoreBackupArchive(archive, BackupRestoreOptions{
+		ConfigDir: restoreConfig,
+		DataDir:   restoreData,
+		RewriteSecrets: func(files map[string][]byte, secrets []byte) ([]byte, error) {
+			if string(files["config/server.yml"]) == "" || string(secrets) == "" {
+				t.Fatal("rewrite preflight did not receive archived config and secrets")
+			}
+			return nil, wantErr
+		},
+	})
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("RestoreBackupArchive() error = %v, want %v", err, wantErr)
+	}
+	if got, err := os.ReadFile(marker); err != nil || string(got) != "original" {
+		t.Fatalf("pre-existing config changed during rewrite preflight: %q, %v", got, err)
+	}
+	if _, err := os.Stat(filepath.Join(restoreConfig, "server.yml")); !os.IsNotExist(err) {
+		t.Fatalf("server.yml was extracted before rewrite preflight completed: %v", err)
+	}
+	if _, err := os.Stat(restoreData); !os.IsNotExist(err) {
+		t.Fatalf("data directory was created before rewrite preflight completed: %v", err)
+	}
+}
+
 func TestRestorePlanPreservesLiveKeyFiles(t *testing.T) {
 	configDir, dataDir := newFakeSourceTree(t)
 	keyDir := filepath.Join(configDir, "security")

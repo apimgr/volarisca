@@ -395,16 +395,6 @@ When the configured sold-data option is enabled, the operator may share or sell 
 					AutoAlert:   true,
 				},
 			},
-			Backup: BackupConfig{
-				EncryptionPassword: "",
-				Retention: BackupRetention{
-					MaxBackups:   1,
-					KeepWeekly:   0,
-					KeepMonthly:  0,
-					KeepYearly:   0,
-					MaxTotalSize: "10%",
-				},
-			},
 			Compliance: ComplianceConfig{
 				GDPRAllowedRegions: []string{},
 				FedRAMPImpactLevel: "",
@@ -459,7 +449,8 @@ When the configured sold-data option is enabled, the operator may share or sell 
 				DatabaseError: DatabaseErrorConfig{Enabled: true, Failures: 3, Repeat: "24h"},
 			},
 		},
-		Data: DataConfig{CVE: CVEConfig{}, Trivy: TrivyConfig{Enabled: false, Source: "ghcr.io/aquasecurity/trivy-db:2"}},
+		Backup: BackupConfig{Retention: BackupRetention{MaxBackups: 1, MaxTotalSize: "10%"}},
+		Data:   DataConfig{CVE: CVEConfig{}, Trivy: TrivyConfig{Enabled: false, Source: "ghcr.io/aquasecurity/trivy-db:2"}},
 		Web: WebConfig{
 			Headers: WebHeadersConfig{ServerTimingInDebugOnly: true},
 			Reports: WebReportsConfig{RateLimitPerMinute: 60, RateLimitPerIPBurst: 10},

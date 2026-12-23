@@ -728,21 +728,21 @@ func TestCLILimitDefaultPrecedenceAndValidation(t *testing.T) {
 }
 
 func TestClientEnvironmentOverrides(t *testing.T) {
-	t.Setenv("AIRPORTS_SERVER_TIMEOUT", "7s")
+	t.Setenv("VOLARISCA_SERVER_TIMEOUT", "7s")
 	if got := newConfiguredClient("https://example.test", "", "en", nil).http.Timeout.String(); got != "7s" {
 		t.Fatalf("timeout override = %q, want 7s", got)
 	}
 	cfg := &cliConfig{Output: cliOutputConfig{Color: "no"}}
-	t.Setenv("AIRPORTS_OUTPUT_COLOR", "yes")
+	t.Setenv("VOLARISCA_OUTPUT_COLOR", "yes")
 	if got := cliColorDefault(cfg); got != "yes" {
 		t.Fatalf("color environment override = %q, want yes", got)
 	}
-	t.Setenv("AIRPORTS_OUTPUT_COLOR", "")
+	t.Setenv("VOLARISCA_OUTPUT_COLOR", "")
 	if got := cliColorDefault(cfg); got != "no" {
 		t.Fatalf("color config fallback = %q, want no", got)
 	}
-	t.Setenv("AIRPORTS_DEBUG", "true")
-	if !envBool("AIRPORTS_DEBUG", false) {
+	t.Setenv("VOLARISCA_DEBUG", "true")
+	if !envBool("VOLARISCA_DEBUG", false) {
 		t.Fatal("debug environment override was ignored")
 	}
 }
@@ -750,15 +750,15 @@ func TestClientEnvironmentOverrides(t *testing.T) {
 func TestClientEmojiEnvironmentOverride(t *testing.T) {
 	enabled := false
 	cfg := &cliConfig{Output: cliOutputConfig{Emoji: &enabled}}
-	t.Setenv("AIRPORTS_OUTPUT_EMOJI", "yes")
+	t.Setenv("VOLARISCA_OUTPUT_EMOJI", "yes")
 	if got := cliConfigEmoji(cfg); got == nil || !*got {
 		t.Fatal("emoji environment override did not enable emojis")
 	}
-	t.Setenv("AIRPORTS_OUTPUT_EMOJI", "no")
+	t.Setenv("VOLARISCA_OUTPUT_EMOJI", "no")
 	if got := cliConfigEmoji(cfg); got == nil || *got {
 		t.Fatal("emoji environment override did not disable emojis")
 	}
-	t.Setenv("AIRPORTS_OUTPUT_EMOJI", "")
+	t.Setenv("VOLARISCA_OUTPUT_EMOJI", "")
 	if got := cliConfigEmoji(cfg); got == nil || *got {
 		t.Fatal("emoji setting did not fall back to config")
 	}
@@ -1074,13 +1074,9 @@ func TestPrintResult(t *testing.T) {
 	}{
 		{"json-valid", []byte(`{"a":1}`), "json", false},
 		{"json-invalid-falls-back-to-raw", []byte(`not json`), "json", false},
-		{"yaml-valid", []byte(`{"a":1}`), "yaml", false},
-		{"yaml-invalid-falls-back-to-raw", []byte(`not json`), "yaml", false},
-		{"text", []byte("plain text\n"), "text", false},
 		{"plain", []byte("plain text\n"), "plain", false},
 		{"table", []byte(`{"data":[{"icao":"KJFK","name":"John F Kennedy","city":"New York"}]}`), "table", false},
 		{"empty-table", []byte(`{"data":[]}`), "table", false},
-		{"csv", []byte(`{"data":[{"icao":"KJFK","name":"John F Kennedy"}]}`), "csv", false},
 		{"unsupported-format", []byte(`{}`), "xml", true},
 	}
 	for _, tt := range tests {
@@ -1090,6 +1086,20 @@ func TestPrintResult(t *testing.T) {
 				t.Errorf("printResult(%q, %q) error = %v, wantErr %v", tt.body, tt.format, err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestSupportedOutputFormat(t *testing.T) {
+	for _, test := range []struct {
+		format string
+		want   bool
+	}{
+		{"table", true}, {"json", true}, {"plain", true},
+		{"yaml", false}, {"csv", false}, {"xml", false},
+	} {
+		if got := supportedOutputFormat(test.format); got != test.want {
+			t.Errorf("supportedOutputFormat(%q) = %t, want %t", test.format, got, test.want)
+		}
 	}
 }
 

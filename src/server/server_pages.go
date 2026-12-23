@@ -11,13 +11,16 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	commonhttp "github.com/apimgr/volarisca/src/common/httputil"
 	"github.com/apimgr/volarisca/src/common/i18n"
 	"github.com/apimgr/volarisca/src/common/urlvars"
 	"github.com/apimgr/volarisca/src/config"
+	swaggerpkg "github.com/apimgr/volarisca/src/swagger"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -57,8 +60,10 @@ func (s *Server) handleServerAbout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleServerSwaggerUI(w http.ResponseWriter, r *http.Request) {
+	operations := swaggerOperations(swaggerpkg.BuildEmbeddedSpecWithRoutes(Version, s.config.Server.APIVersion, "en", s.openAPIRouteSuperset()))
 	s.renderTemplate(w, r, "server_docs_swagger", map[string]interface{}{
 		"Title": "API Documentation", "SwaggerUI": true,
+		"TextBrowser": commonhttp.IsTextBrowser(r), "Operations": operations,
 		"SwaggerURL": strings.TrimSuffix(RequestBaseURL(r), "/") + s.APIBasePath() + "/server/swagger",
 	})
 }
@@ -66,8 +71,40 @@ func (s *Server) handleServerSwaggerUI(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleServerGraphQLUI(w http.ResponseWriter, r *http.Request) {
 	s.renderTemplate(w, r, "server_docs_graphql", map[string]interface{}{
 		"Title": "GraphQL Playground", "GraphiQLUI": true,
+		"TextBrowser":     commonhttp.IsTextBrowser(r),
 		"GraphQLEndpoint": strings.TrimSuffix(RequestBaseURL(r), "/") + s.APIBasePath() + "/server/graphql",
 	})
+}
+
+type swaggerOperation struct {
+	Method  string
+	Path    string
+	Summary string
+}
+
+func swaggerOperations(spec map[string]interface{}) []swaggerOperation {
+	paths, _ := spec["paths"].(map[string]interface{})
+	operations := make([]swaggerOperation, 0)
+	for path, rawItem := range paths {
+		item, _ := rawItem.(map[string]interface{})
+		for method, rawOperation := range item {
+			switch method {
+			case "get", "post", "put", "patch", "delete", "head", "options", "trace":
+			default:
+				continue
+			}
+			op, _ := rawOperation.(map[string]interface{})
+			summary, _ := op["summary"].(string)
+			operations = append(operations, swaggerOperation{Method: strings.ToUpper(method), Path: path, Summary: summary})
+		}
+	}
+	sort.Slice(operations, func(i, j int) bool {
+		if operations[i].Path == operations[j].Path {
+			return operations[i].Method < operations[j].Method
+		}
+		return operations[i].Path < operations[j].Path
+	})
+	return operations
 }
 
 // handleServerHelp renders the Help / API reference page.
@@ -255,7 +292,7 @@ func (s *Server) handleServerPreferences(w http.ResponseWriter, r *http.Request)
 		}
 	}
 	s.renderTemplate(w, r, "server_preferences", map[string]interface{}{
-		"Title": "Preferences", "Theme": s.config.Web.UI.Theme,
+		"Title": "Preferences", "Theme": s.config.Web.UI.Theme, "HideHeaderThemeToggle": true,
 		"Languages": i18n.AvailableLanguages(), "SelectedLanguage": selected,
 		"DetectedLanguage": detected, "DetectedLanguageName": detectedName,
 		"SelectedTheme": selectedTheme, "Privacy": &s.config.Server.Privacy,

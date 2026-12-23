@@ -67,7 +67,7 @@ const (
 var (
 	cliShellCommands = []string{"search", "get", "metar", "nearby", "health", "shell"}
 	cliShellFlags    = []string{
-		"--server", "--api-version", "--format", "--output", "--limit", "--json", "--yaml", "--version", "-v",
+		"--server", "--api-version", "--format", "--limit", "--version", "-v",
 		"--help", "-h", "--token", "--config", "--color", "--lang", "--debug", "--shell",
 		"--update",
 	}
@@ -303,6 +303,9 @@ func loadCLIConfig(name string) (*cliConfig, error) {
 }
 
 func applyCLIDefaults(cfg *cliConfig) {
+	if cfg.Output.Format == "" {
+		cfg.Output.Format = "table"
+	}
 	if cfg.Defaults.Limit < 1 || cfg.Defaults.Limit > 250 {
 		cfg.Defaults.Limit = 20
 	}
@@ -398,7 +401,7 @@ func colorSettingOverride(value string) *bool {
 }
 
 func cliConfigColor(cfg *cliConfig) *bool {
-	if value := strings.TrimSpace(os.Getenv("AIRPORTS_OUTPUT_COLOR")); validCLIColorValue(value) {
+	if value := strings.TrimSpace(os.Getenv("VOLARISCA_OUTPUT_COLOR")); validCLIColorValue(value) {
 		return colorSettingOverride(value)
 	}
 	if cfg == nil {
@@ -582,27 +585,24 @@ func main() {
 		os.Exit(2)
 	}
 	resolvedBaseURL := defaultServerAddress(
-		os.Getenv("AIRPORTS_SERVER_PRIMARY"), os.Getenv("DOMAIN"), os.Getenv("PORT"),
+		os.Getenv("VOLARISCA_SERVER_PRIMARY"), os.Getenv("DOMAIN"), os.Getenv("PORT"),
 		savedCfg.Server.Primary, OfficialSite,
 	)
 
 	var (
-		baseURL    = flag.String("server", resolvedBaseURL, "Server base URL (env: AIRPORTS_SERVER_PRIMARY)")
+		baseURL    = flag.String("server", resolvedBaseURL, "Server base URL (env: VOLARISCA_SERVER_PRIMARY)")
 		apiVersion = flag.String("api-version", firstNonEmptyStr(savedCfg.Server.APIVersion, defaultAPIVersion), "API version path segment")
-		format     = flag.String("format", envOr("AIRPORTS_OUTPUT_FORMAT", savedCfg.Output.Format), "Output format: table|json|yaml|plain|csv")
+		format     = flag.String("format", envOr("VOLARISCA_OUTPUT_FORMAT", savedCfg.Output.Format), "Output format: table|json|plain")
 		limitFlag  = flag.Int("limit", cliLimitDefault(savedCfg), "Maximum search results (1-250)")
-		jsonFlag   = flag.Bool("json", false, "Output as JSON")
-		yamlFlag   = flag.Bool("yaml", false, "Output as YAML")
 		showVer    = flag.Bool("version", false, "Print client version and exit")
 		showHelp   = flag.Bool("help", false, "Print help and exit")
-		token      = flag.String("token", envOr("AIRPORTS_TOKEN", configuredToken), "API token for authenticated operations (env: AIRPORTS_TOKEN)")
+		token      = flag.String("token", envOr("VOLARISCA_TOKEN", configuredToken), "API token for authenticated operations (env: VOLARISCA_TOKEN)")
 		configFlag = flag.String("config", "", "Config profile name (default: cli.yml)")
 		colorFlag  = flag.String("color", cliColorDefault(savedCfg), "Color output: auto|on|off (or another truthy/falsey value)")
 		langFlag   = flag.String("lang", "auto", "Language for output (default: config > LC_ALL/LANG env)")
-		debugFlag  = flag.Bool("debug", envBool("AIRPORTS_DEBUG", savedCfg.Debug), "Enable debug output (env: AIRPORTS_DEBUG)")
+		debugFlag  = flag.Bool("debug", envBool("VOLARISCA_DEBUG", savedCfg.Debug), "Enable debug output (env: VOLARISCA_DEBUG)")
 		updateFlag = flag.String("update", "", "Check or apply a client update: check|yes|no")
 	)
-	flag.StringVar(format, "output", *format, "Alias for --format")
 	flag.BoolVar(showHelp, "h", false, "alias for --help")
 	flag.BoolVar(showVer, "v", false, "alias for --version")
 
@@ -639,6 +639,10 @@ func main() {
 			exitOnStdoutError(err)
 		}
 		return
+	}
+	if !supportedOutputFormat(*format) {
+		fmt.Fprintln(os.Stderr, i18n.TranslateText(lang, "cli.error_prefix"), i18n.TranslateFormattedText(lang, "cli.err_unsupported_format", "format", *format))
+		os.Exit(2)
 	}
 	updateAction := strings.ToLower(strings.TrimSpace(*updateFlag))
 	if updateAction != "" && updateAction != "check" {
@@ -679,7 +683,7 @@ func main() {
 
 	serverFlagProvided := flagProvided("server")
 	candidates := serverAddressCandidates(
-		*baseURL, serverFlagProvided, os.Getenv("AIRPORTS_SERVER_PRIMARY"),
+		*baseURL, serverFlagProvided, os.Getenv("VOLARISCA_SERVER_PRIMARY"),
 		os.Getenv("DOMAIN"), os.Getenv("PORT"), savedCfg.Server.Primary, OfficialSite,
 	)
 	resolvedURL, tried, resolveErr := resolveServerAddress(candidates, checkServerAutodiscover)
@@ -693,7 +697,7 @@ func main() {
 	}
 	if *baseURL == "" && (len(args) > 0 || updateAction == "check" || updateAction == "yes" ||
 		(displayMode != display.DisplayModeTUI && displayMode != display.DisplayModeGUI)) {
-		message := "configure --server URL, AIRPORTS_SERVER_PRIMARY, DOMAIN, server.primary, or an OfficialSite that passes autodiscover"
+		message := "configure --server URL, VOLARISCA_SERVER_PRIMARY, DOMAIN, server.primary, or an OfficialSite that passes autodiscover"
 		if len(tried) > 0 {
 			message = "no valid server URL; tried " + strings.Join(tried, "; ") + "; " + message
 		}
@@ -825,19 +829,7 @@ func main() {
 		_ = saveCLIConfig(savedCfg, configName)
 	}
 
-	// Resolve output format: --json and --yaml take priority over --format.
 	outFormat := *format
-	if *yamlFlag {
-		outFormat = "yaml"
-	} else if *jsonFlag {
-		outFormat = "json"
-	} else if outFormat == "" {
-		if isTTY(os.Stdout) {
-			outFormat = "table"
-		} else {
-			outFormat = "plain"
-		}
-	}
 
 	cmd, sub := args[0], args[1:]
 
@@ -889,7 +881,7 @@ func newConfiguredClient(baseURL, token, lang string, cfg *cliConfig) *client {
 			c.retryDelay = delay
 		}
 	}
-	if timeout, err := time.ParseDuration(strings.TrimSpace(os.Getenv("AIRPORTS_SERVER_TIMEOUT"))); err == nil && timeout > 0 {
+	if timeout, err := time.ParseDuration(strings.TrimSpace(os.Getenv("VOLARISCA_SERVER_TIMEOUT"))); err == nil && timeout > 0 {
 		c.timeout = timeout
 		c.http.Timeout = timeout
 	}
@@ -897,7 +889,7 @@ func newConfiguredClient(baseURL, token, lang string, cfg *cliConfig) *client {
 }
 
 func cliColorDefault(cfg *cliConfig) string {
-	if value := strings.TrimSpace(os.Getenv("AIRPORTS_OUTPUT_COLOR")); value != "" {
+	if value := strings.TrimSpace(os.Getenv("VOLARISCA_OUTPUT_COLOR")); value != "" {
 		if validCLIColorValue(value) {
 			if value == "auto" {
 				return value
@@ -908,7 +900,7 @@ func cliColorDefault(cfg *cliConfig) string {
 			}
 			return "no"
 		}
-		fmt.Fprintf(os.Stderr, "WARN: ignoring invalid AIRPORTS_OUTPUT_COLOR value %q; using CLI configuration or automatic output policy\n", value)
+		fmt.Fprintf(os.Stderr, "WARN: ignoring invalid VOLARISCA_OUTPUT_COLOR value %q; using CLI configuration or automatic output policy\n", value)
 	}
 	if cfg != nil {
 		if cfg.Output.Color != "" {
@@ -930,7 +922,7 @@ func validCLIColorValue(value string) bool {
 }
 
 func cliConfigEmoji(cfg *cliConfig) *bool {
-	if value := strings.TrimSpace(os.Getenv("AIRPORTS_OUTPUT_EMOJI")); value != "" {
+	if value := strings.TrimSpace(os.Getenv("VOLARISCA_OUTPUT_EMOJI")); value != "" {
 		parsed, err := config.ParseBool(value, false)
 		if err == nil {
 			return &parsed
@@ -1191,11 +1183,8 @@ func printUsage(w io.Writer, binaryName string, lang string) error {
 	_, _ = fmt.Fprintf(&output, "  --token TOKEN              %s\n", i18n.TranslateText(lang, "cli.flag_token"))
 	_, _ = fmt.Fprintf(&output, "  --config NAME              %s\n", i18n.TranslateText(lang, "cli.flag_config"))
 	_, _ = fmt.Fprintf(&output, "  --api-version VERSION     %s\n", i18n.TranslateFormattedText(lang, "cli.flag_api_version", "default", defaultAPIVersion))
-	_, _ = fmt.Fprintf(&output, "  --json                    %s\n", i18n.TranslateText(lang, "cli.flag_json"))
-	_, _ = fmt.Fprintf(&output, "  --yaml                    %s\n", i18n.TranslateText(lang, "cli.flag_yaml"))
 	_, _ = fmt.Fprintf(&output, "  --format FORMAT           %s\n", i18n.TranslateText(lang, "cli.flag_format"))
 	_, _ = fmt.Fprintf(&output, "  --limit N                 %s\n", i18n.TranslateText(lang, "cli.flag_limit"))
-	_, _ = fmt.Fprintln(&output, "  --output FORMAT           Alias for --format")
 	_, _ = fmt.Fprintf(&output, "  --color {auto|on|off}      %s\n", i18n.TranslateText(lang, "cli.flag_color"))
 	_, _ = fmt.Fprintf(&output, "  --lang CODE                %s\n", i18n.TranslateText(lang, "cli.flag_lang"))
 	_, _ = fmt.Fprintf(&output, "  --debug                    %s\n", i18n.TranslateText(lang, "cli.flag_debug"))
@@ -1456,8 +1445,6 @@ func printResult(body []byte, format string, lang string) error {
 	switch format {
 	case "table":
 		return printTableResult(body)
-	case "csv":
-		return printCSVResult(body)
 	case "json":
 		// Pretty-print JSON when possible; otherwise print as-is.
 		var v any
@@ -1466,21 +1453,13 @@ func printResult(body []byte, format string, lang string) error {
 			return writeStdout(os.Stdout, append(out, '\n'))
 		}
 		return writeStdout(os.Stdout, []byte(strings.TrimRight(string(body), "\n")+"\n"))
-	case "yaml":
-		// Unmarshal from JSON then re-encode as YAML.
-		var v any
-		if err := json.Unmarshal(body, &v); err != nil {
-			// Fall back to raw text if not valid JSON.
-			return writeStdout(os.Stdout, []byte(strings.TrimRight(string(body), "\n")+"\n"))
-		}
-		out, err := yaml.Marshal(v)
-		if err != nil {
-			return fmt.Errorf("yaml marshal: %w", err)
-		}
-		return writeStdout(os.Stdout, out)
-	case "text", "plain":
+	case "plain":
 		return writeStdout(os.Stdout, []byte(strings.TrimRight(string(body), "\n")+"\n"))
 	default:
 		return errors.New(i18n.TranslateFormattedText(lang, "cli.err_unsupported_format", "format", format))
 	}
+}
+
+func supportedOutputFormat(format string) bool {
+	return format == "table" || format == "json" || format == "plain"
 }

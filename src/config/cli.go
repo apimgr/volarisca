@@ -329,7 +329,7 @@ func extractMaintenanceFlag(args []string) (found bool, action, target string, i
 		if inlineValue == "" {
 			i++
 		}
-		if action == "backup" || action == "restore" || action == "mode" || action == "security" || action == "pgp" || action == "secret" || action == "token" || action == "data" || action == "compliance" || action == "scheduler" {
+		if action == "backup" || action == "restore" || action == "mode" || action == "security" || action == "pgp" || action == "secret" || action == "token" || action == "data" || action == "compliance" || action == "scheduler" || action == "config" {
 			var values []string
 			for i+1 < len(args) {
 				nextArg := args[i+1]
@@ -352,6 +352,9 @@ func extractMaintenanceFlag(args []string) (found bool, action, target string, i
 					continue
 				}
 				if action == "backup" && len(values) >= 2 || action == "restore" || action == "mode" || action == "compliance" {
+					break
+				}
+				if action == "config" && len(values) >= 1 {
 					break
 				}
 				if action == "token" && (len(values) == 1 && values[0] == "list" || len(values) == 2) {
@@ -382,7 +385,7 @@ func extractMaintenanceFlag(args []string) (found bool, action, target string, i
 
 func isMaintenanceAction(action string) bool {
 	switch action {
-	case "backup", "restore", "update", "mode", "security", "setup", "pgp", "secret", "token", "data", "compliance", "scheduler", "help", "--help":
+	case "backup", "restore", "update", "mode", "security", "setup", "pgp", "secret", "token", "data", "compliance", "scheduler", "config", "help", "--help":
 		return true
 	default:
 		return false

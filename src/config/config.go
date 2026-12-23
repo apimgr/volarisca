@@ -32,6 +32,7 @@ import (
 // ApplicationConfig represents the complete server configuration
 type ServerConfig struct {
 	Server               ServerSettings `yaml:"server"`
+	Backup               BackupConfig   `yaml:"backup"`
 	Web                  WebConfig      `yaml:"web"`
 	Data                 DataConfig     `yaml:"data,omitempty"`
 	CLI                  CLIConfig      `yaml:"cli,omitempty"`
@@ -83,14 +84,15 @@ type OutputConfig struct {
 
 // ServerSettings contains the YAML-backed server settings.
 type ServerSettings struct {
-	SecretsUnreadable     bool   `yaml:"-"`
-	OperatorTokenInvalid  bool   `yaml:"-"`
-	ConfigConflict        bool   `yaml:"-"`
-	ConfigMigrationFailed bool   `yaml:"-"`
-	Port                  string `yaml:"port"`    // Single port (HTTP) or dual (8090,64453)
-	FQDN                  string `yaml:"fqdn"`    // Fully qualified domain name
-	Address               string `yaml:"address"` // Listen address
-	Mode                  string `yaml:"mode"`    // Application mode: production or development
+	SecretsUnreadable        bool   `yaml:"-"`
+	BackupPasswordUnreadable bool   `yaml:"-"`
+	OperatorTokenInvalid     bool   `yaml:"-"`
+	ConfigConflict           bool   `yaml:"-"`
+	ConfigMigrationFailed    bool   `yaml:"-"`
+	Port                     string `yaml:"port"`    // Single port (HTTP) or dual (8090,64453)
+	FQDN                     string `yaml:"fqdn"`    // Fully qualified domain name
+	Address                  string `yaml:"address"` // Listen address
+	Mode                     string `yaml:"mode"`    // Application mode: production or development
 	// Debug settings are only activated by the independent debug flag.
 	Debug      DebugConfig `yaml:"debug"`
 	APIVersion string      `yaml:"api_version"` // API version prefix used in /api/{api_version}/ routes
@@ -136,7 +138,6 @@ type ServerSettings struct {
 	Cache      CacheConfig       `yaml:"cache"`         // Cache backend (memory/valkey/redis)
 	Security   SecurityConfig    `yaml:"security"`      // IP allowlist/blocklist management
 	CVE        CVEConfig         `yaml:"cve,omitempty"` // Legacy alias; canonical key is data.cve
-	Backup     BackupConfig      `yaml:"backup"`        // Backup encryption/retention settings
 	Compliance ComplianceConfig  `yaml:"compliance"`    // Compliance-standard enforcement
 	Tor        tor.TorConfig     `yaml:"tor"`           // Tor hidden service settings (PART 31)
 	// I2P configures the optional eepsite.
@@ -513,11 +514,15 @@ type TrivyConfig struct {
 // BackupConfig contains backup encryption and retention settings per AI.md
 // PART 21 "Backup Encryption" / "Backup Retention".
 type BackupConfig struct {
-	// EncryptionPassword, when non-empty, AES-256-GCM-encrypts backups (key
-	// derived via Argon2id). Required when any compliance standard is enabled.
+	Encryption BackupEncryptionConfig `yaml:"encryption"`
+	// Retention limits.
+	Retention BackupRetention `yaml:"retention"`
+}
+
+type BackupEncryptionConfig struct {
+	// Password, when non-empty, AES-256-GCM-encrypts backups using an Argon2id-derived key.
 	// Never exposed via GetSanitizedApplicationConfig() or logs.
-	EncryptionPassword string          `yaml:"encryption_password"`
-	Retention          BackupRetention `yaml:"retention"` // Retention limits
+	Password string `yaml:"password"`
 }
 
 // BackupRetention controls how many backups of each cadence are kept, plus
@@ -533,7 +538,7 @@ type BackupRetention struct {
 // ComplianceConfig controls compliance-standard enforcement per AI.md
 // PART 11 "Compliance" / PART 21 "Compliance Mode Enforcement". When
 // Any enabled standard activates compliance mode; backups require
-// server.backup.encryption_password.
+// backup.encryption.password.
 type ComplianceConfig struct {
 	GDPR     bool `yaml:"gdpr"`
 	CCPA     bool `yaml:"ccpa"`
@@ -1617,6 +1622,9 @@ func LoadApplicationConfig(path string) (*ApplicationConfig, error) {
 		needsPersist = true
 		generated = append(generated, "server.security.encryption_key")
 	}
+	if cfg.Backup.Encryption.Password != "" && !strings.HasPrefix(cfg.Backup.Encryption.Password, "enc:v1:") {
+		needsPersist = true
+	}
 	legacyDNSCredentialsMigrated, err := migrateLegacyEncryptedDNSCredentials(path, cfg)
 	if err != nil {
 		log.Printf("ERROR: legacy DNS credential migration could not be completed: %v", err)
@@ -1701,6 +1709,170 @@ func LoadApplicationConfig(path string) (*ApplicationConfig, error) {
 	pruneConfigValueSources(cfg)
 	persistedConfig = cloneApplicationConfig(cfg)
 	return cfg, nil
+}
+
+// ConfigDisplayValue is one merged setting and its supplying layer.
+type ConfigDisplayValue struct {
+	Path   string
+	Value  string
+	Source string
+}
+
+// LoadApplicationConfigForDisplay reads the merged configuration without
+// creating files, changing permissions, migrating files, or generating secrets.
+func LoadApplicationConfigForDisplay(path string) ([]ConfigDisplayValue, error) {
+	if path == "" {
+		return nil, errors.New("configuration directory is empty")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+
+	previousSources := configSources
+	configSources = make(map[string]configValueSource)
+	defer func() { configSources = previousSources }()
+
+	cfg := DefaultApplicationConfig()
+	mainPath := filepath.Join(path, "server.yml")
+	if data, err := os.ReadFile(mainPath); err == nil {
+		if err := applyConfigYAML(cfg, data, mainPath); err != nil {
+			return nil, fmt.Errorf("read configuration %s: %w", mainPath, err)
+		}
+		recordConfigValueSources(data, mainPath, cfg)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("read configuration %s: %w", mainPath, err)
+	}
+
+	dropInDir := filepath.Join(path, "server.d")
+	if _, err := os.Lstat(dropInDir); errors.Is(err, os.ErrNotExist) {
+		dropInDir = filepath.Join(path, "yaml.d")
+	} else if err != nil {
+		return nil, fmt.Errorf("inspect config drop-ins: %w", err)
+	}
+	entries, err := os.ReadDir(dropInDir)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("read config drop-ins: %w", err)
+	}
+	if err == nil {
+		resolvedDir, resolveErr := filepath.EvalSymlinks(dropInDir)
+		if resolveErr != nil {
+			return nil, fmt.Errorf("resolve config drop-ins: %w", resolveErr)
+		}
+		for _, entry := range entries {
+			name := entry.Name()
+			if strings.HasPrefix(name, ".") || (!strings.HasSuffix(name, ".yml") && !strings.HasSuffix(name, ".yaml")) || strings.HasSuffix(name, ".bak") || strings.HasSuffix(name, "~") || strings.HasSuffix(name, ".orig") {
+				continue
+			}
+			filePath := filepath.Join(dropInDir, name)
+			info, err := os.Lstat(filePath)
+			if err != nil {
+				return nil, fmt.Errorf("inspect config drop-in %s: %w", filePath, err)
+			}
+			if info.Mode()&os.ModeSymlink != 0 {
+				resolved, err := filepath.EvalSymlinks(filePath)
+				if err != nil {
+					return nil, fmt.Errorf("resolve config drop-in %s: %w", filePath, err)
+				}
+				relative, err := filepath.Rel(resolvedDir, resolved)
+				if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+					return nil, fmt.Errorf("config drop-in %s escapes its directory", filePath)
+				}
+				filePath = resolved
+				info, err = os.Stat(filePath)
+				if err != nil {
+					return nil, fmt.Errorf("inspect config drop-in %s: %w", filePath, err)
+				}
+			}
+			if !info.Mode().IsRegular() {
+				continue
+			}
+			data, err := os.ReadFile(filePath)
+			if err != nil {
+				return nil, fmt.Errorf("read config drop-in %s: %w", filePath, err)
+			}
+			candidate := cloneApplicationConfig(cfg)
+			if candidate == nil {
+				return nil, errors.New("clone configuration for display")
+			}
+			if err := applyConfigYAML(candidate, data, filePath); err != nil {
+				return nil, fmt.Errorf("read config drop-in %s: %w", filePath, err)
+			}
+			recordConfigValueSources(data, filepath.Join(dropInDir, name), candidate)
+			cfg = candidate
+		}
+	}
+
+	secretsPath := filepath.Join(path, "secrets.yml")
+	if data, err := os.ReadFile(secretsPath); err == nil {
+		var values map[string]interface{}
+		if err := yaml.Unmarshal(data, &values); err != nil {
+			return nil, fmt.Errorf("read secrets configuration: %w", err)
+		}
+		values = filterSecretValues(values, "")
+		encoded, err := yaml.Marshal(values)
+		if err != nil {
+			return nil, fmt.Errorf("read secrets configuration: %w", err)
+		}
+		if err := yaml.Unmarshal(encoded, cfg); err != nil {
+			return nil, fmt.Errorf("read secrets configuration: %w", err)
+		}
+		var document yaml.Node
+		if err := yaml.Unmarshal(encoded, &document); err == nil && len(document.Content) > 0 {
+			var paths [][]string
+			collectYAMLLeafPaths(document.Content[0], nil, &paths)
+			for _, item := range paths {
+				configSources[strings.Join(canonicalConfigPath(item), ".")] = configValueSource{file: secretsPath}
+			}
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("read secrets configuration: %w", err)
+	}
+
+	applyEnvironmentReferences(cfg)
+	applySMTPEnvOverrides(cfg)
+	validateConfig(cfg)
+	cfg = sanitizeApplicationConfig(cfg)
+	encoded, err := yaml.Marshal(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("encode configuration for display: %w", err)
+	}
+	var document yaml.Node
+	if err := yaml.Unmarshal(encoded, &document); err != nil {
+		return nil, fmt.Errorf("decode configuration for display: %w", err)
+	}
+	if len(document.Content) == 0 {
+		return nil, errors.New("configuration for display is empty")
+	}
+	var paths [][]string
+	collectYAMLLeafPaths(document.Content[0], nil, &paths)
+	values := make([]ConfigDisplayValue, 0, len(paths))
+	for _, item := range paths {
+		key := strings.Join(item, ".")
+		value := yamlNodeAtPath(document.Content[0], item)
+		if value == nil {
+			continue
+		}
+		var rendered string
+		if value.Kind == yaml.ScalarNode {
+			rendered = value.Value
+		} else {
+			rendered = strings.TrimSpace(string(mustYAMLMarshal(value)))
+		}
+		if rendered == redactedValue {
+			rendered = "********"
+		}
+		source := "default"
+		if found, ok := configSources[strings.Join(canonicalConfigPath(item), ".")]; ok {
+			source = found.file
+		}
+		values = append(values, ConfigDisplayValue{Path: key, Value: rendered, Source: source})
+	}
+	sort.Slice(values, func(i, j int) bool { return values[i].Path < values[j].Path })
+	return values, nil
+}
+
+func mustYAMLMarshal(value any) []byte {
+	data, _ := yaml.Marshal(value)
+	return data
 }
 
 func previousConfigOrDefaults(previous *ApplicationConfig) *ApplicationConfig {
@@ -1901,6 +2073,7 @@ func cloneApplicationConfig(cfg *ApplicationConfig) *ApplicationConfig {
 		return nil
 	}
 	clone.Server.SecretsUnreadable = cfg.Server.SecretsUnreadable
+	clone.Server.BackupPasswordUnreadable = cfg.Server.BackupPasswordUnreadable
 	clone.Server.OperatorTokenInvalid = cfg.Server.OperatorTokenInvalid
 	clone.Server.ConfigConflict = cfg.Server.ConfigConflict
 	clone.Server.ConfigMigrationFailed = cfg.Server.ConfigMigrationFailed
@@ -4384,7 +4557,11 @@ func GetApplicationConfig() *ApplicationConfig {
 // Sanitized returns a copy of the config with sensitive values redacted,
 // safe to expose via /debug/config. Only debug-gated callers should use this.
 func GetSanitizedApplicationConfig() *ApplicationConfig {
-	cfg := *GetApplicationConfig()
+	return sanitizeApplicationConfig(GetApplicationConfig())
+}
+
+func sanitizeApplicationConfig(source *ApplicationConfig) *ApplicationConfig {
+	cfg := *source
 	if len(cfg.Server.SSL.LetsEncrypt.DNSCredentials) > 0 {
 		redacted := make(map[string]string, len(cfg.Server.SSL.LetsEncrypt.DNSCredentials))
 		for name := range cfg.Server.SSL.LetsEncrypt.DNSCredentials {
@@ -4396,19 +4573,19 @@ func GetSanitizedApplicationConfig() *ApplicationConfig {
 		cfg.Server.Security.EncryptionKey = redactedValue
 	}
 	if cfg.Server.Database.URL != "" {
-		cfg.Server.Database.URL = redactedValue
+		cfg.Server.Database.URL = redactConnectionString(cfg.Server.Database.URL)
 	}
 	if cfg.Server.Database.Token != "" {
 		cfg.Server.Database.Token = redactedValue
 	}
 	if cfg.Server.Cache.URL != "" {
-		cfg.Server.Cache.URL = redactedValue
+		cfg.Server.Cache.URL = redactConnectionString(cfg.Server.Cache.URL)
 	}
 	if cfg.Server.Cache.Password != "" {
 		cfg.Server.Cache.Password = redactedValue
 	}
-	if cfg.Server.Backup.EncryptionPassword != "" {
-		cfg.Server.Backup.EncryptionPassword = redactedValue
+	if cfg.Backup.Encryption.Password != "" {
+		cfg.Backup.Encryption.Password = redactedValue
 	}
 	if cfg.Data.CVE.APIKey != "" {
 		cfg.Data.CVE.APIKey = redactedValue
@@ -4471,6 +4648,31 @@ func redactContactWebhooks(contact *ContactConfig) {
 
 // redactedValue replaces a sensitive config value in sanitized output.
 const redactedValue = "xxxxx"
+
+func redactConnectionString(raw string) string {
+	if strings.Contains(raw, "://") {
+		parsed, err := url.Parse(raw)
+		if err != nil {
+			return redactedValue
+		}
+		if parsed.User != nil {
+			if _, ok := parsed.User.Password(); ok {
+				parsed.User = url.UserPassword(parsed.User.Username(), "********")
+			}
+		}
+		query := parsed.Query()
+		for key := range query {
+			switch strings.ToLower(key) {
+			case "password", "pwd", "token", "authtoken", "auth_token", "jwt":
+				query.Set(key, "********")
+			}
+		}
+		parsed.RawQuery = query.Encode()
+		return parsed.String()
+	}
+	pattern := regexp.MustCompile(`(?i)(password|pwd|token|authtoken|auth_token|jwt)([ \t]*=[ \t]*)(('[^']*'|"[^"]*"|\{[^}]*\}|[^;\s]*))`)
+	return pattern.ReplaceAllString(raw, "$1$2********")
+}
 
 // Save saves the specified configuration to the specified path
 func SaveApplicationConfig(path string, cfg *ApplicationConfig) error {
@@ -5599,7 +5801,7 @@ func generateConfigYAMLWithBranding(cfg *ApplicationConfig, includeBranding bool
 	configCopy.Server.SSL.LetsEncrypt.DNSCredentials = nil
 	configCopy.Server.CVE.APIKey = ""
 	configCopy.Data.CVE.APIKey = ""
-	configCopy.Server.Backup.EncryptionPassword = ""
+	configCopy.Backup.Encryption.Password = ""
 	configCopy.Server.Metrics.Prometheus.Token = ""
 	configCopy.Server.Metrics.Grafana.Token = ""
 	configCopy.Server.Metrics.Loki.Token = MetricsLokiTokenConfig{}
@@ -6007,24 +6209,6 @@ server:
       auto_block_ip: %t
       auto_alert: %t
 
-  # Backup encryption and retention (PART 21)
-  backup:
-    # AES-256-GCM backup encryption password (Argon2id-derived key). Never
-    # logged or exposed via /debug/config. Required when
-    # Any server.compliance standard is enabled.
-    encryption_password: "%s"
-    retention:
-      # 1-365: daily full backups to keep
-      max_backups: %d
-      # 0-52: Sunday backups (0 = disabled)
-      keep_weekly: %d
-      # 0-12: 1st-of-month backups (0 = disabled)
-      keep_monthly: %d
-      # 0-10: January 1st backups (0 = disabled)
-      keep_yearly: %d
-      # Hard size cap: percent of backup volume or absolute size; 0 = disabled
-      max_total_size: "%s"
-
   # Compliance standards (PART 11): all disabled by default. Enabling any
   # standard turns on compliance backup enforcement (PART 21).
   compliance:
@@ -6194,6 +6378,15 @@ data:
   trivy:
     enabled: %t
     source: %q
+backup:
+  encryption:
+    password: "%s"
+  retention:
+    max_backups: %d
+    keep_weekly: %d
+    keep_monthly: %d
+    keep_yearly: %d
+    max_total_size: "%s"
 `,
 		outputYAML,
 		cfg.Server.Port,
@@ -6396,12 +6589,6 @@ data:
 		cfg.Server.Security.AbuseDetection.RequestFlood.BlockDuration,
 		cfg.Server.Security.AbuseDetection.AutoBlockIP,
 		cfg.Server.Security.AbuseDetection.AutoAlert,
-		cfg.Server.Backup.EncryptionPassword,
-		cfg.Server.Backup.Retention.MaxBackups,
-		cfg.Server.Backup.Retention.KeepWeekly,
-		cfg.Server.Backup.Retention.KeepMonthly,
-		cfg.Server.Backup.Retention.KeepYearly,
-		cfg.Server.Backup.Retention.MaxTotalSize,
 		cfg.Server.Notifications.WebUI.Position,
 		cfg.Server.Notifications.WebUI.Duration,
 		cfg.Server.Notifications.WebUI.WarningDuration,
@@ -6459,6 +6646,12 @@ data:
 		cfg.Data.CVE.APIKey,
 		cfg.Data.Trivy.Enabled,
 		cfg.Data.Trivy.Source,
+		cfg.Backup.Encryption.Password,
+		cfg.Backup.Retention.MaxBackups,
+		cfg.Backup.Retention.KeepWeekly,
+		cfg.Backup.Retention.KeepMonthly,
+		cfg.Backup.Retention.KeepYearly,
+		cfg.Backup.Retention.MaxTotalSize,
 	)
 	runtimeYAML, err := yaml.Marshal(cfg)
 	if err == nil {
@@ -6744,6 +6937,14 @@ func loadSecrets(path string, cfg *ApplicationConfig) (bool, error) {
 	if err := yaml.Unmarshal(filteredYAML, cfg); err != nil {
 		return false, fmt.Errorf("failed to load secrets file: %w", err)
 	}
+	if strings.HasPrefix(cfg.Backup.Encryption.Password, "enc:v1:") {
+		password, err := secret.DecryptDNSCredential(cfg.Server.Security.EncryptionKey, cfg.Backup.Encryption.Password)
+		if err != nil {
+			cfg.Server.BackupPasswordUnreadable = true
+			return false, fmt.Errorf("failed to decrypt backup encryption password")
+		}
+		cfg.Backup.Encryption.Password = password
+	}
 	if len(dnsKeyFilePaths) > 0 {
 		if cfg.Server.SSL.LetsEncrypt.DNSCredentials == nil {
 			cfg.Server.SSL.LetsEncrypt.DNSCredentials = make(map[string]string)
@@ -6812,20 +7013,28 @@ func saveSecrets(path string, cfg *ApplicationConfig) error {
 	} else if !os.IsNotExist(err) {
 		return fmt.Errorf("read existing secrets file: %w", err)
 	}
+	secretConfig := cloneApplicationConfig(cfg)
+	if secretConfig.Backup.Encryption.Password != "" && !strings.HasPrefix(secretConfig.Backup.Encryption.Password, "enc:v1:") {
+		encrypted, err := secret.EncryptDNSCredential(secretConfig.Server.Security.EncryptionKey, secretConfig.Backup.Encryption.Password)
+		if err != nil {
+			return fmt.Errorf("encrypt backup encryption password")
+		}
+		secretConfig.Backup.Encryption.Password = encrypted
+	}
 	dnsSecrets := dnsCredentialSecrets(cfg.Server.SSL.LetsEncrypt.DNSCredentials)
 	if len(dnsSecrets) > 0 {
 		encrypted, err := secret.EncryptDNSCredentialsMap(cfg.Server.Security.EncryptionKey, dnsSecrets)
 		if err != nil {
 			return fmt.Errorf("encrypt DNS provider credentials: %w", err)
 		}
-		values := secretConfigValues(cfg)
+		values := secretConfigValues(secretConfig)
 		setDottedConfigPath(values, "server.ssl.letsencrypt.dns_credentials", encrypted)
 		mergeConfigValues(secrets, values)
 		for key, value := range encrypted {
 			cfg.Server.SSL.LetsEncrypt.DNSCredentials[key] = value
 		}
 	} else {
-		mergeConfigValues(secrets, secretConfigValues(cfg))
+		mergeConfigValues(secrets, secretConfigValues(secretConfig))
 	}
 	if len(secrets) == 0 {
 		return nil
@@ -6880,6 +7089,56 @@ func SaveSecrets(path string, cfg *ApplicationConfig) error {
 	return saveSecrets(path, cfg)
 }
 
+// RewriteRestoredBackupPassword encrypts a scheduled-backup password into the
+// restored secrets document using the encryption key contained in that backup.
+func RewriteRestoredBackupPassword(configFiles map[string][]byte, secretsData []byte, password string) ([]byte, error) {
+	if strings.TrimSpace(password) == "" {
+		return nil, errors.New("scheduled-backup password is empty")
+	}
+	cfg := DefaultApplicationConfig()
+	if data, ok := configFiles["config/server.yml"]; ok {
+		if err := yaml.Unmarshal(data, cfg); err != nil {
+			return nil, fmt.Errorf("read restored server configuration: %w", err)
+		}
+	}
+	dropIns := make([]string, 0, len(configFiles))
+	for name := range configFiles {
+		if strings.HasPrefix(name, "config/server.d/") {
+			dropIns = append(dropIns, name)
+		}
+	}
+	sort.Strings(dropIns)
+	for _, name := range dropIns {
+		if err := yaml.Unmarshal(configFiles[name], cfg); err != nil {
+			return nil, fmt.Errorf("read restored config drop-in %q: %w", name, err)
+		}
+	}
+	if len(secretsData) > 0 {
+		if err := yaml.Unmarshal(secretsData, cfg); err != nil {
+			return nil, fmt.Errorf("read restored secrets configuration: %w", err)
+		}
+	}
+	encrypted, err := secret.EncryptDNSCredential(cfg.Server.Security.EncryptionKey, password)
+	if err != nil {
+		return nil, fmt.Errorf("encrypt restored backup password")
+	}
+	var secrets map[string]interface{}
+	if len(secretsData) > 0 {
+		if err := yaml.Unmarshal(secretsData, &secrets); err != nil {
+			return nil, fmt.Errorf("read restored secrets document: %w", err)
+		}
+	}
+	if secrets == nil {
+		secrets = make(map[string]interface{})
+	}
+	setDottedConfigPath(secrets, "backup.encryption.password", encrypted)
+	result, err := yaml.Marshal(secrets)
+	if err != nil {
+		return nil, fmt.Errorf("encode restored secrets document: %w", err)
+	}
+	return canonicalizeConfigYAMLData(result)
+}
+
 // NewMetricsToken creates a generated token for one metrics service.
 func NewMetricsToken() (string, error) {
 	return randomBase62Token("mtr_")
@@ -6915,7 +7174,7 @@ func secretConfigValues(cfg *ApplicationConfig) map[string]interface{} {
 		{"server.pages.contact.captcha_secret_key", cfg.Server.Pages.Contact.CaptchaSecretKey},
 		{"server.ssl.letsencrypt.dns_credentials", dnsCredentialSecrets(cfg.Server.SSL.LetsEncrypt.DNSCredentials)},
 		{"data.cve.api_key", cfg.Data.CVE.APIKey},
-		{"server.backup.encryption_password", cfg.Server.Backup.EncryptionPassword},
+		{"backup.encryption.password", cfg.Backup.Encryption.Password},
 		{"metrics.prometheus.token", cfg.Server.Metrics.Prometheus.Token},
 		{"metrics.grafana.token", cfg.Server.Metrics.Grafana.Token},
 		{"metrics.loki.token.pull", cfg.Server.Metrics.Loki.Token.Pull},
@@ -7070,7 +7329,7 @@ func secretPathAllowed(path string) bool {
 		"server.pages.contact.captcha_secret_key",
 		"server.ssl.letsencrypt.dns_credentials",
 		"data.cve.api_key",
-		"server.backup.encryption_password",
+		"backup.encryption.password",
 		"metrics.prometheus.token",
 		"metrics.grafana.token",
 		"metrics.loki.token.pull",

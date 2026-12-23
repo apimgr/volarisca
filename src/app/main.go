@@ -260,6 +260,11 @@ func Run(ctx context.Context, cfg config.ServerConfig) error {
 			return runMaintenanceScheduler(launch.ConfigDir, launch.DataDir, launch.LogDir, launch.MaintenanceTarget)
 		case "data":
 			return runMaintenanceData(launch.ConfigDir, launch.LogDir, launch.MaintenanceTarget)
+		case "config":
+			if launch.MaintenanceTarget != "show" {
+				return config.UsageError{Err: fmt.Errorf("invalid --maintenance config target %q (expected show)", launch.MaintenanceTarget)}
+			}
+			return runMaintenanceConfig(launch)
 		}
 	}
 	if launch.UpdateFound {
@@ -871,7 +876,7 @@ func run(ctx context.Context, options runConfig) error {
 
 	// Handle color flag (auto or any truthy/falsey value); resolveColorSetting also stores the
 	// validated value into colorSetting for getEmoji to consult.
-	resolvedColor, colorErr := resolveOutputColor(color, options.ColorSet, os.Getenv("AIRPORTS_OUTPUT_COLOR"))
+	resolvedColor, colorErr := resolveOutputColor(color, options.ColorSet, os.Getenv("VOLARISCA_OUTPUT_COLOR"))
 	if colorErr != nil {
 		return colorErr
 	}
@@ -1014,7 +1019,7 @@ func run(ctx context.Context, options runConfig) error {
 	if i2PFlagSet {
 		cfg.Server.I2P.Enabled = enableI2P
 	}
-	outputEmojiSetting, err = resolveOutputEmoji(cfg.Output.Emoji, os.Getenv("AIRPORTS_OUTPUT_EMOJI"))
+	outputEmojiSetting, err = resolveOutputEmoji(cfg.Output.Emoji, os.Getenv("VOLARISCA_OUTPUT_EMOJI"))
 	if err != nil {
 		return err
 	}
@@ -2044,10 +2049,87 @@ func printMaintenanceHelp(binaryName string) {
 	writeStdoutln("  token {list|revoke <prefix>}   List or revoke API tokens; list masks server.token")
 	writeStdoutln("  data {export|delete}           Export or delete stored user data")
 	writeStdoutln("  compliance report              Print the compliance summary")
+	writeStdoutln("  config show                    Print merged configuration and source layers (secrets masked)")
 	writeStdoutln("  scheduler history <task>       Show a task's execution history")
 	writeStdoutln("  help                           Show this help")
 	writeStdoutln()
 	writeStdoutln("Sensitive commands require administrator authorization. Destructive operations may require typed confirmation.")
+}
+
+func runMaintenanceConfig(launch config.LaunchConfig) error {
+	defaultConfigDir, _, _ := paths.GetDefaultDirs(ProjectName)
+	configDir := firstNonEmpty(launch.ConfigDir, os.Getenv("CONFIG_DIR"), defaultConfigDir)
+	values, err := config.LoadApplicationConfigForDisplay(configDir)
+	if err != nil {
+		return err
+	}
+	setDisplayOverride(&values, "server.port", launch.Port, "flag: --port")
+	setDisplayOverride(&values, "server.address", launch.Address, "flag: --address")
+	setDisplayOverride(&values, "server.mode", launch.Mode, "flag: --mode")
+	if launch.ColorSet {
+		setDisplayOverride(&values, "output.color", launch.Color, "flag: --color")
+	}
+	if launch.Port == "" {
+		setDisplayOverride(&values, "server.port", os.Getenv("PORT"), "environment: PORT")
+	}
+	if launch.Address == "" {
+		setDisplayOverride(&values, "server.address", os.Getenv("LISTEN"), "environment: LISTEN")
+	}
+	if launch.Mode == "" {
+		setDisplayOverride(&values, "server.mode", os.Getenv("MODE"), "environment: MODE")
+	}
+	if launch.ColorSet {
+		setDisplayOverride(&values, "output.color", launch.Color, "flag: --color")
+	} else if value, ok := os.LookupEnv("VOLARISCA_OUTPUT_COLOR"); ok && value != "" {
+		setDisplayOverride(&values, "output.color", value, "environment: VOLARISCA_OUTPUT_COLOR")
+	}
+	if value := os.Getenv("VOLARISCA_OUTPUT_EMOJI"); value != "" {
+		setDisplayOverride(&values, "output.emoji", value, "environment: VOLARISCA_OUTPUT_EMOJI")
+	}
+	if value := os.Getenv("DOMAIN"); value != "" {
+		setDisplayOverride(&values, "server.fqdn", value, "environment: DOMAIN")
+	}
+	if os.Getenv("NO_COLOR") != "" || strings.EqualFold(os.Getenv("TERM"), "dumb") {
+		setDisplayOverride(&values, "output.color", "off", "environment: NO_COLOR/TERM")
+	}
+	for _, value := range values {
+		writeStdoutf("%s: %s [source: %s]\n", value.Path, value.Value, value.Source)
+	}
+	for _, source := range []struct {
+		name, flagValue, flagName string
+	}{
+		{"CONFIG_DIR", launch.ConfigDir, "--config"},
+		{"DATA_DIR", launch.DataDir, "--data"},
+		{"LOG_DIR", launch.LogDir, "--log"},
+		{"CACHE_DIR", launch.CacheDir, "--cache"},
+		{"BACKUP_DIR", launch.BackupDir, "--backup"},
+		{"DATABASE_DIR", "", ""},
+		{"NO_COLOR", "", ""}, {"TERM", "", ""}, {"DOMAIN", "", ""}, {"HOSTNAME", "", ""},
+		{"PORT", launch.Port, "--port"}, {"LISTEN", launch.Address, "--address"},
+		{"MODE", launch.Mode, "--mode"}, {"TZ", "", ""},
+		{"VOLARISCA_OUTPUT_COLOR", "", ""}, {"VOLARISCA_OUTPUT_EMOJI", "", ""},
+	} {
+		if source.flagValue != "" {
+			writeStdoutf("environment.%s: %s [source: flag: %s]\n", source.name, source.flagValue, source.flagName)
+		} else if value, ok := os.LookupEnv(source.name); ok {
+			writeStdoutf("environment.%s: %s [source: environment]\n", source.name, value)
+		}
+	}
+	return nil
+}
+
+func setDisplayOverride(values *[]config.ConfigDisplayValue, path, override, source string) {
+	if override == "" {
+		return
+	}
+	for index := range *values {
+		if (*values)[index].Path == path {
+			(*values)[index].Value = override
+			(*values)[index].Source = source
+			return
+		}
+	}
+	*values = append(*values, config.ConfigDisplayValue{Path: path, Value: override, Source: source})
 }
 
 func modeChangeAuthorization(elevated, serviceUser bool) (requiresToken bool, err error) {
@@ -2257,7 +2339,7 @@ func runComplianceReport(configDir, logsDir string) error {
 		}
 	}
 	backupEncryption := "not configured"
-	if cfg.Server.Backup.EncryptionPassword != "" {
+	if cfg.Backup.Encryption.Password != "" {
 		backupEncryption = "configured"
 	}
 	transportEncryption := "not configured"
@@ -2333,7 +2415,7 @@ func runComplianceReport(configDir, logsDir string) error {
 	}
 	writeStdoutf("DPO contact: %s\n", dpoStatus)
 	writeStdoutf("CCPA opt-out applicable: %t\n", cfg.Server.Privacy.Data.Sold)
-	writeStdoutf("Backup retention: daily=%d weekly=%d monthly=%d yearly=%d\n", cfg.Server.Backup.Retention.MaxBackups, cfg.Server.Backup.Retention.KeepWeekly, cfg.Server.Backup.Retention.KeepMonthly, cfg.Server.Backup.Retention.KeepYearly)
+	writeStdoutf("Backup retention: daily=%d weekly=%d monthly=%d yearly=%d\n", cfg.Backup.Retention.MaxBackups, cfg.Backup.Retention.KeepWeekly, cfg.Backup.Retention.KeepMonthly, cfg.Backup.Retention.KeepYearly)
 	writeStdoutf("Audit logging: enabled=%t retention=%s categories=configuration:%t,security:%t,backup:%t,server:%t\n",
 		cfg.Server.Logging.Audit.Enabled,
 		firstNonEmpty(cfg.Server.Logging.Audit.Keep, "none"),
@@ -3958,9 +4040,13 @@ func createBackup(fileLocation string, interactive, includeSSL, includeData bool
 func createBackupContext(ctx context.Context, fileLocation string, interactive, includeSSL, includeData bool) error {
 	configDir, dataDir, _ := paths.GetDefaultDirs(ProjectName)
 	cfg := config.GetApplicationConfig()
+	if cfg.Server.BackupPasswordUnreadable {
+		log.Printf("ERROR: scheduled backup refused — backup.password_unreadable")
+		return errors.New("backup.password_unreadable")
+	}
 	snapshotAt := time.Now().UTC()
 
-	password := cfg.Server.Backup.EncryptionPassword
+	password := cfg.Backup.Encryption.Password
 	if password == "" && interactive {
 		var err error
 		password, err = promptBackupPassword("Backup encryption password (leave blank for unencrypted): ")
@@ -3971,10 +4057,10 @@ func createBackupContext(ctx context.Context, fileLocation string, interactive, 
 
 	if cfg.Server.Compliance.IsEnabled() && password == "" {
 		if !interactive {
-			log.Printf("WARN: scheduled backup skipped — a server.compliance standard is enabled but no server.backup.encryption_password is configured")
+			log.Printf("WARN: scheduled backup skipped — a server.compliance standard is enabled but no backup.encryption.password is configured")
 			return nil
 		}
-		return fmt.Errorf("compliance mode requires an encryption password — set server.backup.encryption_password or enter one when prompted")
+		return fmt.Errorf("compliance mode requires an encryption password — set backup.encryption.password or enter one when prompted")
 	}
 
 	backupDir := resolveBackupDir()
@@ -4067,13 +4153,13 @@ func createBackupContext(ctx context.Context, fileLocation string, interactive, 
 
 	maxTotalSize, err := backupMaxTotalSizeBytes(cfg, backupDir)
 	if err != nil {
-		log.Printf("Warning: invalid server.backup.retention.max_total_size: %v", err)
+		log.Printf("Warning: invalid backup.retention.max_total_size: %v", err)
 	}
 	deleted, err := backup.ApplyRetention(backupDir, ProjectName, backup.RetentionConfig{
-		MaxBackups:   cfg.Server.Backup.Retention.MaxBackups,
-		KeepWeekly:   cfg.Server.Backup.Retention.KeepWeekly,
-		KeepMonthly:  cfg.Server.Backup.Retention.KeepMonthly,
-		KeepYearly:   cfg.Server.Backup.Retention.KeepYearly,
+		MaxBackups:   cfg.Backup.Retention.MaxBackups,
+		KeepWeekly:   cfg.Backup.Retention.KeepWeekly,
+		KeepMonthly:  cfg.Backup.Retention.KeepMonthly,
+		KeepYearly:   cfg.Backup.Retention.KeepYearly,
 		MaxTotalSize: maxTotalSize,
 	}, paths.LegacyInternalName)
 	if err != nil {
@@ -4327,7 +4413,7 @@ func createIncrementalBackupAtContext(ctx context.Context, kind string, snapshot
 	configDir, dataDir, _ := paths.GetDefaultDirs(ProjectName)
 	cfg := config.GetApplicationConfig()
 
-	password := cfg.Server.Backup.EncryptionPassword
+	password := cfg.Backup.Encryption.Password
 	if cfg.Server.Compliance.IsEnabled() && password == "" {
 		// Same compliance gate as the full backup (PART 21 "Compliance Mode
 		// Enforcement"); the full-backup task already warns for this run.
@@ -4590,11 +4676,11 @@ func backupPasswordMatchesBase(path, password string) (matched, corrupt bool, er
 	return password == "", false, nil
 }
 
-// backupMaxTotalSizeBytes resolves server.backup.retention.max_total_size
+// backupMaxTotalSizeBytes resolves backup.retention.max_total_size
 // (percent or absolute string) to a byte count via the backup package's
 // parser. Falls back to 0 (disabled) on parse failure.
 func backupMaxTotalSizeBytes(cfg *config.ApplicationConfig, backupDir string) (int64, error) {
-	value := cfg.Server.Backup.Retention.MaxTotalSize
+	value := cfg.Backup.Retention.MaxTotalSize
 	if value == "" {
 		return 0, nil
 	}
@@ -4696,26 +4782,18 @@ func restoreBackupWithAuthorizer(fileLocation string, interactive bool, authoriz
 	if err := authorize(configDir); err != nil {
 		return err
 	}
+	archivePassword, scheduledPassword, err := restorePasswords(fileLocation, interactive, readTerminalPassword)
+	if err != nil {
+		return err
+	}
 
 	writeStdoutf("Restoring from: %s\n", fileLocation)
 
-	password := ""
-	if strings.HasSuffix(fileLocation, ".enc") && interactive {
-		var err error
-		password, err = promptBackupPassword("Backup decryption password: ")
-		if err != nil {
-			return err
-		}
-		if password == "" {
-			return fmt.Errorf("an encrypted backup requires a password; run restore from a terminal to enter it")
-		}
-	}
-
-	err := backup.RestoreBackupArchive(fileLocation, backup.BackupRestoreOptions{
+	err = backup.RestoreBackupArchive(fileLocation, backup.BackupRestoreOptions{
 		ConfigDir:        configDir,
 		DataDir:          dataDir,
 		TLSClientKeyFile: config.GetApplicationConfig().Server.Logging.Syslog.TLSClientKeyFile,
-		Password:         password,
+		Password:         archivePassword,
 		AppVersion:       Version,
 		Limits:           configuredRestoreLimits(config.GetApplicationConfig()),
 		RestoreAppSecrets: func(ctx context.Context, data []byte) error {
@@ -4726,6 +4804,12 @@ func restoreBackupWithAuthorizer(fileLocation string, interactive bool, authoriz
 		},
 		SeedSQLiteToRemote: func(ctx context.Context, snapshot []byte) error {
 			return seedRemoteDatabaseFromSQLite(ctx, config.GetApplicationConfig().Server.Database, dataDir, snapshot)
+		},
+		RewriteSecrets: func(configFiles map[string][]byte, secretsData []byte) ([]byte, error) {
+			if scheduledPassword == "" {
+				return secretsData, nil
+			}
+			return config.RewriteRestoredBackupPassword(configFiles, secretsData, scheduledPassword)
 		},
 	})
 	var mismatch *backup.VersionMismatchWarning
@@ -4753,11 +4837,8 @@ func testBackup(fileLocation string, interactive bool) error {
 	}
 	password := ""
 	if strings.HasSuffix(strings.ToLower(fileLocation), ".enc") {
-		if !interactive || !term.IsTerminal(int(os.Stdin.Fd())) {
-			return fmt.Errorf("encrypted backup test requires an interactive terminal to enter the password")
-		}
 		var err error
-		password, err = promptBackupPassword("Backup decryption password: ")
+		password, err = commandPassword("VOLARISCA_BACKUP_PASSWORD", "Enter backup password: ", interactive, readTerminalPassword)
 		if err != nil {
 			return err
 		}
@@ -4767,6 +4848,76 @@ func testBackup(fileLocation string, interactive bool) error {
 	}
 	writeStdoutf("Backup verified successfully: %s\n", fileLocation)
 	return nil
+}
+
+type passwordReader func(string, int) (string, error)
+
+func readTerminalPassword(prompt string, limit int) (string, error) {
+	if !term.IsTerminal(int(os.Stdin.Fd())) {
+		return "", nil
+	}
+	return promptBackupPassword(prompt)
+}
+
+func commandPassword(envName, prompt string, interactive bool, readInput passwordReader) (string, error) {
+	if value, ok := os.LookupEnv(envName); ok {
+		if strings.TrimSpace(value) == "" {
+			return "", fmt.Errorf("%s is set but empty", envName)
+		}
+		return value, nil
+	}
+	if !interactive {
+		return "", fmt.Errorf("encrypted backup requires %s or an interactive terminal", envName)
+	}
+	if readInput == nil {
+		return "", errors.New("backup password input is unavailable")
+	}
+	value, err := readInput(prompt, 4096)
+	if err != nil {
+		return "", err
+	}
+	if value == "" {
+		return "", fmt.Errorf("encrypted backup requires a non-empty password")
+	}
+	return value, nil
+}
+
+func restorePasswords(fileLocation string, interactive bool, readInput passwordReader) (string, string, error) {
+	if !strings.HasSuffix(strings.ToLower(fileLocation), ".enc") {
+		return "", "", nil
+	}
+	archivePassword, err := commandPassword("VOLARISCA_BACKUP_PASSWORD", "Enter backup password: ", interactive, readInput)
+	if err != nil {
+		return "", "", err
+	}
+	scheduledPassword, ok := os.LookupEnv("VOLARISCA_BACKUP_PASSWORD_NEW")
+	if ok {
+		if strings.TrimSpace(scheduledPassword) == "" {
+			return "", "", errors.New("VOLARISCA_BACKUP_PASSWORD_NEW is set but empty")
+		}
+		return archivePassword, scheduledPassword, nil
+	}
+	if !interactive {
+		return "", "", errors.New("encrypted restore requires VOLARISCA_BACKUP_PASSWORD_NEW or an interactive terminal")
+	}
+	if readInput == nil {
+		return "", "", errors.New("scheduled-backup password input is unavailable")
+	}
+	scheduledPassword, err = readInput("Enter new scheduled-backup password: ", 4096)
+	if err != nil {
+		return "", "", err
+	}
+	if scheduledPassword == "" {
+		return "", "", errors.New("new scheduled-backup password must not be empty")
+	}
+	confirmation, err := readInput("Confirm new scheduled-backup password: ", 4096)
+	if err != nil {
+		return "", "", err
+	}
+	if scheduledPassword != confirmation {
+		return "", "", errors.New("scheduled-backup password confirmation does not match")
+	}
+	return archivePassword, scheduledPassword, nil
 }
 
 // isRunningInContainer reports whether the process runs in an application container.
@@ -5837,7 +5988,7 @@ func resolveOutputColor(value string, flagSet bool, environment string) (string,
 	}
 	enabled, err := config.ParseBool(environment, false)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "WARN: ignoring invalid AIRPORTS_OUTPUT_COLOR value %q; using configuration or automatic output policy\n", environment)
+		fmt.Fprintf(os.Stderr, "WARN: ignoring invalid VOLARISCA_OUTPUT_COLOR value %q; using configuration or automatic output policy\n", environment)
 		return "auto", nil
 	}
 	if enabled {
@@ -5852,7 +6003,7 @@ func resolveOutputEmoji(configured *bool, environment string) (*bool, error) {
 	}
 	enabled, err := config.ParseBool(strings.TrimSpace(environment), false)
 	if err != nil {
-		return nil, fmt.Errorf("invalid AIRPORTS_OUTPUT_EMOJI value %q", environment)
+		return nil, fmt.Errorf("invalid VOLARISCA_OUTPUT_EMOJI value %q", environment)
 	}
 	return &enabled, nil
 }

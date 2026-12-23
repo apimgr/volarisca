@@ -297,6 +297,14 @@ func TestSmallMaintenanceAndDisplayHelpers(t *testing.T) {
 	BuildEpoch = originalEpoch
 }
 
+func TestSetDisplayOverrideAddsMissingKey(t *testing.T) {
+	values := []config.ConfigDisplayValue{{Path: "server.port", Value: "8080", Source: "default"}}
+	setDisplayOverride(&values, "server.fqdn", "example.com", "environment: DOMAIN")
+	if len(values) != 2 || values[1] != (config.ConfigDisplayValue{Path: "server.fqdn", Value: "example.com", Source: "environment: DOMAIN"}) {
+		t.Fatalf("display override values = %+v, want newly added server.fqdn", values)
+	}
+}
+
 func TestLoadUpdateBranchUsesConfigDirectory(t *testing.T) {
 	dir := newMainTestDir(t)
 	t.Setenv("CONFIG_DIR", dir)
@@ -1867,6 +1875,79 @@ func TestRestoreBackupSuccess(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("restoreBackup(%q): unexpected error: %v", archive, err)
 	}
+}
+
+func TestRestorePasswordsUsesEnvironmentWithoutPrompt(t *testing.T) {
+	t.Setenv("VOLARISCA_BACKUP_PASSWORD", "archive-secret")
+	t.Setenv("VOLARISCA_BACKUP_PASSWORD_NEW", "scheduled-secret")
+	called := false
+	archive, scheduled, err := restorePasswords("backup.tar.gz.enc", false, func(string, int) (string, error) {
+		called = true
+		return "", errors.New("unexpected prompt")
+	})
+	if err != nil || called || archive != "archive-secret" || scheduled != "scheduled-secret" {
+		t.Fatalf("restorePasswords() = %q, %q, prompted=%t, err=%v", archive, scheduled, called, err)
+	}
+}
+
+func TestRestorePasswordsRejectsEmptyEnvironmentBeforePrompt(t *testing.T) {
+	t.Setenv("VOLARISCA_BACKUP_PASSWORD", "archive-secret")
+	t.Setenv("VOLARISCA_BACKUP_PASSWORD_NEW", "")
+	called := false
+	if _, _, err := restorePasswords("backup.tar.gz.enc", true, func(string, int) (string, error) {
+		called = true
+		return "unexpected", nil
+	}); err == nil || called {
+		t.Fatalf("empty new password was accepted or prompted: called=%t err=%v", called, err)
+	}
+}
+
+func TestRestorePasswordsInteractiveConfirmation(t *testing.T) {
+	t.Setenv("VOLARISCA_BACKUP_PASSWORD", "archive-secret")
+	unsetEnvForTest(t, "VOLARISCA_BACKUP_PASSWORD_NEW")
+	values := []string{"scheduled-secret", "scheduled-secret"}
+	var prompts []string
+	archive, scheduled, err := restorePasswords("backup.tar.gz.enc", true, func(prompt string, _ int) (string, error) {
+		prompts = append(prompts, prompt)
+		value := values[0]
+		values = values[1:]
+		return value, nil
+	})
+	if err != nil || archive != "archive-secret" || scheduled != "scheduled-secret" {
+		t.Fatalf("restorePasswords() = %q, %q, err=%v", archive, scheduled, err)
+	}
+	if len(prompts) != 2 || prompts[0] != "Enter new scheduled-backup password: " || prompts[1] != "Confirm new scheduled-backup password: " {
+		t.Fatalf("password prompts = %q", prompts)
+	}
+}
+
+func TestRestorePasswordsRejectsMismatchedConfirmationWithoutDisclosure(t *testing.T) {
+	t.Setenv("VOLARISCA_BACKUP_PASSWORD", "archive-secret")
+	unsetEnvForTest(t, "VOLARISCA_BACKUP_PASSWORD_NEW")
+	values := []string{"one-secret", "different-secret"}
+	_, _, err := restorePasswords("backup.tar.gz.enc", true, func(string, int) (string, error) {
+		value := values[0]
+		values = values[1:]
+		return value, nil
+	})
+	if err == nil || strings.Contains(err.Error(), "one-secret") || strings.Contains(err.Error(), "different-secret") {
+		t.Fatalf("mismatched confirmation error = %v", err)
+	}
+}
+
+func unsetEnvForTest(t *testing.T, key string) {
+	t.Helper()
+	value, existed := os.LookupEnv(key)
+	if err := os.Unsetenv(key); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if existed {
+			_ = os.Setenv(key, value)
+		} else {
+			_ = os.Unsetenv(key)
+		}
+	})
 }
 
 // TestCreateBackupDefaultLocationIncrementalStartsAfterFirstFull exercises

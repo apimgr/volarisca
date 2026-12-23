@@ -129,6 +129,8 @@ func TestExtractMaintenanceFlagAndNormalizeSubcommands(t *testing.T) {
 		{"backup test target", []string{"--maintenance", "backup", "test", "/tmp/backup.tar.gz"}, true, "backup", "test /tmp/backup.tar.gz", false, false, nil},
 		{"inline help", []string{"--maintenance=--help", "--version"}, true, "help", "", false, false, []string{"--version"}},
 		{"compliance report", []string{"--maintenance", "compliance", "report"}, true, "compliance", "report", false, false, nil},
+		{"config show", []string{"--maintenance", "config", "show"}, true, "config", "show", false, false, nil},
+		{"config show with config directory", []string{"--maintenance", "config", "show", "--config", "/cfg"}, true, "config", "show", false, false, []string{"--config", "/cfg"}},
 		{"bare maintenance flag", []string{"--maintenance", "--debug"}, false, "", "", false, false, []string{"--maintenance", "--debug"}},
 	}
 	for _, test := range tests {
@@ -139,7 +141,7 @@ func TestExtractMaintenanceFlagAndNormalizeSubcommands(t *testing.T) {
 			}
 		})
 	}
-	for _, action := range []string{"backup", "restore", "update", "mode", "setup", "pgp", "secret", "token", "data", "compliance", "help", "--help"} {
+	for _, action := range []string{"backup", "restore", "update", "mode", "setup", "pgp", "secret", "token", "data", "compliance", "config", "help", "--help"} {
 		if !isMaintenanceAction(action) {
 			t.Errorf("isMaintenanceAction(%q) = false", action)
 		}

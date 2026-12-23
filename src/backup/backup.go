@@ -29,7 +29,7 @@ import (
 // ErrEncryptionRequired is returned by Create when a compliance standard is
 // enabled but no encryption password was supplied, per AI.md PART 21
 // "Compliance Mode Enforcement".
-var ErrEncryptionRequired = errors.New("backup: compliance mode requires an encryption password to be set (server.backup.encryption_password)")
+var ErrEncryptionRequired = errors.New("backup: compliance mode requires an encryption password to be set (backup.encryption.password)")
 
 // ErrDiskFull is returned by Create when the preflight free-space check
 // fails, per AI.md PART 21 "Backup Creation Flow" step 2.
@@ -960,6 +960,10 @@ func extractTarGz(archive []byte, destDir string) (dbPath string, err error) {
 // same protection the project's previous main.go restoreBackup
 // implementation applied. Returns the extracted server.db path if present.
 func extractTarGzTo(archive []byte, mapPath func(name string) (destPath, root string, ok bool)) (dbPath string, err error) {
+	return extractTarGzToWithTransform(archive, mapPath, nil)
+}
+
+func extractTarGzToWithTransform(archive []byte, mapPath func(name string) (destPath, root string, ok bool), transform func(name string, data []byte) ([]byte, error)) (dbPath string, err error) {
 	if err := validateArchiveEntries(archive); err != nil {
 		return "", err
 	}
@@ -1020,9 +1024,23 @@ func extractTarGzTo(archive []byte, mapPath func(name string) (destPath, root st
 			if err != nil {
 				return "", err
 			}
-			if _, err := io.Copy(outFile, tarReader); err != nil {
+			var writeErr error
+			if transform == nil || header.Name != "config/secrets.yml" {
+				_, writeErr = io.Copy(outFile, tarReader)
+			} else {
+				data, readErr := io.ReadAll(tarReader)
+				if readErr != nil {
+					_ = outFile.Close()
+					return "", readErr
+				}
+				data, writeErr = transform(header.Name, data)
+				if writeErr == nil {
+					_, writeErr = outFile.Write(data)
+				}
+			}
+			if writeErr != nil {
 				_ = outFile.Close()
-				return "", err
+				return "", writeErr
 			}
 			if err := outFile.Close(); err != nil {
 				return "", err
@@ -1152,7 +1170,7 @@ func verifySQLiteIntegrity(dbPath string) error {
 	return nil
 }
 
-// RetentionConfig mirrors server.backup.retention per AI.md PART 21
+// RetentionConfig mirrors backup.retention per AI.md PART 21
 // "Backup Retention".
 type RetentionConfig struct {
 	MaxBackups   int
@@ -1445,7 +1463,7 @@ func classifyDate(d time.Time) string {
 	}
 }
 
-// ParseMaxTotalSize parses server.backup.retention.max_total_size ("10%",
+// ParseMaxTotalSize parses backup.retention.max_total_size ("10%",
 // "50G", "500M", a plain byte count, or a falsey value meaning disabled)
 // into an absolute byte count for backupDir's filesystem. Exported for
 // callers (e.g. main.go) that need to convert config's string form into the
@@ -1454,7 +1472,7 @@ func ParseMaxTotalSize(value string, backupDir string) (int64, error) {
 	return parseMaxTotalSize(value, backupDir)
 }
 
-// parseMaxTotalSize parses server.backup.retention.max_total_size ("10%",
+// parseMaxTotalSize parses backup.retention.max_total_size ("10%",
 // "50G", "500M", a plain byte count, or a falsey value meaning disabled)
 // into an absolute byte count for backupDir's filesystem. Percent values
 // resolve against the filesystem/volume containing backupDir.

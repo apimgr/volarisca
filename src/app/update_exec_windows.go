@@ -107,7 +107,7 @@ func startWindowsUpdateService() error {
 
 func execUpdatedBinary(path, version string) error {
 	cmd := exec.Command(path, os.Args[1:]...)
-	cmd.Env = append(os.Environ(), "AIRPORTS_UPDATE_ATTEMPT="+version)
+	cmd.Env = append(os.Environ(), "VOLARISCA_UPDATE_ATTEMPT="+version)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start updated binary: %w", err)
@@ -118,7 +118,7 @@ func execUpdatedBinary(path, version string) error {
 
 func execUpdatedBinaryServer(path, version string) error {
 	cmd := exec.Command(path)
-	cmd.Env = append(os.Environ(), "AIRPORTS_UPDATE_ATTEMPT="+version)
+	cmd.Env = append(os.Environ(), "VOLARISCA_UPDATE_ATTEMPT="+version)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start updated server: %w", err)
@@ -476,7 +476,7 @@ func updateAttemptMatches(dataDir string, pending stagedUpdatePending) bool {
 	if pending.AttemptedVersion == "" {
 		return false
 	}
-	if os.Getenv("AIRPORTS_UPDATE_ATTEMPT") == pending.AttemptedVersion {
+	if os.Getenv("VOLARISCA_UPDATE_ATTEMPT") == pending.AttemptedVersion {
 		return true
 	}
 	if pending.Attempt != pending.AttemptedVersion {

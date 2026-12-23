@@ -4,7 +4,7 @@
     <label class="nav-toggle" for="nav-toggle" aria-label="{{t "nav.open_navigation"}}">☰</label>
     <div class="site-header-actions">
         <a class="site-header-link" href="{{path "/server/preferences"}}" {{if eq .CanonicalURL (printf "%s/server/preferences" .BaseURL)}}aria-current="page"{{end}}>{{t "nav.preferences"}}</a>
-        <form class="theme-toggle-form" method="post" action="{{path "/server/preferences"}}">
+        {{if ne .Page "server_preferences"}}<form class="theme-toggle-form" method="post" action="{{path "/server/preferences"}}">
             <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
             <input type="hidden" name="theme" value="{{nextTheme .Theme}}">
             <button class="theme-button" type="submit" aria-label="{{tf "theme.switch_current" "theme" (themeLabel .Theme)}}" title="{{t "theme.switch"}}">
@@ -20,7 +20,7 @@
                     <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle>
                 </svg>
             </button>
-        </form>
+        </form>{{end}}
     </div>
 {{operatorHTML "header"}}
 {{end}}

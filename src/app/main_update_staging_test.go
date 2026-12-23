@@ -250,7 +250,7 @@ func TestMarkUpdateCandidateReadyRecordsSuccessfulReadiness(t *testing.T) {
 	previousVersion := Version
 	Version = "2.0.0"
 	t.Cleanup(func() { Version = previousVersion })
-	t.Setenv("AIRPORTS_UPDATE_ATTEMPT", Version)
+	t.Setenv("VOLARISCA_UPDATE_ATTEMPT", Version)
 	if err := markUpdateCandidateReady(dataDir); err != nil {
 		t.Fatalf("markUpdateCandidateReady: %v", err)
 	}
@@ -272,7 +272,7 @@ func TestMarkUpdateCandidateReadyIgnoresUnmatchedAttempt(t *testing.T) {
 	previousVersion := Version
 	Version = "2.0.0"
 	t.Cleanup(func() { Version = previousVersion })
-	t.Setenv("AIRPORTS_UPDATE_ATTEMPT", "1.9.0")
+	t.Setenv("VOLARISCA_UPDATE_ATTEMPT", "1.9.0")
 	if err := markUpdateCandidateReady(dataDir); err != nil {
 		t.Fatalf("markUpdateCandidateReady: %v", err)
 	}

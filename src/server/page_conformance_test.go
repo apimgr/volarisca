@@ -112,6 +112,47 @@ func TestDocumentationUIThemeAssets(t *testing.T) {
 	}
 }
 
+func TestTextBrowserDocumentationFallbacks(t *testing.T) {
+	s := contactTestServer(t)
+	for _, testCase := range []struct {
+		path   string
+		want   []string
+		absent []string
+	}{
+		{
+			path:   "/server/docs/swagger",
+			want:   []string{`<table class="data-table">`, "<th scope=\"col\">Method</th>", "<th scope=\"col\">Path</th>", "<th scope=\"col\">Description</th>", "<code>/airports</code>"},
+			absent: []string{`id="swagger-ui"`, "/static/vendor/swagger-ui/"},
+		},
+		{
+			path:   "/server/docs/graphql",
+			want:   []string{`<form method="get" action="/api/v1/server/graphql">`, `name="query"`, "<textarea", "</textarea>"},
+			absent: []string{`id="graphiql"`, "/static/vendor/graphiql/"},
+		},
+	} {
+		t.Run(testCase.path, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, testCase.path, nil)
+			request.RemoteAddr = nextPageTestAddress()
+			request.Header.Set("User-Agent", "Lynx/2.9")
+			response := httptest.NewRecorder()
+			s.router.ServeHTTP(response, request)
+			if response.Code != http.StatusOK || !strings.Contains(response.Header().Get("Content-Type"), "text/html") {
+				t.Fatalf("text-browser response = %d/%q", response.Code, response.Header().Get("Content-Type"))
+			}
+			for _, expected := range testCase.want {
+				if !strings.Contains(response.Body.String(), expected) {
+					t.Errorf("text-browser page is missing %q", expected)
+				}
+			}
+			for _, excluded := range testCase.absent {
+				if strings.Contains(response.Body.String(), excluded) {
+					t.Errorf("text-browser page contains interactive UI marker %q", excluded)
+				}
+			}
+		})
+	}
+}
+
 func TestSharedConfirmDialogMarkup(t *testing.T) {
 	s := contactTestServer(t)
 	response := servePage(t, s, "/server/about")
@@ -147,6 +188,16 @@ func TestServerPageHTMLConformance(t *testing.T) {
 		"/server/security/policy", "/server/security/thanks", "/server/security/report/not-found",
 		"/server/docs/swagger", "/server/docs/graphql",
 	}
+	pageSet := make(map[string]bool, len(pages))
+	for _, path := range pages {
+		pageSet[path] = true
+	}
+	for _, registered := range append(s.registeredHelpPages("en"), s.registeredPreferencePages("en")...) {
+		if !pageSet[registered.Path] {
+			pages = append(pages, registered.Path)
+			pageSet[registered.Path] = true
+		}
+	}
 	for _, path := range pages {
 		t.Run(path, func(t *testing.T) {
 			response := servePage(t, s, path)
@@ -156,7 +207,7 @@ func TestServerPageHTMLConformance(t *testing.T) {
 			if !strings.Contains(response.Header().Get("Content-Type"), "text/html") {
 				t.Fatalf("page content type = %q", response.Header().Get("Content-Type"))
 			}
-			assertPageHTML(t, response.Body.String())
+			assertPageHTML(t, response.Body.String(), path)
 			assertPageBreadcrumb(t, response.Body.String(), path)
 			assertInternalPageLinks(t, s, response.Body.String())
 			if path == "/server/docs/swagger" {
@@ -184,7 +235,7 @@ func TestServerPageHTMLConformance(t *testing.T) {
 			if response.Code != testCase.status {
 				t.Fatalf("error page status = %d, want %d", response.Code, testCase.status)
 			}
-			assertPageHTML(t, response.Body.String())
+			assertPageHTML(t, response.Body.String(), testCase.path)
 			assertInternalPageLinks(t, s, response.Body.String())
 		})
 	}
@@ -197,7 +248,7 @@ func TestServerPageHTMLConformance(t *testing.T) {
 		if response.Code != http.StatusMethodNotAllowed {
 			t.Fatalf("error page status = %d, want %d", response.Code, http.StatusMethodNotAllowed)
 		}
-		assertPageHTML(t, response.Body.String())
+		assertPageHTML(t, response.Body.String(), "/server/about")
 		assertInternalPageLinks(t, s, response.Body.String())
 	})
 	t.Run("operator header fragment", func(t *testing.T) {
@@ -216,7 +267,7 @@ func TestServerPageHTMLConformance(t *testing.T) {
 		if response.Code != http.StatusOK {
 			t.Fatalf("header-fragment page status = %d", response.Code)
 		}
-		assertPageHTML(t, response.Body.String())
+		assertPageHTML(t, response.Body.String(), "/server/about")
 		document, err := xhtml.Parse(strings.NewReader(response.Body.String()))
 		if err != nil {
 			t.Fatalf("parse header-fragment page: %v", err)
@@ -248,7 +299,7 @@ func TestServerPageHTMLConformance(t *testing.T) {
 	})
 	s.config.Server.Privacy.Data.Sold = true
 	privacy := servePage(t, s, "/server/privacy")
-	assertPageHTML(t, privacy.Body.String())
+	assertPageHTML(t, privacy.Body.String(), "/server/privacy")
 	for _, expected := range []string{`href="#ccpa-opt-out"`, `id="ccpa-opt-out"`, `action="/server/ccpa"`, `name="choice" value="opt-out"`, `name="csrf_token"`} {
 		if !strings.Contains(privacy.Body.String(), expected) {
 			t.Errorf("CCPA privacy form is missing %q", expected)
@@ -323,7 +374,7 @@ func servePage(t *testing.T, s *Server, path string) *httptest.ResponseRecorder 
 	return response
 }
 
-func assertPageHTML(t *testing.T, source string) {
+func assertPageHTML(t *testing.T, source, path string) {
 	t.Helper()
 	document, err := xhtml.Parse(strings.NewReader(source))
 	if err != nil {
@@ -391,7 +442,7 @@ func assertPageHTML(t *testing.T, source string) {
 	if body == nil {
 		t.Fatal("page has no body")
 	}
-	assertHeaderChildren(t, pageHeader)
+	assertHeaderChildren(t, pageHeader, path == "/server/preferences")
 	var first []string
 	for child := body.FirstChild; child != nil && len(first) < 2; child = child.NextSibling {
 		if child.Type == xhtml.ElementNode {
@@ -403,7 +454,7 @@ func assertPageHTML(t *testing.T, source string) {
 	}
 }
 
-func assertHeaderChildren(t *testing.T, header *xhtml.Node) {
+func assertHeaderChildren(t *testing.T, header *xhtml.Node, preferencesPage bool) {
 	t.Helper()
 	if header == nil {
 		t.Error("page has no shared header")
@@ -472,8 +523,12 @@ func assertHeaderChildren(t *testing.T, header *xhtml.Node) {
 			t.Errorf("unexpected header action %s.%s", child.Data, attrValue(child, "class"))
 		}
 	}
-	if preferences != 1 || themeForm != 1 {
-		t.Errorf("header actions have %d preferences links and %d theme forms, want one of each", preferences, themeForm)
+	wantThemeForms := 1
+	if preferencesPage {
+		wantThemeForms = 0
+	}
+	if preferences != 1 || themeForm != wantThemeForms {
+		t.Errorf("header actions have %d preferences links and %d theme forms, want one preferences link and %d theme forms", preferences, themeForm, wantThemeForms)
 	}
 }
 

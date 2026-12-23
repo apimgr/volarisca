@@ -18,7 +18,7 @@ import (
 const windowsServiceOwner = -1
 
 func execUpdatedBinary(path, version string) error {
-	env := append(os.Environ(), "AIRPORTS_UPDATE_ATTEMPT="+version)
+	env := append(os.Environ(), "VOLARISCA_UPDATE_ATTEMPT="+version)
 	return syscall.Exec(path, os.Args, env)
 }
 
@@ -47,7 +47,7 @@ func setWindowsOwner(string, int) error {
 }
 
 func execUpdatedBinaryServer(path, version string) error {
-	env := append(os.Environ(), "AIRPORTS_UPDATE_ATTEMPT="+version)
+	env := append(os.Environ(), "VOLARISCA_UPDATE_ATTEMPT="+version)
 	return syscall.Exec(path, []string{path}, env)
 }
 
@@ -225,7 +225,7 @@ func updateAttemptMatches(dataDir string, pending stagedUpdatePending) bool {
 	if pending.AttemptedVersion == "" {
 		return false
 	}
-	if os.Getenv("AIRPORTS_UPDATE_ATTEMPT") == pending.AttemptedVersion {
+	if os.Getenv("VOLARISCA_UPDATE_ATTEMPT") == pending.AttemptedVersion {
 		return true
 	}
 	if pending.Attempt != pending.AttemptedVersion {
