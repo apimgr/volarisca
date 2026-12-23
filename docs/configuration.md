@@ -779,8 +779,8 @@ documented exception and is resolved whenever configuration is loaded.
 | `DEBUG` | Per-run debug flag; `--debug` wins, and `MODE=debug` defaults it on |
 | `PID_FILE` | PID file path; precedence is `--pid`, `PID_FILE`, then platform default; not stored as a config key |
 | `TZ` | Process timezone; defaults to `America/New_York` |
-| `AIRPORTS_OUTPUT_COLOR` | `output.color` for each airports binary (`auto` or a truthy/falsy value); `--color=on` enables color only on a terminal |
-| `AIRPORTS_OUTPUT_EMOJI` | `output.emoji` terminal setting for each airports binary |
+| `VOLARISCA_OUTPUT_COLOR` | `output.color` for each Volarisca binary (`auto` or a truthy/falsy value); `--color=on` enables color only on a terminal |
+| `VOLARISCA_OUTPUT_EMOJI` | `output.emoji` terminal setting for each Volarisca binary |
 
 `DEBUG` set to an empty string counts as unset. `MODE=debug DEBUG=false` selects
 debug mode with debug endpoints disabled. Debug endpoints also require the
@@ -807,9 +807,9 @@ over the default SQLite file path.
 
 | Variable | Read by | Behavior |
 |----------|---------|----------|
-| `AIRPORTS_BACKUP_PASSWORD` | `--maintenance restore`, `--maintenance backup test` | Archive password; never logged |
-| `AIRPORTS_BACKUP_PASSWORD_NEW` | `--maintenance restore` | New scheduled-backup password required by an encrypted restore; never logged |
-| `AIRPORTS_UPDATE_ATTEMPT` | Re-executed update candidate only | Internal updater marker, not an operator setting |
+| `VOLARISCA_BACKUP_PASSWORD` | `--maintenance restore`, `--maintenance backup test` | Archive password; never logged |
+| `VOLARISCA_BACKUP_PASSWORD_NEW` | `--maintenance restore` | New scheduled-backup password required by an encrypted restore; never logged |
+| `VOLARISCA_UPDATE_ATTEMPT` | Re-executed update candidate only | Internal updater marker, not an operator setting |
 
 ### Init-Only Variables (First Run)
 

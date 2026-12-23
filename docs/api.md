@@ -21,6 +21,11 @@ alias is disabled unless `healthz.root.enabled` is true.
 - **Swagger UI**: `/server/docs/swagger`
 - **GraphiQL**: `/server/docs/graphql`
 
+Text browsers receive a server-rendered OpenAPI operation list on the Swagger
+page and a GET query form on the GraphQL page. Standard browsers keep the
+interactive Swagger UI and GraphiQL explorers; both pages also link to their
+plain API endpoints when JavaScript is unavailable.
+
 ## Homepage data
 
 `GET /api/{api_version}/homepage` returns the localized homepage content in the

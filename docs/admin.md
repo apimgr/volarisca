@@ -26,7 +26,7 @@ If you are looking for "how do I log into the admin panel?", there is no answer 
 | Restore | `volarisca --maintenance restore <archive.tar.gz>` |
 | Upgrade | `volarisca --update` or `docker pull` |
 | Check config | Start the server with the intended configuration; invalid settings warn and use defaults, while malformed `server.token` fails closed for authentication and conflicting legacy DNS provider aliases report `config_conflict` in degraded health |
-| Show config | `volarisca --config show` (secrets masked) |
+| Show config | `volarisca --maintenance config show` (merged values with source layers; secrets masked) |
 | Test email | `volarisca --maintenance email test` |
 | Manage Tor | `volarisca --maintenance tor status` |
 

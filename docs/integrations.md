@@ -87,7 +87,7 @@ server:
       challenge: http-01
 ```
 
-## Tor — Hidden Service (required, auto-detected)
+## Tor — Hidden Service (enabled by default)
 
 The binary owns Tor entirely — it generates `torrc`, manages hidden-service keys, and starts/stops the Tor process. The onion service points to a dedicated `127.0.0.1` backend listener, separate from clearnet HTTP. Tor sends each request's circuit token in a required HAProxy PROXY-protocol header; the server uses this trusted metadata to identify Tor traffic and count `tor_requests_total`. A `.onion` Host header alone never establishes Tor identity.
 
@@ -98,9 +98,18 @@ The binary owns Tor entirely — it generates `torrc`, manages hidden-service ke
 | Keys | `{data_dir}/tor/site/hs_ed25519_*` (perms 0600) |
 | Hostname | `{data_dir}/tor/site/hostname` (the `.onion` address) |
 | Backend | Dedicated loopback listener with required PROXY v1 circuit-ID metadata |
-| Enablement | Starts whenever the `tor` binary is found; there is no enable/disable setting |
+| Enablement | `tor.enabled` defaults to `true`; the server starts its managed Tor process when the Tor binary is found. Set `tor.enabled: false` to disable it |
 
-If Tor fails to start the server continues without it; the warning is logged.
+If Tor is not installed, the hidden service is unavailable and the server
+continues. If the managed process fails to start, the server logs the failure
+and continues without the hidden service.
+
+```yaml
+tor:
+  enabled: true
+  # Optional explicit path; otherwise the server searches PATH and known OS paths.
+  binary: ""
+```
 
 ## I2P — Eepsite (optional)
 
