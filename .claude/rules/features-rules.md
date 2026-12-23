@@ -61,8 +61,8 @@
 | Email templates | `{variable}` syntax, `Subject: ...` then `---` then body; embedded defaults in `src/server/template/email/`, overrides in `{config_dir}/template/email/` |
 | Scheduler mechanism | Built-in only, Go `time.Ticker`, cron/`@every`/`@hourly` etc. syntax, state in `server.db`, catch-up window on restart, graceful shutdown (30s) |
 | Built-in tasks | `ssl_renewal` (daily 03:00), `geoip_update` (weekly Sun 03:00), `blocklist_update` (daily 04:00), `security_cleanup` (daily 03:30), `keyserver_retry` (15m), `cve_update` (daily 05:00), `update_check` (daily 06:00), `token_cleanup` (15m), `public_ip_refresh` (startup + 12h), `ip_block_cleanup` (1m), `log_rotation` (daily 00:00 UTC), `backup_daily` (02:00), `backup_hourly` (disabled), `disk_check` (5m), `database_check` (1m), `healthcheck_self` (5m), `health_probe` (30s), `tor_health` (10m when Tor exists), `i2p_health` (10m when enabled) |
-| GeoIP source | `sapics/ip-location-db` MMDB files via CDN (jsdelivr), no API key; downloaded to `{data_dir}/security/geoip`, updated weekly by scheduler; never a sole access gate |
-| GeoIP databases | ASN, Country, City (IPv4+IPv6), WHOIS (derived join of ASN+Country, no separate file) |
+| GeoIP source | `sapics/ip-location-db` MMDB files from GitHub Releases, no API key; downloaded to `{data_dir}/security/geoip`, updated weekly by scheduler; validated by MMDB metadata and known-address lookup, never a sole access gate |
+| GeoIP databases | ASN, Country, and City (IPv4+IPv6); no WHOIS/RDAP registrant database exists |
 | Metrics format/endpoint | Prometheus text exposition via `github.com/prometheus/client_golang`, path `/metrics` (configurable), metrics prefixed `{project_name}_`, optional Bearer token auth |
 | Loki metrics endpoint | Read-only delivery status JSON; log delivery uses the configured outbound Loki sink separately |
 | Remote log sinks | Bounded async queues, retries, redaction, and drop counters; Loki pushes batched JSON over pinned HTTPS or explicitly private HTTP, syslog emits RFC 5424 over UDP/TCP/TLS, and each sink controls debug forwarding separately |
@@ -70,9 +70,9 @@
 | Metrics naming | snake_case, unit suffix (`_seconds`/`_bytes`), counters end `_total`; low-cardinality labels only (never user_id/request_id/IP) |
 | Backup format | `.tar.gz` or `.tar.gz.enc` (AES-256-GCM, Argon2id key derivation); `{project_name}_backup_YYYY-MM-DD[_HHMMSS].tar.gz[.enc]` full + `{project_name}-daily.tar.gz[.enc]` incremental + optional `-hourly` |
 | Backup schedule | `backup_daily` at 02:00 creates a full + daily incremental (first run is full only); `backup_hourly` is disabled by default; retention defaults to `max_backups: 1`, with weekly/monthly/yearly retention disabled |
-| Compliance mode | If any `server.compliance` standard is enabled, backups are BLOCKED until an encryption password is set |
+| Compliance mode | If any `compliance.*` standard is enabled, backups are blocked until an encryption password is set |
 | Restore | `{project_name} --maintenance restore <file>`; verifies checksum/manifest/decrypt before proceeding; requires `server.token` unless DB is empty |
 | Self-update command | `--update [check\|yes\|branch {stable\|beta\|devel}]` (alias `--maintenance update`); default `yes`; `daily`, `rolling`, `dev`, and `development` normalize to `devel`; channels are cumulative (beta ⊇ stable, devel ⊇ beta ⊇ stable); checksum-verified download, platform-specific binary swap + service restart |
-| Update config | `server.update.branch`, `server.update.auto_install` (default false — notify only), `server.update.defer_days` (0-365, gates scheduled task only) |
+| Update config | `update.branch`, `update.auto_install` (default false — notify only), `update.defer_days` (0-365, gates scheduled task only) |
 
 For complete details, see AI.md PART 17, PART 18, PART 19, PART 20, PART 21, PART 22.

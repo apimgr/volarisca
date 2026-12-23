@@ -40,7 +40,7 @@
 - Validate forms with HTML5 attributes first (`required`, `pattern`, `type=email`), `:user-invalid` for zero-JS error styling, inline `aria-describedby` errors on blur
 - Use toast for non-blocking confirmations, modal (native `<dialog>`) for decisions/input/destructive confirmation — never interchange them
 - Render the theme toggle, cookie-consent banner, and site announcement banner server-side so they work with zero JavaScript; JS only removes the reload round-trip
-- Populate `/server/about` and `/server/help` from real IDEA.md content; source `/server/contact` from its `server.contact.*` and `server.pages.contact.*` configuration, and follow the AI.md-defined sources for privacy and terms pages
+- Populate `/server/about` and `/server/help` from real IDEA.md content; source `/server/contact` from its `contact.*` and `page.contact.*` configuration, and follow the AI.md-defined sources for privacy and terms pages
 - Serve `/sitemap.xml` dynamically (homepage priority 1.0, public pages 0.8, never API routes or auth-gated pages)
 - Validate/sanitize any remote-fetched branding image (HTTPS only, block private/loopback/internal IPs, size + MIME-type limits, ≤5 redirects)
 - Keep shared and feature-component CSS tokenized. Use `--color-on-primary` for primary foregrounds and `--color-overlay` for overlays; component custom properties with documented fallbacks are allowed outside `:root`

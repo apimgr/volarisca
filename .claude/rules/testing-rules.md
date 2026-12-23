@@ -26,6 +26,7 @@
 - Test every route with all applicable Accept headers (`text/html`+`text/plain` for frontend; `application/json`+`text/plain` for API) and every `.txt` endpoint
 - Keep `tests/run_tests.sh` Docker-only; it runs `tests/docker.sh` and exits `69` when Docker is missing. `tests/incus.sh` is a separate, developer-invoked full-app check and must not be used as a fallback.
 - Keep `docs/` covering the full shipped surface (browser, CLI, API, config, well-known/discovery) with the 8 required pages (index, installation, configuration, api, cli, security, integrations, development)
+- `docs/translating.md` and `docs/requirements.txt` are also required; without a configured documentation host, `mkdocs build` remains the documentation gate and the missing host is an owner follow-up, not a failed build.
 - Maintain WCAG AA contrast (4.5:1) and both dark/light themes if customizing MkDocs Material colors
 - Route every human-readable string through `t()`/`{{t .Lang key}}`; keep all locale files' keys identical to `en.json` (validated by the i18n tests in `make test`)
 - Support the fallback chain `?lang= → cookie → Accept-Language → en` (web) and `--lang → config → LANG/LC_ALL → en` (CLI/server/agent)

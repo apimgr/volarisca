@@ -35,6 +35,7 @@
 - Keep all 13 `.claude/rules/*.md` files current whenever AI.md is newer, following PART 0's file-to-PART mapping and required section order.
 - Before every topic change, inventory its terms, synonyms, paths, numbers, limits, and rule words across code, tests, docs, configuration, i18n, templates, examples, CI, Makefiles, `.claude` rules, IDEA, TODO, and AI.md. Read every hit, classify it as change or keep with a reason, update every statement of the rule, search again, and account for every remaining hit.
 - Treat `AI.md` as read-only implementation authority; update `IDEA.md` only when project behavior or business logic changes.
+- When an applicable PART is unclear, follow its cross-references and inspect the current source section; log verified AI.md contradictions only in the template-maintainers' inbox, and never place them in project TODO files.
 - Work through each applicable PART in order, including its cross-references, and finish the current task before starting unrelated work.
 - If a required behavior is unclear or conflicts with another spec section, isolate that decision and ask; continue independent work.
 - Remove each resolved `TODO.AI.md` item in the same commit that implements it; preserve unfinished items.

@@ -121,6 +121,11 @@ i18n:
   available_languages: [en, es, fr, ar, de, it, ja, zh]
 ```
 
+`server.address` defaults to `[::]` for dual-stack listening. If the kernel
+does not support IPv6, the server falls back to `0.0.0.0` and logs one warning.
+The bind address is restart-required; change it in the config files, through
+`LISTEN`, or with `--address` before restarting the server.
+
 Only `default_language` and `available_languages` are configurable. `default_language` selects the language for operator email; web requests fall back to English. Internationalization is always enabled, and the language preference cookie is fixed as `lang` with a one-year lifetime.
 
 `url_detection` controls request-aware URL resolution and trusted proxy
@@ -579,7 +584,7 @@ Use Valkey or Redis when rate-limit and cache state needs to be shared across
 instances. For TLS, configure the CA and client certificate/key file names
 under `{config_dir}/ssl/` as required.
 
-`db.cache` is separate from `server.cache`: it is the always-on
+`db.cache` is separate from `cache.*`: it is the always-on
 SQLite mirror for a remote libSQL/Turso primary and is absent for a local
 SQLite primary. There is no `enabled` or `offline_mode` switch. The mirror
 defaults to `{data_dir}/db/cache.db`; its directory and file are restricted to

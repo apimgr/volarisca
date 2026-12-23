@@ -7,7 +7,8 @@
 All operator tasks happen out-of-band via:
 
 - The `volarisca` CLI (service install, backup, restore, update, security report maintenance, config display)
-- `server.yml`, area drop-ins in `yaml.d/`, and the separate `secrets.yml` file
+- `server.yml`, optional operator-named drop-ins in `server.d/`, and the
+  separate `secrets.yml` file
 - The machine's service manager (`systemctl`, `launchctl`, etc.)
 
 If you are looking for "how do I log into the admin panel?", there is no answer — the panel does not exist by design.
@@ -18,9 +19,9 @@ If you are looking for "how do I log into the admin panel?", there is no answer 
 |------|------|
 | Start / stop / restart | `volarisca --service {start,stop,restart}` |
 | View live status | `volarisca --status` |
-| View health | `curl -q -LSsf http://YOUR_SERVER/server/healthz` |
+| View health | `curl -q -LSsf https://YOUR_SERVER/server/healthz` |
 | Tail logs | `journalctl -u volarisca` |
-| Change config | Edit `server.yml` or a relevant file in `yaml.d/`; the server watches for changes |
+| Change config | Edit `server.yml` or a relevant file in `server.d/`; the server watches for changes |
 | Run backup | `volarisca --backup` |
 | Restore | `volarisca --maintenance restore <archive.tar.gz>` |
 | Upgrade | `volarisca --update` or `docker pull` |
@@ -34,16 +35,16 @@ If you are looking for "how do I log into the admin panel?", there is no answer 
 | Path | Contents |
 |------|----------|
 | `{config_dir}/server.yml` | Main config |
-| `{config_dir}/yaml.d/branding.yml` | Public branding, SEO, theme, and operator page content |
+| `{config_dir}/server.d/*.yml` | Optional settings overrides, including branding and page content |
 | `{config_dir}/secrets.yml` | Operator and service tokens, encryption key, SMTP/CAPTCHA secrets |
 | `{config_dir}/ssl/` | TLS certs and keys |
 | `{config_dir}/tor/` | Tor `torrc` (binary owns Tor entirely) |
 | `{data_dir}/security/geoip/` | Downloaded MMDB files |
 | `{data_dir}/tor/` | Tor hostname and hidden-service keys |
-| `{data_dir}/db/sqlite/server.db` | App SQLite database (operational state only — airport data is embedded) |
+| `{data_dir}/db/server.db` | App SQLite database (operational state only — airport data is embedded) |
 | `{log_dir}/access.log` | Request access log |
 | `{log_dir}/error.log` | Error log |
-| `{data_dir}/backups/` | Backup archives |
+| `{backup_dir}` | Backup archives |
 | `{data_dir}/cli/` | Operator-provisioned CLI release binaries and version/checksum manifests |
 
 See [installation.md](./installation.md) for OS-specific default paths.
@@ -53,7 +54,7 @@ See [installation.md](./installation.md) for OS-specific default paths.
 Backups include:
 
 - `server.yml` and `secrets.yml`
-- Configuration area drop-ins under `yaml.d/` (including `branding.yml`)
+- Configuration drop-ins under `server.d/`
 - Branding images in `assets/` and disclosure keys under `security/` when present
 - The SQLite operational DB (`server.db`) when SQLite is configured; a remote
   libSQL database is backed up by its provider and its local mirror is excluded
@@ -72,8 +73,8 @@ database; a remote-database archive supplies application secrets only when the
 remote database has no application data.
 
 ```bash
-volarisca --backup                                    # writes to {data_dir}/backups/
-volarisca --backup /mnt/external/backups/             # custom destination
+volarisca --maintenance backup                        # writes to {backup_dir}
+volarisca --maintenance backup /mnt/external/backup.tar.gz  # custom archive path
 volarisca --maintenance restore /mnt/external/backups/airports-2026-05-15T03-00-00Z.tar.gz
 ```
 
@@ -137,13 +138,10 @@ enabled audit categories, security-report retention, aggregate owner/resource
 counts, recent compliance events, and the last backup time. It also lists
 matrix-derived requirements such as minimum audit retention and the shortest
 specified breach deadline. These are required settings, not proof that the
-corresponding controls are implemented or operating. Configure GDPR residency
-regions with `server.compliance.gdpr_allowed_regions` and the FedRAMP impact
-level with `server.compliance.fedramp_impact_level` (`Low`, `Moderate`, or
-`High`). FedRAMP's US-only residency requirement is reported as a requirement;
-the application cannot verify the hosting provider's physical data location.
-This report is not a certification or an assessment that an external standard
-is met.
+corresponding controls are implemented or operating. FedRAMP's US-only
+residency requirement is reported as a requirement; the application cannot
+verify the hosting provider's physical data location. This report is not a
+certification or an assessment that an external standard is met.
 
 `audit.log` uses JSON Lines. Each entry includes a unique ID, UTC timestamp to
 milliseconds, event, category, severity, actor, result, and a `prev` SHA-256
@@ -236,7 +234,7 @@ The binary includes its own scheduler — **never depend on cron or systemd time
 |-----|--------------|---------|
 | TLS renewal | `0 3 * * *` | Renew certificates within the configured window |
 | GeoIP refresh | `0 3 * * 0` | Weekly ip-location-db update |
-| Public IP refresh | `@every 12h` | Discover one public address per family for URL fallback; also runs at startup and is configurable with `server.scheduler.tasks.public_ip_refresh.schedule` |
+| Public IP refresh | `@every 12h` | Discover one public address per family for URL fallback; also runs at startup and is configurable with `scheduler.public_ip_refresh.schedule` |
 | Blocklist refresh | `0 4 * * *` | Fetch configured blocklists |
 | CVE refresh | `0 5 * * *` | Update vulnerability data |
 | Update check | `0 6 * * *` | Check release metadata |
@@ -247,7 +245,7 @@ The binary includes its own scheduler — **never depend on cron or systemd time
 | Health check | `*/5 * * * *` | Refresh server health state |
 | Tor health | `*/10 * * * *` | Check the configured Tor service |
 
-Schedules and enablement are configurable under `server.scheduler.tasks`.
+Schedules and enablement are configurable under `scheduler.{task}`.
 Inspect recent runs with `volarisca --maintenance scheduler history <task>`;
 this command requires root or the configured `server.token`.
 

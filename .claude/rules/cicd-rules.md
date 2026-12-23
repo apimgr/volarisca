@@ -62,5 +62,6 @@
 | Build matrix targets | linux/darwin/windows/freebsd × amd64/arm64 (8 total); windows adds `.exe` |
 | CLI binary | Only built `if src/client/` exists, output named `{project}-cli-{goos}-{goarch}` |
 | Coverage threshold | 60% minimum, enforced via `go tool cover -func` in CI, build fails below it |
+| Documentation-only changes | Provider workflows skip markdown-only/spec-only changes where supported; do not make a skipped workflow a required check. Local test and lint gates remain required for every task and commit. |
 
 For complete details, see AI.md PART 27.

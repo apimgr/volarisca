@@ -5,7 +5,7 @@ Global airport information API — 48,069 small, medium, and large airports worl
 [![CI](https://github.com/apimgr/volarisca/actions/workflows/ci.yml/badge.svg)](https://github.com/apimgr/volarisca/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/apimgr/volarisca)](https://github.com/apimgr/volarisca/releases)
 [![License](https://img.shields.io/github/license/apimgr/volarisca)](LICENSE.md)
-[![Docs](https://readthedocs.org/projects/apimgr-airports/badge/?version=latest)](https://apimgr-airports.readthedocs.io)
+[![Docs](https://readthedocs.org/projects/apimgr-volarisca/badge/?version=latest)](https://apimgr-volarisca.readthedocs.io)
 [![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker)](https://github.com/apimgr/volarisca/pkgs/container/volarisca)
 
 ## About
@@ -121,7 +121,7 @@ Secrets and generated tokens are stored separately in `secrets.yml`.
 | Setting | Env Var | Default | Description |
 |---------|---------|---------|-------------|
 | `--port` | `PORT` | `80` (container) / auto (non-container) | Listen port |
-| `--address` | `LISTEN` | `0.0.0.0` | Bind address |
+| `--address` | `LISTEN` | `[::]` | Dual-stack bind address; falls back to IPv4 when IPv6 is unavailable |
 | `--mode` | `MODE` | `production` | `development` or `production` |
 | `--debug` | `DEBUG` | `false` | Enable operator-token-protected diagnostics under `/debug/*` |
 | `--config` | — | auto-detected | Config directory containing `server.yml` |
@@ -141,7 +141,7 @@ saves its config.
 
 ## API
 
-Base URL: `http://YOUR_SERVER/api/{api_version}` (`{api_version}` defaults to `v1` and follows `server.api_version` in configuration).
+Base URL: `https://YOUR_SERVER/api/{api_version}` (`{api_version}` defaults to `v1` and follows `server.api_version` in configuration).
 
 ### Airport endpoints
 
@@ -257,19 +257,19 @@ exceed the linked-token limit is refused without changing either owner.
 
 ```bash
 # Health check
-curl -q -LSsf http://YOUR_SERVER/api/{api_version}/server/healthz
+curl -q -LSsf https://YOUR_SERVER/api/{api_version}/server/healthz
 
 # Airport by ICAO code
-curl -q -LSsf http://YOUR_SERVER/api/{api_version}/airports/KJFK
+curl -q -LSsf https://YOUR_SERVER/api/{api_version}/airports/KJFK
 
 # Search
-curl -q -LSsf "http://YOUR_SERVER/api/{api_version}/airports/search?q=Heathrow"
+curl -q -LSsf "https://YOUR_SERVER/api/{api_version}/airports/search?q=Heathrow"
 
 # Nearby airports (50 km radius)
-curl -q -LSsf "http://YOUR_SERVER/api/{api_version}/airports/nearby?lat=40.63&lon=-73.77&radius=50&units=metric"
+curl -q -LSsf "https://YOUR_SERVER/api/{api_version}/airports/nearby?lat=40.63&lon=-73.77&radius=50&units=metric"
 
 # Export as GeoJSON
-curl -q -LSsf -H "Accept: application/geo+json" http://YOUR_SERVER/api/{api_version}/airports
+curl -q -LSsf -H "Accept: application/geo+json" https://YOUR_SERVER/api/{api_version}/airports
 ```
 
 ---

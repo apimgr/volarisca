@@ -41,6 +41,7 @@
 | Binary naming | Server `{project_name}`, Client `{project_name}-cli`; UA hardcoded `{project_name}[-cli]/{version}` |
 | Shared flags (all binaries) | `--help`, `--version`, `--shell`, `--debug`, `--color {auto\|on\|off}`, `--lang` |
 | Server flags | `--mode`, `--config`, `--data`, `--cache`, `--log`, `--backup`, `--pid`, `--address`, `--port`, `--baseurl`, `--status`, `--service`, `--daemon`, `--maintenance`, `--update` |
+| Listener defaults | Native default port is a persisted random unused `64xxx` port; application containers default to port 80. `--port 0` is invalid and never enables OS-assigned-port behavior; default address is `[::]` with an IPv4 fallback when IPv6 is unavailable. |
 | Server has no subcommands | Uses stdlib `flag` package, not cobra/viper |
 | Client uses cobra/viper | Multi-command CLI; TUI via bubbletea, GUI via native toolkit |
 | Env var fallbacks | `--config`→`CONFIG_DIR`, `--data`→`DATA_DIR`, `--log`→`LOG_DIR`, `--pid`→`PID_FILE`, `--port`→`PORT`, `--address`→`LISTEN`, `--mode`→`MODE`, plus `DATABASE_DIR`, `BACKUP_DIR` |

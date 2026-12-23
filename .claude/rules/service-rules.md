@@ -28,6 +28,7 @@
 - Document any permanent-root exception in both the service file and IDEA.md, explaining why privilege drop is not possible
 
 - Windows Task Scheduler integration only starts the application at logon; application status and health use the server's own status/health behavior.
+- Windows services use `NT SERVICE\\{internal_name}` as a Virtual Service Account; do not create a separate Windows service user or apply Unix privilege-drop logic.
 
 ## Key Rules Summary
 

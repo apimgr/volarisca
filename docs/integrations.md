@@ -29,14 +29,16 @@ The city data source requires the visible DB-IP attribution on `/server/about`:
 [IP Geolocation by DB-IP](https://db-ip.com/).
 
 GeoIP failure never blocks a request; private and internal addresses are not
-looked up. There is no `server.geoip.enabled` setting. The scheduler task only
-controls database refreshes, not lookup or policy behavior.
+looked up. GeoIP lookup and policy are always active; there is no enable
+setting. `scheduler.geoip_update` controls database refreshes, not lookup or
+policy behavior.
 
 ## Blocklists and vulnerability data
 
 Blocklists fail open and never prevent startup. The built-in FireHOL level 1
-IP list is active when `server.security.blocklists.enabled` is true; operators
-can add HTTPS IP or domain lists through `extra_sources`. Sources download on
+IP list is active when `security.blocklists.enabled` is true; operators can
+add HTTPS IP or domain lists through `security.blocklists.extra_sources`.
+Sources download on
 startup when no usable copy exists, even when scheduled refresh is disabled;
 then they refresh daily by default. Each source has its own freshness marker
 and health check; after 72
@@ -108,10 +110,9 @@ configured provider and exposes its status through `/server/healthz`. The I2P ad
 available on the help page while the eepsite is enabled and running. I2P
 requests use HTTP over the overlay and do not receive TLS redirects or HSTS.
 
-Configuration is available through `server.i2p` in
-`{config_dir}/yaml.d/i2p.yml`
-drop-in and the `--i2p` option. `I2P_ENABLED` seeds `server.i2p.enabled` only
-when the configuration is first created; `--i2p` applies at every start. The
+Configuration uses `i2p.*` keys in `server.yml` or an operator-chosen
+`server.d/*.yml` drop-in. `I2P_ENABLED` seeds `i2p.enabled` only when the
+configuration is first created; there is no `--i2p` flag. The
 server uses `{config_dir}/i2p/` for generated provider configuration and
 `{data_dir}/i2p/` for runtime data and destination keys.
 
@@ -142,26 +143,23 @@ version, CLI binary versions and checksums, and public origins for
 `volarisca-cli` and other programmatic clients. The CLI uses it to verify each
 candidate server URL and accepts only a document whose `data.name` is
 `volarisca`. Tor and I2P addresses appear only when that overlay is enabled and
-its `server.tor.expose` or `server.i2p.expose` setting is true.
+its `tor.expose` or `i2p.expose` setting is true.
 
 ## SMTP — Outbound Email (optional)
 
 Used for operator notifications (e.g., backup failure alerts) and delivery of public contact-form submissions. Auto-detected when SMTP config is present.
 
 ```yaml
-server:
-  notifications:
-    email:
-      smtp:
-        host: smtp.example.com
-        port: 587
-        username: user@example.com
-        tls: auto
-      from:
-        email: volarisca@example.com
+notify:
+  email:
+    smtp_host: smtp.example.com
+    smtp_port: 587
+    smtp_username: user@example.com
+    smtp_tls: auto
+    from_email: volarisca@example.com
 ```
 
-Store `server.notifications.email.smtp.password` in `secrets.yml`. SMTP
+Store `notify.email.smtp_password` in `secrets.yml`. SMTP
 settings may also use the documented `SMTP_*` environment variables.
 
 This project has no login accounts, so transactional email (signup, password reset) does not exist. Anonymous owner identities are managed with owner tokens and do not use email login.
@@ -169,7 +167,7 @@ This project has no login accounts, so transactional email (signup, password res
 ## Outbound Webhooks
 
 Webhook destinations are configured per notification role under
-`server.contact.{admin,security,abuse,general}.webhooks`; an empty role-specific
+`contact.{admin,security,abuse,general}.webhooks_*`; an empty role-specific
 transport follows the same fallback order as its email recipient. Supported
 adapters are `telegram`, `discord`, `slack`, `mattermost`, `pushover`, `gotify`,
 and `generic`. The `generic` adapter sends JSON containing the role, event,

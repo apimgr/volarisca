@@ -23,6 +23,7 @@
 - Embed third-party datasets only with publisher, retrieval/version, checksum, license, and transformation provenance.
 - Keep the fixed directory exceptions `src/paths/` and `src/server/metrics/` when implementing the mandated project layout.
 - Keep Windows user-mode runtime paths under the user's profile; system-mode private paths under ProgramData receive only the service, SYSTEM, and Administrators ACL.
+- Resolve `{plist_name}` from stable `internal_org` and `internal_name`; never derive it from a later visible project rename.
 - Review the exact license and integration obligations before adding dependencies; attribution alone does not satisfy GPL-family distribution obligations.
 - Resolve `{project_name}` and `{project_org}` in this order: `IDEA.md` project variables, Git remote, then directory path. Never infer a rename from the repository slug once IDEA.md defines the value.
 - Keep `{internal_name}` stable after first setup; change it only for an explicitly directed repository/org rename or a fork's first setup.

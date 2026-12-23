@@ -41,6 +41,7 @@
 | Base images | Builder `casjaysdev/go:latest`; runtime `alpine:latest` |
 | Binary path | `/usr/local/bin/{project_name}` |
 | Container paths | `/config/{project_name}/` (config, ssl/, tor/); `/data/{project_name}/` (uploads, cache, tor/); `/data/db/sqlite/server.db`; `/data/log/{project_name}/`; `/data/backups/{project_name}/` |
+| SQLite directory override | The container sets `DATABASE_DIR=/data/db/sqlite`; native default remains `{data_dir}/db/`. `DATABASE_DIR` is an every-start override and `db.url` takes precedence over the SQLite path. |
 | Privilege drop | No Dockerfile user/group setup; binary starts with container privileges, creates its service user/directories, binds privileged ports, then drops privileges |
 | Healthcheck | `CMD /usr/local/bin/{project_name} --status \|\| exit 1` |
 | Ports | Internal always `80`; prod `172.17.0.1:64xxx:80`; dev `64xxx:80` |

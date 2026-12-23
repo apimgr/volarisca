@@ -14,7 +14,7 @@ Versioned routes are canonical. The operational aliases `/api/swagger`,
 redirect. `/api/autodiscover` is unversioned by design. Debug endpoints exist
 only under `/debug/*` and are not part of the API surface.
 Data-shaped resource routes remain versioned. The optional root `/healthz`
-alias is disabled unless `server.healthz.root.enabled` is true.
+alias is disabled unless `healthz.root.enabled` is true.
 
 ## Interactive Documentation
 
@@ -576,7 +576,7 @@ email, and a global window; content checks reject markup, blocked terms/domains,
 and disallowed links. The response does not disclose which content rule failed.
 
 The DPO endpoint returns `name`, `email`, and an absolute `privacy_url`. Its
-email uses `server.contact.dpo.email`, then `server.contact.general.email`;
+email uses `contact.dpo.email`, then `contact.general.email`;
 it never falls back to the private admin address. Security report status is
 available only at the emailed `/server/security/report/{tracking_id}` link
 and has no API mirror. The one-shot token is removed before access and
@@ -697,7 +697,7 @@ max-age=30`; the schema exposes no authenticated reads or mutations.
 GET /api/autodiscover
 ```
 
-Unversioned. Returns the standard `{"ok":true,"data":...}` envelope. `data` contains only `name`, `version`, `api.current_version`, `cli_versions` (platform entries with `version` and `sha256`), `cli_min_version`, and `urls` (public origins, with the current request origin first). It may contain `onion` or `i2p` only when the corresponding overlay is enabled and its `server.tor.expose` or `server.i2p.expose` setting is true. It does not publish server settings or an endpoint map.
+Unversioned. Returns the standard `{"ok":true,"data":...}` envelope. `data` contains only `name`, `version`, `api.current_version`, `cli_versions` (platform entries with `version` and `sha256`), `cli_min_version`, and `urls` (public origins, with the current request origin first). It may contain `onion` or `i2p` only when the corresponding overlay is enabled and its `tor.expose` or `i2p.expose` setting is true. It does not publish server settings or an endpoint map.
 
 ## Metrics
 
@@ -718,8 +718,8 @@ remote endpoint details.
 
 When debug mode is enabled, diagnostics are mounted only under `/debug/*`.
 Every debug route requires the operator token from `server.token`. The route
-set includes the custom diagnostics, pprof routes when `server.debug.pprof` is
-enabled, and `/vars` when `server.debug.runtime_endpoints` is enabled.
+set includes the custom diagnostics, pprof routes when `debug.pprof` is
+enabled, and `/vars` when `debug.runtime_endpoints` is enabled.
 
 ## Model Context Protocol
 

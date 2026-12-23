@@ -34,7 +34,7 @@
 
 - Serve `/server/healthz` (HTML/text/JSON via content negotiation) and
   `/api/{api_version}/server/healthz` (JSON default); mount `/healthz` as the
-  exact same handler only when `server.healthz.root.enabled: true`
+  exact same handler only when `healthz.root.enabled: true`
 - Keep the health response field order fixed: project → status → version/build
   → runtime → features → checks → stats; extend via IDEA.md, never reinvent
 - Follow SemVer strictly for stable releases (MAJOR.breaking, MINOR.feature,
@@ -75,7 +75,7 @@
 
 | Area | Rule |
 |------|------|
-| Health endpoints | `/server/healthz` (HTML/text/JSON), `/api/{api_version}/server/healthz` (JSON), `/api/healthz` (unversioned alias), optional `/healthz` root alias — same handler, no redirects |
+| Health endpoints | `/server/healthz` (HTML/text/JSON), `/api/{api_version}/server/healthz` (JSON), `/api/healthz` (unversioned alias), optional `/healthz` root alias when `healthz.root.enabled` is true — same handler, no redirects |
 | Health field order | project, status, version/build, uptime/mode/timestamp, features, checks, stats — app-specific fields extend, never replace |
 | Health security | Only `ok`/`error`/aggregate counts/public version info; never credentials, DB strings, paths, internal IPs |
 | Versioning scheme | Stable: `MAJOR.MINOR.PATCH` (start at `1.0.0`); Beta: `YYYYMMDDHHMMSS-beta`; Daily: `YYYYMMDDHHMMSS` |

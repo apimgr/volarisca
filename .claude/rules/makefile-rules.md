@@ -24,6 +24,7 @@ The Makefile has exactly six targets: `build`, `test`, `release`, `docker`, `cle
 
 - `build` removes old artifacts and builds debug binaries for the local platform and all eight supported platforms in one `casjaysdev/go:latest` container. Keep symbols and DWARF, disable optimization/inlining with `-gcflags "all=-N -l"`, and do not use `-trimpath` or `-s -w`.
 - `test` runs Docker quality gates, vulnerability scanning, tests with the coverage floor, then `tests/run_tests.sh`.
+- The test coverage floor is 60%; the target writes coverage under the project-scoped temporary directory and runs the binary checks after unit tests pass.
 - `release` builds stripped production binaries into `$PROJECT_TMP_DIR/go/release/`, creates the source archive and checksums, and never tags, pushes, or publishes.
 - `docker` builds and loads the local-platform image, then checks it with `tests/image.sh`; it never pushes.
 - `clean` removes only `$PROJECT_TMP_DIR/go/bin/` and `$PROJECT_TMP_DIR/go/release/`.

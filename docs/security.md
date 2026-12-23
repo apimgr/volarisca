@@ -47,7 +47,7 @@ Volarisca is a public, read-only airport reference API. There are **no login acc
 | Health and status | 120 requests | 60 seconds | Per IP, or per valid bearer token |
 | Global ceiling | 240 requests | 60 seconds | Per IP, or per valid bearer token |
 
-Rate-limit values are configured in `server.yml` under `server.rate_limit`. The
+Rate-limit values are configured in `server.yml` under `limit.*`. The
 limiter is always enabled. Failed authentication attempts remain counted by IP.
 Rate-limit response headers report the applicable bucket; `Retry-After` is sent
 when a request is rejected.
@@ -212,7 +212,7 @@ terms for good-faith research that follows the policy. Operators can replace
 the default Markdown through `web.security.policy`.
 
 Security report bodies use the project PGP key when available and otherwise
-the configured `server.security.encryption_key`; contact details always use
+the configured `security.encryption_key`; contact details always use
 AES-256-GCM with that encryption key. When SMTP is configured, the operator
 notification contains the encrypted report payload and the researcher receives
 a private status link with a token that permits one status-page use per day.

@@ -18,7 +18,7 @@
 - Cast user-controlled content to `template.HTML`, or inline untrusted SVG/XML/HTML in templates
 - Use system Tor/i2pd or hardcode Tor ports (9050/9051) — the server owns a dedicated Tor process; an explicitly enabled I2P service owns a dedicated i2pd process or SAM session
 - Fail server startup because no Tor binary is available or Tor fails to bootstrap — the required Tor integration is auto-detected and best-effort at runtime
-- Create I2P state, ports, config, or SAM sessions while I2P is disabled — I2P is opt-in and defaults off
+- Create I2P state, ports, config, or SAM sessions while I2P is disabled — I2P defaults off outside application containers and on inside them
 - Forward Tor hidden-service traffic to the clearnet listener — Tor requires a separate loopback PROXY-protocol backend; I2P uses a separate plain loopback backend
 
 ## CRITICAL - ALWAYS DO
@@ -34,7 +34,7 @@
 - Send all mandatory security headers (CSP, HSTS when SSL on, X-Content-Type-Options, Permissions-Policy, etc.) on every response
 - Start a dedicated Tor child process when a Tor binary is found (inherits the server's dropped-privilege user), store its data under `{data_dir}/tor/`, and log absence/failure at INFO/WARN — never ERROR/fatal
 - Send Tor hidden-service traffic through its dedicated PROXY-protocol loopback listener; use the exported circuit ID as `tor:{circuit_id}` and never expose loopback as the visitor IP
-- Keep I2P disabled by default; allocate no port or state unless explicitly enabled, prefer managed i2pd over an external SAM bridge, and log unavailable providers as a warning while continuing startup
+- Keep I2P disabled by default outside application containers and enabled by default inside them; allocate no port or state unless `i2p.enabled` resolves true, prefer managed i2pd over an external SAM bridge, and log unavailable providers as a warning while continuing startup
 - For I2P, persist the destination under `{data_dir}/i2p/site/`, regenerate managed i2pd `tunnels.conf` at startup, enforce 0700 directories/0600 keys, and use a separate plain loopback backend with no PROXY header
 - Never route a destination supplied by an inbound Tor visitor through the app's outbound Tor client
 - Keep the audit log append-only and hash-chained during data-subject deletion; entries retain their original opaque subject ID, while owner records, tokens, resources, and every identity mapping are deleted or anonymized as AI.md PART 11 specifies
@@ -62,13 +62,13 @@
 | Auth identity rules | constant-time compares; identical auth error msg+timing; opaque external IDs; never echo credentials |
 | Security headers | `X-Content-Type-Options`, `X-Frame-Options`, `CSP`, `Permissions-Policy`, `Referrer-Policy`, HSTS (SSL only), `Reporting-Endpoints`/`Report-To`/`NEL` |
 | CSP default | `default-src 'self'`, `script-src 'self'` (no inline), `object-src 'none'`, report to `/api/{api_version}/server/reports/csp` |
-| Secrets | Generated HMAC secrets and rotation rows in `server.db` `app_secrets`; credentials, including `server.security.encryption_key`, at rest in `secrets.yml`; never logged/returned via API |
+| Secrets | Generated HMAC secrets and rotation rows in `server.db` `app_secrets`; credentials, including `security.encryption_key`, at rest in `secrets.yml`; never logged/returned via API |
 | Security webhooks | Summary-only payloads; never transmit ciphertext or contact details; full encrypted report body may be emailed only to the explicitly configured security email |
 | Log files | `access.log`(apache), `server.log`(text), `error.log`(text), `audit.log`(json only, tamper-evident, append-only), `security.log`(fail2ban), `auth.log`(syslog) |
 | Log levels | `info` normal ops, `warn` failed/recoverable, `error` needs attention, `critical` security incidents/server failure |
 | Remote logging | Bounded async delivery queue; redact before enqueue; never block requests; syslog uses RFC5424 and supports UDP/TCP/TLS; Loki push is distinct from PART 20's read-only delivery-status endpoint |
 | Log rotation defaults | access.log monthly; audit.log daily; all others weekly,50MB; `keep: none` by default |
-| Compliance standards | gdpr/ccpa/hipaa/soc2/pci_dss/iso27001/fedramp/lgpd/pipeda/appi/pdpa — all disabled by default, enable individually |
+| Compliance standards | `compliance.gdpr`, `ccpa`, `hipaa`, `soc2`, `pci_dss`, `iso27001`, `fedramp`, `lgpd`, `pipeda`, `appi`, `pdpa` — all disabled by default, enable individually |
 | Tor hidden service | Always enabled if `tor` binary found; v3 onion; `.onion:{virtual_port}` → dedicated loopback PROXY listener, never the clearnet port |
 | Tor process | Dedicated, isolated from system Tor; control on `127.0.0.1:auto`; runs as server's (dropped-privilege) user; dies with server |
 | Tor library | `github.com/cretz/bine` (pure Go, CGO_ENABLED=0 compatible) |

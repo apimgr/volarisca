@@ -53,7 +53,7 @@
 |------|------|
 | Config files/location | `server.yml`, ordered `server.d/` drop-ins, and `secrets.yml` (never `.yaml`); root `/etc/{internal_org}/{internal_name}/`, user `~/.config/{internal_org}/{internal_name}/`; auto-migrate legacy `server.yaml` → `server.yml` on startup |
 | Env var classes | Every-start variables include `NO_COLOR`, `TERM`, `DOMAIN`, `PORT`, `LISTEN`, `MODE`, `DEBUG`, `PID_FILE`, `TZ`, output settings, and directory variables (`CONFIG_DIR`, `DATA_DIR`, `LOG_DIR`, `DATABASE_DIR`, `BACKUP_DIR`, `CACHE_DIR`); init-only variables include `APPLICATION_*`, database seeds (`DB_*`, `DATABASE_URL`, deprecated `DATABASE_DRIVER`), cache seeds (`CACHE_*`), `I2P_ENABLED`, and `SMTP_*`; `DATABASE_DIR` is every-start; backup passwords are command-scoped |
-| Port default | Random unused port 64000-64999 on first run, then persisted; port 80/443 auto-enable Let's Encrypt/SSL; port 0 = OS-assigned |
+| Port default | Random unused port 64000-64999 on first run, then persisted; container default is 80; port `0` is invalid and never requests an OS-assigned port; port 443 auto-enables SSL/Let's Encrypt |
 | Six operational states | Production, Production+Debug, Development, Development+Debug, Debug with diagnostics off, Debug with diagnostics on — see AI.md PART 6 behavior tables |
 | Config precedence | `--mode` > `MODE` > `server.mode` > default; `--debug` > `DEBUG` > debug-mode default > false; general configuration follows the file/environment/flag order above |
 | Config validation | Missing, null, empty, and invalid layer values fall through to the next lower layer; warn once and continue startup |

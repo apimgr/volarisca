@@ -35,7 +35,7 @@ Running `volarisca` with no flags starts the server in the foreground, creating 
 | `--backup DIR` | — | Backup directory (default: OS-standard backup dir) |
 | `--pid FILE` | `PID_FILE` | PID file path (default: OS-standard PID path) |
 | `--port PORT` | `PORT` | Override listen port (default: random 64000-64999, persisted after first run) |
-| `--address ADDR` | `LISTEN` | Listen address (default: `0.0.0.0`) |
+| `--address ADDR` | `LISTEN` | Listen address (default: `[::]`, with an IPv4 fallback if IPv6 is unavailable) |
 | `--baseurl PATH` | — | URL path prefix the router mounts under (default: `/`) |
 | `--mode MODE` | `MODE` | `debug`, `development`, or `production`; debug mode enables the debug facilities described below |
 | `--daemon` | — | Detach from the terminal and run as a background daemon |
@@ -82,9 +82,10 @@ volarisca --update branch NAME  # set update branch (stable, beta, devel; daily/
 
 ### CLI Binary Downloads
 
-The server reads release files from `{data_dir}/cli/` (or
-`cli.binary_download.dir` in `yaml.d/maintenance.yml`). Provision the matching
-CLI binaries plus `version.txt` and `sha256.txt` there from a release. The
+The server reads release files from `{data_dir}/cli/` (or the directory set by
+`cli.binary_download.dir` in `server.yml` or an operator-chosen `server.d/*.yml`
+drop-in). Provision the matching CLI binaries plus `version.txt` and
+`sha256.txt` there from a release. The
 server recomputes checksums before advertising or serving a binary;
 `/api/autodiscover` lists each verified platform's version and SHA-256.
 Downloads from `/cli/binaries/volarisca-cli-{os}-{arch}` are public by default;
