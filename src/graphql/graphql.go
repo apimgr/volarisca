@@ -82,7 +82,7 @@ type errorMessage struct {
 // error instead of panicking.
 func QueryHandler(src AirportSource, geo GeoIPSource, options ...QueryOptions) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=60")
+		w.Header().Set("Cache-Control", "public, max-age=30")
 		w.Header().Set("Vary", "Cookie, Accept-Language")
 		var configured QueryOptions
 		if len(options) > 0 {

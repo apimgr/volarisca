@@ -5,11 +5,48 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
 	"time"
+
+	commonretry "github.com/apimgr/volarisca/src/common/retry"
 )
+
+func TestWebhookRetryClassification(t *testing.T) {
+	for _, status := range []int{408, 429, 500, 501, 502, 503, 504, 599} {
+		if !isWebhookRetryable(&commonretry.HTTPStatusError{Status: status}) {
+			t.Errorf("status %d should be retryable for webhooks", status)
+		}
+	}
+	for _, status := range []int{http.StatusBadRequest, http.StatusUnauthorized, http.StatusNotFound} {
+		if isWebhookRetryable(&commonretry.HTTPStatusError{Status: status}) {
+			t.Errorf("status %d should be final for webhooks", status)
+		}
+	}
+	for _, status := range []int{408, 429, 502, 503, 504} {
+		if retryable, _ := commonretry.IsRetryable(&commonretry.HTTPStatusError{Status: status}); !retryable {
+			t.Errorf("shared status %d should be retryable", status)
+		}
+	}
+	for _, status := range []int{500, 501} {
+		if retryable, _ := commonretry.IsRetryable(&commonretry.HTTPStatusError{Status: status}); retryable {
+			t.Errorf("shared status %d should be final", status)
+		}
+	}
+}
+
+func TestWebhookRetryWaitHonorsLongerRetryAfter(t *testing.T) {
+	defaultWait := webhookRetryDelays[0]
+	if got := webhookRetryWait(&commonretry.HTTPStatusError{Status: http.StatusServiceUnavailable, RetryAfter: defaultWait / 2}, 0); got != defaultWait {
+		t.Fatalf("short Retry-After wait = %s, want schedule wait %s", got, defaultWait)
+	}
+	want := 2 * time.Hour
+	if got := webhookRetryWait(&commonretry.HTTPStatusError{Status: http.StatusServiceUnavailable, RetryAfter: want}, 0); got != want {
+		t.Fatalf("long Retry-After wait = %s, want %s", got, want)
+	}
+}
 
 func TestBuildWebhookRequestAdapters(t *testing.T) {
 	message := WebhookMessage{

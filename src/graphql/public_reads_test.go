@@ -83,8 +83,8 @@ func TestGraphQLCachePolicySeparatesCallerAndLanguageVariants(t *testing.T) {
 		{name: "caller geoip", query: `{ geoipCaller { ip } }`, wantPolicy: "private, no-store"},
 		{name: "nearby implicit ip", query: `{ geoipAirportsNearby { radius } }`, wantPolicy: "private, no-store"},
 		{name: "nearby empty variable ip", query: `query Nearby($ip: String) { geoipAirportsNearby(ip: $ip) { radius } }`, variables: map[string]interface{}{"ip": ""}, wantPolicy: "private, no-store"},
-		{name: "nearby explicit ip", query: `{ geoipAirportsNearby(ip: "203.0.113.9") { radius } }`, wantPolicy: "public, max-age=60"},
-		{name: "public airport", query: `{ airport(ident: "KJFK") { icao } }`, wantPolicy: "public, max-age=60"},
+		{name: "nearby explicit ip", query: `{ geoipAirportsNearby(ip: "203.0.113.9") { radius } }`, wantPolicy: "public, max-age=30"},
+		{name: "public airport", query: `{ airport(ident: "KJFK") { icao } }`, wantPolicy: "public, max-age=30"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			body, err := json.Marshal(map[string]interface{}{"query": test.query, "variables": test.variables})
@@ -157,8 +157,8 @@ func TestQueryHandlerGetMissingQueryAndMutationAreRejected(t *testing.T) {
 			if got := recorder.Header().Get("Content-Type"); got != test.wantType {
 				t.Fatalf("Content-Type = %q, want %q", got, test.wantType)
 			}
-			if got := recorder.Header().Get("Cache-Control"); got != "public, max-age=60" {
-				t.Fatalf("Cache-Control = %q, want public max-age=60", got)
+			if got := recorder.Header().Get("Cache-Control"); got != "public, max-age=30" {
+				t.Fatalf("Cache-Control = %q, want public max-age=30", got)
 			}
 		})
 	}

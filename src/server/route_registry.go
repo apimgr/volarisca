@@ -101,6 +101,14 @@ func (registry *routeRegistry) OpenAPIRoutes(apiBase string) []swaggerpkg.OpenAP
 	})
 }
 
+// OpenAPIRouteSuperset returns every non-internal API route for the embedded
+// OpenAPI document, including operations hidden from public documentation.
+func (registry *routeRegistry) OpenAPIRouteSuperset(apiBase string) []swaggerpkg.OpenAPIRoute {
+	return registry.surfaceRoutes(apiBase, func(route Route) bool {
+		return !route.Internal
+	})
+}
+
 // MCPRoutes returns every tool candidate, including routes hidden from the
 // public documentation surface, while excluding service and internal routes.
 func (registry *routeRegistry) MCPRoutes(apiBase string) []swaggerpkg.OpenAPIRoute {

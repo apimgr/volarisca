@@ -31,9 +31,9 @@ func runMaintenanceToken(configDir, logsDir, rawArgs string) (resultErr error) {
 	}
 	if len(args) == 0 {
 		if cfg.Server.Token == "" {
-			fmt.Println("server.token: not configured")
+			writeStdoutln("server.token: not configured")
 		} else {
-			fmt.Printf("server.token: %s\n", maskOperatorToken(cfg.Server.Token))
+			writeStdoutf("server.token: %s\n", maskOperatorToken(cfg.Server.Token))
 		}
 		return nil
 	}
@@ -82,7 +82,10 @@ func runMaintenanceToken(configDir, logsDir, rawArgs string) (resultErr error) {
 				return err
 			}
 		}
-		return writer.Flush()
+		if err := writer.Flush(); err != nil {
+			return OutputWriteError{Err: err}
+		}
+		return nil
 	case "revoke":
 		if len(args) < 2 || len(args) > 3 || (len(args) == 3 && args[2] != "--yes") {
 			return errors.New("usage: --maintenance token revoke <prefix> [--yes]")
@@ -132,9 +135,9 @@ func runMaintenanceToken(configDir, logsDir, rawArgs string) (resultErr error) {
 			return err
 		}
 		if selected.Kind == "primary" {
-			fmt.Printf("Deleted owner %s and all associated tokens and resources.\n", selected.OwnerID)
+			writeStdoutf("Deleted owner %s and all associated tokens and resources.\n", selected.OwnerID)
 		} else {
-			fmt.Printf("Revoked token prefix %s for owner %s.\n", prefix, selected.OwnerID)
+			writeStdoutf("Revoked token prefix %s for owner %s.\n", prefix, selected.OwnerID)
 		}
 		return nil
 	default:

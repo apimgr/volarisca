@@ -19,7 +19,7 @@ import (
 func (s *Server) handleGetAirports(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	if limit <= 0 || limit > 1000 {
+	if limit <= 0 || limit > 250 {
 		limit = 250
 	}
 	if page < 1 {
@@ -156,8 +156,8 @@ func (s *Server) handleSearchAirports(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query().Get("q")
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	if limit <= 0 || limit > 1000 {
-		limit = 50
+	if limit <= 0 || limit > 250 {
+		limit = 250
 	}
 	if page < 1 {
 		page = 1

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/apimgr/volarisca/src/client/gui"
 	"github.com/apimgr/volarisca/src/client/tui"
@@ -89,6 +91,29 @@ func TestClientRetriesTransientHTTPFailures(t *testing.T) {
 	body, err := c.get(context.Background(), server.URL, nil)
 	if err != nil || string(body) != `{"ok":true}` || attempts != 2 {
 		t.Fatalf("retry GET = (%q, %v), attempts=%d; want successful second attempt", body, err, attempts)
+	}
+}
+
+func TestClientPreservesFinalRetryResponseWhenDeadlinePreventsRetry(t *testing.T) {
+	attempts := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		attempts++
+		http.Error(w, "maintenance details", http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+
+	c := newClient(server.URL, "", "en")
+	c.http = server.Client()
+	c.retryCount = 2
+	c.retryDelay = time.Second
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	body, err := c.get(ctx, server.URL, nil)
+	if err == nil || !strings.Contains(err.Error(), "503") || !strings.Contains(err.Error(), "maintenance details") {
+		t.Fatalf("get error = %v, want status and final response body", err)
+	}
+	if !strings.Contains(string(body), "maintenance details") || attempts != 1 {
+		t.Fatalf("get body = %q, attempts=%d; want final response body without a retry", body, attempts)
 	}
 }
 
@@ -695,7 +720,7 @@ func TestCLILimitDefaultPrecedenceAndValidation(t *testing.T) {
 	if got := cliLimitDefault(cfg); got != 35 {
 		t.Fatalf("configured search limit = %d, want 35", got)
 	}
-	cfg.Defaults.Limit = 1001
+	cfg.Defaults.Limit = 251
 	applyCLIDefaults(cfg)
 	if got := cliLimitDefault(cfg); got != 20 {
 		t.Fatalf("invalid configured search limit = %d, want default 20", got)
@@ -1072,7 +1097,9 @@ func TestPrintResult(t *testing.T) {
 // binary name and required server option.
 func TestPrintUsage(t *testing.T) {
 	var buf bytes.Buffer
-	printUsage(&buf, "volarisca-cli", "en")
+	if err := printUsage(&buf, "volarisca-cli", "en"); err != nil {
+		t.Fatalf("printUsage: %v", err)
+	}
 	out := buf.String()
 	if !strings.Contains(out, "volarisca-cli") {
 		t.Error("printUsage output missing binary name")
@@ -1082,6 +1109,17 @@ func TestPrintUsage(t *testing.T) {
 	}
 	if !strings.Contains(out, "search") || !strings.Contains(out, "nearby") || !strings.Contains(out, "metar") {
 		t.Error("printUsage output missing documented commands")
+	}
+	if !strings.Contains(out, "Exit Codes") || !strings.HasSuffix(out, "78  configuration cannot be used\n") {
+		t.Error("printUsage output is missing its final exit-code block")
+	}
+}
+
+func TestPrintUsageReturnsStdoutWriteFailure(t *testing.T) {
+	err := printUsage(failingWriter{err: fmt.Errorf("closed pipe")}, "volarisca-cli", "en")
+	var outputErr *stdoutWriteError
+	if !errors.As(err, &outputErr) {
+		t.Fatalf("printUsage error = %v, want stdout write error", err)
 	}
 }
 
@@ -1097,3 +1135,16 @@ func TestPrintResultJSONRoundTrip(t *testing.T) {
 		t.Errorf("printResult: unexpected error: %v", err)
 	}
 }
+
+func TestWriteStdoutReturnsOutputFailure(t *testing.T) {
+	want := fmt.Errorf("closed pipe")
+	err := writeStdout(failingWriter{err: want}, []byte("requested output"))
+	var outputErr *stdoutWriteError
+	if !errors.As(err, &outputErr) || !errors.Is(err, want) {
+		t.Fatalf("writeStdout error = %v, want wrapped stdout write error", err)
+	}
+}
+
+type failingWriter struct{ err error }
+
+func (writer failingWriter) Write([]byte) (int, error) { return 0, writer.err }

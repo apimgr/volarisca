@@ -186,9 +186,7 @@ func exportSecurityReport(database db.Handle, trackingID, outputPath string, cfg
 		return fmt.Errorf("build encrypted security report notification: %w", err)
 	}
 	if outputPath == "-" {
-		if _, err := os.Stdout.Write(message); err != nil {
-			return fmt.Errorf("write encrypted security report notification: %w", err)
-		}
+		writeStdout(message)
 	} else {
 		file, err := os.OpenFile(outputPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 		if err != nil {
@@ -275,7 +273,7 @@ func listSecurityReports(database db.Handle, status string) error {
 		if err := rows.Scan(&trackingID, &reportStatus, &severity, &component, &createdAt, &updatedAt); err != nil {
 			return fmt.Errorf("read security report: %w", err)
 		}
-		fmt.Printf("%s\t%s\t%s\t%s\t%s\t%s\n", trackingID, reportStatus, severity, component, createdAt, updatedAt)
+		writeStdoutf("%s\t%s\t%s\t%s\t%s\t%s\n", trackingID, reportStatus, severity, component, createdAt, updatedAt)
 	}
 	return rows.Err()
 }
@@ -290,7 +288,7 @@ func showSecurityReport(database db.Handle, trackingID string) error {
 	if err != nil {
 		return fmt.Errorf("show security report: %w", err)
 	}
-	fmt.Printf("tracking_id: %s\nstatus: %s\nseverity: %s\ncomponent: %s\ncreated_at: %s\nupdated_at: %s\nresearcher_comment: %s\ndisclosure_date: %s\ncredit_preference: %s\n", trackingID, status, severity, component, createdAt, updatedAt, comment, disclosureDate, creditPreference)
+	writeStdoutf("tracking_id: %s\nstatus: %s\nseverity: %s\ncomponent: %s\ncreated_at: %s\nupdated_at: %s\nresearcher_comment: %s\ndisclosure_date: %s\ncredit_preference: %s\n", trackingID, status, severity, component, createdAt, updatedAt, comment, disclosureDate, creditPreference)
 	return nil
 }
 

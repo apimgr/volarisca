@@ -117,8 +117,8 @@ func HandleEscalation(action string) error {
 			"you do not have administrator access, contact your system administrator", action)
 	}
 
-	fmt.Printf("%s requires administrator privileges.\n", action)
-	fmt.Print("Re-run elevated now? [Y/n] ")
+	fmt.Fprintf(os.Stderr, "%s requires administrator privileges.\n", action)
+	fmt.Fprint(os.Stderr, "Re-run elevated now? [Y/n] ")
 
 	var response string
 	_, _ = fmt.Scanln(&response)

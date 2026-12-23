@@ -2,6 +2,7 @@ package shellcompl
 
 import (
 	"bytes"
+	"io"
 	"strings"
 	"testing"
 )
@@ -93,8 +94,8 @@ func TestHandle(t *testing.T) {
 	t.Run("completions-unsupported-shell", func(t *testing.T) {
 		var out, errOut bytes.Buffer
 		code := HandleShellCompletion(&out, &errOut, "completions", "tcsh", "volarisca-cli", commands, flags)
-		if code != 1 {
-			t.Errorf("code = %d, want 1", code)
+		if code != 2 {
+			t.Errorf("code = %d, want 2", code)
 		}
 		if !strings.Contains(errOut.String(), "unsupported shell") {
 			t.Errorf("errOut = %q, want unsupported shell message", errOut.String())
@@ -115,8 +116,8 @@ func TestHandle(t *testing.T) {
 	t.Run("init-unsupported-shell", func(t *testing.T) {
 		var out, errOut bytes.Buffer
 		code := HandleShellCompletion(&out, &errOut, "init", "tcsh", "volarisca-cli", commands, flags)
-		if code != 1 {
-			t.Errorf("code = %d, want 1", code)
+		if code != 2 {
+			t.Errorf("code = %d, want 2", code)
 		}
 		if !strings.Contains(errOut.String(), "unsupported shell") {
 			t.Errorf("errOut = %q, want unsupported shell message", errOut.String())
@@ -137,8 +138,8 @@ func TestHandle(t *testing.T) {
 	t.Run("unknown-subcommand", func(t *testing.T) {
 		var out, errOut bytes.Buffer
 		code := HandleShellCompletion(&out, &errOut, "frobnicate", "", "volarisca-cli", commands, flags)
-		if code != 1 {
-			t.Errorf("code = %d, want 1", code)
+		if code != 2 {
+			t.Errorf("code = %d, want 2", code)
 		}
 		if !strings.Contains(errOut.String(), "Usage") {
 			t.Errorf("errOut = %q, want usage message", errOut.String())
@@ -157,6 +158,21 @@ func TestHandle(t *testing.T) {
 		}
 	})
 }
+
+func TestHandleShellCompletionWriteFailure(t *testing.T) {
+	var errOut bytes.Buffer
+	code := HandleShellCompletion(failingWriter{}, &errOut, "init", "bash", "volarisca-cli", nil, nil)
+	if code != 74 {
+		t.Fatalf("code = %d, want 74", code)
+	}
+	if !strings.Contains(errOut.String(), "cannot write to standard output") {
+		t.Fatalf("stderr = %q, want stdout write error", errOut.String())
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
 
 // Covers GenerateInit for every supported shell plus the unsupported-shell
 // error path.
@@ -205,9 +221,9 @@ func TestGenerateCompletions(t *testing.T) {
 		{"bash", false, []string{"_volarisca_cli_completions()", "complete -F", "compgen -W"}},
 		{"zsh", false, []string{"#compdef volarisca-cli", "_describe 'command'"}},
 		{"fish", false, []string{"complete -c volarisca-cli -n '__fish_use_subcommand' -a 'search'", "complete -c volarisca-cli -l 'debug'"}},
-		{"sh", false, []string{"POSIX shell completion", "search get nearby --debug --config"}},
-		{"dash", false, []string{"POSIX shell completion"}},
-		{"ksh", false, []string{"POSIX shell completion"}},
+		{"sh", true, nil},
+		{"dash", true, nil},
+		{"ksh", true, nil},
 		{"powershell", false, []string{"Register-ArgumentCompleter", "'search'"}},
 		{"pwsh", false, []string{"Register-ArgumentCompleter"}},
 		{"tcsh", true, nil},

@@ -134,8 +134,8 @@ func runMaintenancePGP(configDir, logsDir, rawArgs string) (resultErr error) {
 			if err != nil {
 				return fmt.Errorf("read public key: %w", err)
 			}
-			_, err = os.Stdout.Write(content)
-			return err
+			writeStdout(content)
+			return nil
 		case "private":
 			if len(args) != 3 {
 				return errors.New("usage: --maintenance pgp export private <path>")

@@ -89,6 +89,7 @@ func (s *Server) requiredPrivacyCookies() map[string]bool {
 	return map[string]bool{
 		name: true, consentCookieName: true, ccpaOptOutCookieName: true,
 		ownerTokenCookieName: true, ownerTokenLegacyCookieName: true,
+		ownerTokenPreviousLegacyCookieName: true,
 	}
 }
 

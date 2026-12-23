@@ -3,6 +3,8 @@ package config
 import (
 	"bytes"
 	"encoding/base64"
+	"errors"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -15,6 +17,30 @@ import (
 	"github.com/apimgr/volarisca/src/paths"
 	"gopkg.in/yaml.v3"
 )
+
+func TestWriteConfigProgressReturnsStdoutFailure(t *testing.T) {
+	want := errors.New("closed pipe")
+	err := writeConfigProgressTo(failedConfigWriter{err: want}, "migration complete\n")
+	var outputErr OutputWriteError
+	if !errors.As(err, &outputErr) || !errors.Is(err, want) {
+		t.Fatalf("writeConfigProgressTo error = %v, want wrapped stdout failure", err)
+	}
+}
+
+type failedConfigWriter struct{ err error }
+
+func (writer failedConfigWriter) Write([]byte) (int, error) { return 0, writer.err }
+
+func TestWriteConfigProgressDetectsShortWrite(t *testing.T) {
+	err := writeConfigProgressTo(shortConfigWriter{}, "migration complete\n")
+	if !errors.Is(err, io.ErrShortWrite) {
+		t.Fatalf("writeConfigProgressTo error = %v, want short write", err)
+	}
+}
+
+type shortConfigWriter struct{}
+
+func (shortConfigWriter) Write([]byte) (int, error) { return 1, nil }
 
 // newTestDir creates a private directory in the project-scoped OS temp tree.
 func newTestDir(t *testing.T) string {
@@ -908,7 +934,10 @@ func TestMigrateYamlToYml(t *testing.T) {
 		if err := os.WriteFile(yamlPath, []byte("server:\n  port: \"1\"\n"), 0o644); err != nil {
 			t.Fatalf("WriteFile: %v", err)
 		}
-		got := migrateYamlToYml(yamlPath)
+		got, err := migrateYamlToYml(yamlPath)
+		if err != nil {
+			t.Fatalf("migrateYamlToYml: %v", err)
+		}
 		want := filepath.Join(dir, "a.yml")
 		if got != want {
 			t.Errorf("migrateYamlToYml = %q, want %q", got, want)
@@ -930,7 +959,10 @@ func TestMigrateYamlToYml(t *testing.T) {
 		if err := os.WriteFile(yamlPath, []byte("server:\n  port: \"stale\"\n"), 0o644); err != nil {
 			t.Fatalf("WriteFile: %v", err)
 		}
-		got := migrateYamlToYml(yamlPath)
+		got, err := migrateYamlToYml(yamlPath)
+		if err != nil {
+			t.Fatalf("migrateYamlToYml: %v", err)
+		}
 		if got != ymlPath {
 			t.Errorf("migrateYamlToYml = %q, want %q", got, ymlPath)
 		}
@@ -942,7 +974,10 @@ func TestMigrateYamlToYml(t *testing.T) {
 
 	t.Run("yml-passthrough-no-yaml-sibling", func(t *testing.T) {
 		ymlPath := filepath.Join(dir, "c.yml")
-		got := migrateYamlToYml(ymlPath)
+		got, err := migrateYamlToYml(ymlPath)
+		if err != nil {
+			t.Fatalf("migrateYamlToYml: %v", err)
+		}
 		if got != ymlPath {
 			t.Errorf("migrateYamlToYml = %q, want %q", got, ymlPath)
 		}
@@ -956,7 +991,10 @@ func TestMigrateYamlToYml(t *testing.T) {
 		}
 		// Request the .yml path directly - since it doesn't exist but the
 		// .yaml sibling does, it should be renamed into place.
-		got := migrateYamlToYml(ymlPath)
+		got, err := migrateYamlToYml(ymlPath)
+		if err != nil {
+			t.Fatalf("migrateYamlToYml: %v", err)
+		}
 		if got != ymlPath {
 			t.Errorf("migrateYamlToYml = %q, want %q", got, ymlPath)
 		}

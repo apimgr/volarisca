@@ -236,7 +236,7 @@ func InstallUserService() error {
 }
 
 func printUserServiceUnavailable() {
-	fmt.Printf("No user service is available on %s. Start the server with '%s --daemon' or ask an administrator to install the system service.\n", runtime.GOOS, appName)
+	fmt.Fprintf(os.Stderr, "No user service is available on %s. Start the server with '%s --daemon' or ask an administrator to install the system service.\n", runtime.GOOS, appName)
 }
 
 func installUserSystemdService() error {
@@ -279,7 +279,7 @@ WantedBy=default.target
 	if err := exec.Command("systemctl", "--user", "enable", "--now", appName+".service").Run(); err != nil {
 		return fmt.Errorf("enable and start user service: %w", err)
 	}
-	fmt.Printf("User service installed and started at: %s\n", unitPath)
+	serviceStdoutf("User service installed and started at: %s\n", unitPath)
 	return nil
 }
 
@@ -331,7 +331,7 @@ func installUserLaunchdService() error {
 	if err := exec.Command("launchctl", "bootstrap", "gui/"+user.Uid, plistPath).Run(); err != nil {
 		return fmt.Errorf("start user LaunchAgent: %w", err)
 	}
-	fmt.Printf("User service installed and started at: %s\n", plistPath)
+	serviceStdoutf("User service installed and started at: %s\n", plistPath)
 	return nil
 }
 
@@ -350,7 +350,7 @@ func installUserTaskSchedulerTask() error {
 	if err := exec.Command("schtasks.exe", "/Run", "/TN", appName).Run(); err != nil {
 		return fmt.Errorf("start user logon task: %w", err)
 	}
-	fmt.Printf("User logon task installed and started: %s\n", appName)
+	serviceStdoutf("User logon task installed and started: %s\n", appName)
 	return nil
 }
 
@@ -450,11 +450,11 @@ func UserServiceAction(action string) error {
 // UninstallUserService removes the current account's service and its data after confirmation.
 func UninstallUserService() error {
 	if !confirmUninstall() {
-		fmt.Println("Uninstall cancelled.")
+		serviceStdoutln("Uninstall cancelled.")
 		return nil
 	}
 	if err := UserServiceAction("disable"); err != nil {
-		fmt.Printf("Warning: could not stop user service: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Warning: could not stop user service: %v\n", err)
 	}
 	if runtime.GOOS == "windows" {
 		if err := exec.Command("schtasks.exe", "/Delete", "/TN", appName, "/F").Run(); err != nil {
@@ -477,7 +477,7 @@ func UninstallUserService() error {
 	if err := removeUserServiceData(); err != nil {
 		return err
 	}
-	fmt.Println("User service uninstalled. Delete the binary manually if no longer needed.")
+	serviceStdoutln("User service uninstalled. Delete the binary manually if no longer needed.")
 	return nil
 }
 
@@ -549,7 +549,7 @@ func escapeSystemdExecPath(path string) string {
 // [y/N] confirmation before any destructive action is taken.
 func UninstallSystemService() error {
 	if !confirmUninstall() {
-		fmt.Println("Uninstall cancelled.")
+		serviceStdoutln("Uninstall cancelled.")
 		return nil
 	}
 
@@ -582,16 +582,16 @@ func UninstallSystemService() error {
 
 	removeAllData()
 	binPath := GetSystemServiceBinaryPath()
-	fmt.Println()
-	fmt.Printf("Config, data, cache, log, and backup directories, the PID file, and the %q system user/group have been removed.\n", appName)
-	fmt.Printf("The binary at %s was left in place — remove it manually if no longer needed.\n", binPath)
+	serviceStdoutln()
+	serviceStdoutf("Config, data, cache, log, and backup directories, the PID file, and the %q system user/group have been removed.\n", appName)
+	serviceStdoutf("The binary at %s was left in place — remove it manually if no longer needed.\n", binPath)
 
 	return nil
 }
 
 // confirmUninstall prompts the operator for explicit [y/N] confirmation.
 func confirmUninstall() bool {
-	fmt.Print("This will delete ALL data, configs, and the system user. Continue? [y/N] ")
+	fmt.Fprint(os.Stderr, "This will delete ALL data, configs, and the system user. Continue? [y/N] ")
 	reader := bufio.NewReader(os.Stdin)
 	line, err := reader.ReadString('\n')
 	if err != nil {
@@ -615,15 +615,15 @@ func removeAllData() {
 			continue
 		}
 		if err := os.RemoveAll(dir); err != nil && !os.IsNotExist(err) {
-			fmt.Printf("warning: failed to remove %s: %v\n", dir, err)
+			fmt.Fprintf(os.Stderr, "Warning: failed to remove %s: %v\n", dir, err)
 		}
 	}
 	if err := os.Remove(pidFile); err != nil && !os.IsNotExist(err) {
-		fmt.Printf("warning: failed to remove %s: %v\n", pidFile, err)
+		fmt.Fprintf(os.Stderr, "Warning: failed to remove %s: %v\n", pidFile, err)
 	}
 
 	if err := DeleteSystemUser(); err != nil {
-		fmt.Printf("warning: failed to remove system user/group: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Warning: failed to remove system user/group: %v\n", err)
 	}
 }
 
@@ -948,14 +948,14 @@ WantedBy=multi-user.target
 		return fmt.Errorf("failed to enable service: %w", err)
 	}
 
-	fmt.Printf("Service installed at: %s\n", servicePath)
-	fmt.Printf("Binary installed at: %s\n", binaryPath)
-	fmt.Println()
-	fmt.Println("To start the service:")
-	fmt.Printf("  sudo systemctl start %s\n", appName)
-	fmt.Println()
-	fmt.Println("To check status:")
-	fmt.Printf("  sudo systemctl status %s\n", appName)
+	serviceStdoutf("Service installed at: %s\n", servicePath)
+	serviceStdoutf("Binary installed at: %s\n", binaryPath)
+	serviceStdoutln()
+	serviceStdoutln("To start the service:")
+	serviceStdoutf("  sudo systemctl start %s\n", appName)
+	serviceStdoutln()
+	serviceStdoutln("To check status:")
+	serviceStdoutf("  sudo systemctl status %s\n", appName)
 
 	return nil
 }
@@ -978,7 +978,7 @@ func uninstallSystemd() error {
 	// Reload systemd
 	_ = exec.Command("systemctl", "daemon-reload").Run()
 
-	fmt.Printf("Service uninstalled: %s\n", servicePath)
+	serviceStdoutf("Service uninstalled: %s\n", servicePath)
 	return nil
 }
 
@@ -1032,10 +1032,10 @@ start_pre() {
 		return fmt.Errorf("failed to enable OpenRC service: %w", err)
 	}
 
-	fmt.Printf("OpenRC service installed at: %s\n", scriptPath)
-	fmt.Println()
-	fmt.Println("To start the service:")
-	fmt.Printf("  rc-service %s start\n", appName)
+	serviceStdoutf("OpenRC service installed at: %s\n", scriptPath)
+	serviceStdoutln()
+	serviceStdoutln("To start the service:")
+	serviceStdoutf("  rc-service %s start\n", appName)
 
 	return nil
 }
@@ -1051,7 +1051,7 @@ func uninstallOpenRC() error {
 		return fmt.Errorf("failed to remove OpenRC script: %w", err)
 	}
 
-	fmt.Printf("OpenRC service uninstalled: %s\n", scriptPath)
+	serviceStdoutf("OpenRC service uninstalled: %s\n", scriptPath)
 	return nil
 }
 
@@ -1120,10 +1120,10 @@ esac
 		}
 	}
 
-	fmt.Printf("SysVinit script installed at: %s\n", scriptPath)
-	fmt.Println()
-	fmt.Println("To start the service:")
-	fmt.Printf("  service %s start\n", appName)
+	serviceStdoutf("SysVinit script installed at: %s\n", scriptPath)
+	serviceStdoutln()
+	serviceStdoutln("To start the service:")
+	serviceStdoutf("  service %s start\n", appName)
 
 	return nil
 }
@@ -1145,7 +1145,7 @@ func uninstallSysVinit() error {
 		return fmt.Errorf("failed to remove SysVinit script: %w", err)
 	}
 
-	fmt.Printf("SysVinit service uninstalled: %s\n", scriptPath)
+	serviceStdoutf("SysVinit service uninstalled: %s\n", scriptPath)
 	return nil
 }
 
@@ -1200,7 +1200,7 @@ exec svlogd -tt %s
 		return fmt.Errorf("failed to link runit service directory: %w", err)
 	}
 
-	fmt.Printf("Runit service installed at: %s\n", svDir)
+	serviceStdoutf("Runit service installed at: %s\n", svDir)
 	return nil
 }
 
@@ -1218,7 +1218,7 @@ func uninstallRunit() error {
 	// Remove service directory
 	_ = os.RemoveAll(svDir)
 
-	fmt.Printf("Runit service uninstalled\n")
+	serviceStdoutf("Runit service uninstalled\n")
 	return nil
 }
 
@@ -1246,7 +1246,7 @@ func installS6() error {
 	if err := enableS6(); err != nil {
 		return err
 	}
-	fmt.Printf("s6 service installed at: %s\n", svDir)
+	serviceStdoutf("s6 service installed at: %s\n", svDir)
 	return nil
 }
 
@@ -1299,7 +1299,7 @@ func uninstallS6() error {
 	if err := os.RemoveAll(svDir); err != nil {
 		return fmt.Errorf("failed to remove s6 service directory: %w", err)
 	}
-	fmt.Println("s6 service uninstalled")
+	serviceStdoutln("s6 service uninstalled")
 	return nil
 }
 
@@ -1361,10 +1361,10 @@ func installLaunchd() error {
 		}
 	}
 
-	fmt.Printf("LaunchDaemon installed at: %s\n", plistPath)
-	fmt.Println()
-	fmt.Println("To load the service:")
-	fmt.Printf("  sudo launchctl load %s\n", plistPath)
+	serviceStdoutf("LaunchDaemon installed at: %s\n", plistPath)
+	serviceStdoutln()
+	serviceStdoutln("To load the service:")
+	serviceStdoutf("  sudo launchctl load %s\n", plistPath)
 
 	return nil
 }
@@ -1381,7 +1381,7 @@ func uninstallLaunchd() error {
 		return fmt.Errorf("failed to remove plist file: %w", err)
 	}
 
-	fmt.Printf("LaunchDaemon uninstalled\n")
+	serviceStdoutf("LaunchDaemon uninstalled\n")
 	return nil
 }
 
@@ -1423,10 +1423,10 @@ func installWindows() error {
 		return fmt.Errorf("failed to create Windows service: %w", err)
 	}
 
-	fmt.Printf("Windows service '%s' installed under %s\n", appName, windowsVSA)
-	fmt.Println()
-	fmt.Println("To start the service:")
-	fmt.Printf("  sc.exe start %s\n", appName)
+	serviceStdoutf("Windows service '%s' installed under %s\n", appName, windowsVSA)
+	serviceStdoutln()
+	serviceStdoutln("To start the service:")
+	serviceStdoutf("  sc.exe start %s\n", appName)
 
 	return nil
 }
@@ -1441,7 +1441,7 @@ func uninstallWindows() error {
 		return fmt.Errorf("failed to delete Windows service: %w", err)
 	}
 
-	fmt.Printf("Windows service '%s' uninstalled\n", appName)
+	serviceStdoutf("Windows service '%s' uninstalled\n", appName)
 	return nil
 }
 
@@ -1484,12 +1484,12 @@ run_rc_command "$1"
 		}
 	}
 
-	fmt.Printf("BSD rc.d script installed at: %s\n", rcPath)
-	fmt.Println()
-	fmt.Printf("Add '%s_enable=\"YES\"' to /etc/rc.conf\n", appName)
-	fmt.Println()
-	fmt.Println("To start the service:")
-	fmt.Printf("  service %s start\n", appName)
+	serviceStdoutf("BSD rc.d script installed at: %s\n", rcPath)
+	serviceStdoutln()
+	serviceStdoutf("Add '%s_enable=\"YES\"' to /etc/rc.conf\n", appName)
+	serviceStdoutln()
+	serviceStdoutln("To start the service:")
+	serviceStdoutf("  service %s start\n", appName)
 
 	return nil
 }
@@ -1506,7 +1506,7 @@ func uninstallBSDRC() error {
 		return fmt.Errorf("failed to remove rc.d script: %w", err)
 	}
 
-	fmt.Printf("BSD rc.d script uninstalled\n")
+	serviceStdoutf("BSD rc.d script uninstalled\n")
 	return nil
 }
 

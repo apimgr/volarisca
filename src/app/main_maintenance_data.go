@@ -210,9 +210,7 @@ func exportOwnerData(database db.Handle, logsDir string, logConfig logging.LogMa
 	}
 	data = append(data, '\n')
 	if output == "-" {
-		if _, err := os.Stdout.Write(data); err != nil {
-			return err
-		}
+		writeStdout(data)
 	} else if err := writeOwnerExport(output, data); err != nil {
 		return err
 	}
@@ -295,7 +293,7 @@ func deleteOwnerData(database db.Handle, logsDir string, logConfig logging.LogMa
 	}); err != nil {
 		return err
 	}
-	fmt.Printf("Deleted %d items; anonymized 0 retained records.\n", deletedCount)
+	writeStdoutf("Deleted %d items; anonymized 0 retained records.\n", deletedCount)
 	return writeDataAudit(logsDir, logConfig, "compliance.data_deletion_completed", anonymizedID, fmt.Sprintf("request_id=%s deleted_count=%d anonymized_count=0", requestID, deletedCount))
 }
 

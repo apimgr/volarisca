@@ -38,3 +38,14 @@ func TestRunErrorExitCodePreservesExplicitExitStatus(t *testing.T) {
 		t.Fatalf("runErrorExitCode() = %d, stderr=%q; want 75 and no duplicate diagnostic", code, stderr.String())
 	}
 }
+
+func TestRunErrorExitCodeReportsOutputFailure(t *testing.T) {
+	var stderr bytes.Buffer
+	code := runErrorExitCode(&stderr, "volarisca", app.OutputWriteError{Err: errors.New("closed pipe")})
+	if code != 74 {
+		t.Fatalf("runErrorExitCode() = %d, want 74", code)
+	}
+	if got, want := stderr.String(), "Error: cannot write to standard output: closed pipe\n"; got != want {
+		t.Fatalf("stderr = %q, want %q", got, want)
+	}
+}

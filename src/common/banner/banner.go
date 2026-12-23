@@ -2,6 +2,7 @@
 package banner
 
 import (
+	"io"
 	"os"
 	"strings"
 
@@ -105,11 +106,15 @@ func RenderFor(b Banner, size terminal.TerminalSize, env display.DisplayEnv, noC
 }
 
 // Print renders and writes a banner atomically with respect to console logs.
-func Print(b Banner) {
+func Print(b Banner) error {
 	value := Render(b)
 	logging.ConsoleMu.Lock()
 	defer logging.ConsoleMu.Unlock()
-	_, _ = os.Stdout.WriteString(value)
+	n, err := io.WriteString(os.Stdout, value)
+	if err == nil && n != len(value) {
+		return io.ErrShortWrite
+	}
+	return err
 }
 
 func renderBox(groups [][]Line, width int, color bool) (string, bool) {
@@ -155,7 +160,7 @@ type BannerConfig struct {
 }
 
 // PrintStartupBanner writes the client banner through the shared renderer.
-func PrintStartupBanner(config BannerConfig) {
+func PrintStartupBanner(config BannerConfig) error {
 	if config.AppName == "" {
 		config.AppName = "volarisca-cli"
 	}
@@ -168,5 +173,5 @@ func PrintStartupBanner(config BannerConfig) {
 		groups = append(groups, []Line{{Icon: "📡", Plain: "Server: " + config.URLs[0]}})
 		micro += " " + config.URLs[0]
 	}
-	Print(Banner{Groups: groups, Micro: micro, ForceColor: config.ForceColor, ConfigColor: config.ConfigColor, ConfigEmoji: config.ConfigEmoji})
+	return Print(Banner{Groups: groups, Micro: micro, ForceColor: config.ForceColor, ConfigColor: config.ConfigColor, ConfigEmoji: config.ConfigEmoji})
 }

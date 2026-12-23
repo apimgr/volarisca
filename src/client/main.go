@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -29,6 +30,7 @@ import (
 	appbanner "github.com/apimgr/volarisca/src/common/banner"
 	"github.com/apimgr/volarisca/src/common/display"
 	"github.com/apimgr/volarisca/src/common/i18n"
+	commonretry "github.com/apimgr/volarisca/src/common/retry"
 	"github.com/apimgr/volarisca/src/common/terminal"
 	commonversion "github.com/apimgr/volarisca/src/common/version"
 	"github.com/apimgr/volarisca/src/config"
@@ -301,7 +303,7 @@ func loadCLIConfig(name string) (*cliConfig, error) {
 }
 
 func applyCLIDefaults(cfg *cliConfig) {
-	if cfg.Defaults.Limit < 1 || cfg.Defaults.Limit > 1000 {
+	if cfg.Defaults.Limit < 1 || cfg.Defaults.Limit > 250 {
 		cfg.Defaults.Limit = 20
 	}
 	if cfg.Server.APIVersion == "" {
@@ -588,7 +590,7 @@ func main() {
 		baseURL    = flag.String("server", resolvedBaseURL, "Server base URL (env: AIRPORTS_SERVER_PRIMARY)")
 		apiVersion = flag.String("api-version", firstNonEmptyStr(savedCfg.Server.APIVersion, defaultAPIVersion), "API version path segment")
 		format     = flag.String("format", envOr("AIRPORTS_OUTPUT_FORMAT", savedCfg.Output.Format), "Output format: table|json|yaml|plain|csv")
-		limitFlag  = flag.Int("limit", cliLimitDefault(savedCfg), "Maximum search results (1-1000)")
+		limitFlag  = flag.Int("limit", cliLimitDefault(savedCfg), "Maximum search results (1-250)")
 		jsonFlag   = flag.Bool("json", false, "Output as JSON")
 		yamlFlag   = flag.Bool("yaml", false, "Output as YAML")
 		showVer    = flag.Bool("version", false, "Print client version and exit")
@@ -608,27 +610,34 @@ func main() {
 
 	if err := flag.CommandLine.Parse(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, i18n.TranslateText(preParseLang, "cli.error_prefix"), err)
-		printUsage(os.Stderr, binaryName, preParseLang)
+		if err := printUsage(os.Stderr, binaryName, preParseLang); err != nil {
+			os.Exit(74)
+		}
 		os.Exit(2)
 	}
 
 	if *showVer {
-		fmt.Println((commonversion.BuildInfo{Version: Version, CommitID: CommitID, BuildDate: BuildDate}).Format(binaryName))
+		output := (commonversion.BuildInfo{Version: Version, CommitID: CommitID, BuildDate: BuildDate}).Format(binaryName) + "\n"
 		if OfficialSite != "" {
-			fmt.Println(OfficialSite)
+			output += OfficialSite + "\n"
+		}
+		if err := writeStdout(os.Stdout, []byte(output)); err != nil {
+			exitOnStdoutError(err)
 		}
 		return
 	}
 
 	lang := i18n.ResolveOutputLanguage(*langFlag, savedCfg.Lang)
 	mode.SetDebugEnabled(*debugFlag)
-	if *limitFlag < 1 || *limitFlag > 1000 {
+	if *limitFlag < 1 || *limitFlag > 250 {
 		fmt.Fprintln(os.Stderr, i18n.TranslateText(lang, "cli.err_invalid_limit"))
 		os.Exit(2)
 	}
 	args := flag.Args()
 	if *showHelp {
-		printUsage(os.Stdout, binaryName, lang)
+		if err := printUsage(os.Stdout, binaryName, lang); err != nil {
+			exitOnStdoutError(err)
+		}
 		return
 	}
 	updateAction := strings.ToLower(strings.TrimSpace(*updateFlag))
@@ -708,11 +717,14 @@ func main() {
 		if *baseURL != "" {
 			urls = append(urls, *baseURL)
 		}
-		appbanner.PrintStartupBanner(appbanner.BannerConfig{
+		if err := appbanner.PrintStartupBanner(appbanner.BannerConfig{
 			AppName: binaryName, Version: Version,
 			URLs: urls, ForceColor: colorSettingOverride(*colorFlag),
 			ConfigColor: cliConfigColor(savedCfg), ConfigEmoji: cliConfigEmoji(savedCfg),
-		})
+		}); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: cannot write to standard output: %v\n", err)
+			os.Exit(74)
+		}
 	}
 	if *baseURL != "" {
 		if err := validateServerURL(*baseURL); err != nil {
@@ -721,6 +733,10 @@ func main() {
 		}
 		c := newConfiguredClient(*baseURL, *token, lang, savedCfg)
 		if err := checkAndMaybeUpdateCLI(c, savedCfg, updateAction); err != nil {
+			var outputErr *stdoutWriteError
+			if errors.As(err, &outputErr) {
+				exitOnStdoutError(err)
+			}
 			fmt.Fprintln(os.Stderr, i18n.TranslateText(lang, "cli.error_prefix"), err)
 			if updateAction == "check" || updateAction == "yes" || strings.Contains(err.Error(), "server requires") {
 				os.Exit(1)
@@ -777,7 +793,9 @@ func main() {
 			}
 			return
 		default:
-			printUsage(os.Stderr, binaryName, lang)
+			if err := printUsage(os.Stderr, binaryName, lang); err != nil {
+				os.Exit(74)
+			}
 			os.Exit(2)
 		}
 	}
@@ -827,6 +845,11 @@ func main() {
 	c.apiVersion = *apiVersion
 	c.limit = *limitFlag
 	if err := dispatch(c, cmd, sub, outFormat, lang); err != nil {
+		var outputErr *stdoutWriteError
+		if errors.As(err, &outputErr) {
+			fmt.Fprintln(os.Stderr, "Error:", outputErr.Error())
+			os.Exit(74)
+		}
 		fmt.Fprintln(os.Stderr, i18n.TranslateText(lang, "cli.error_prefix"), err)
 		os.Exit(1)
 	}
@@ -835,7 +858,7 @@ func main() {
 }
 
 func cliLimitDefault(cfg *cliConfig) int {
-	if cfg != nil && cfg.Defaults.Limit >= 1 && cfg.Defaults.Limit <= 1000 {
+	if cfg != nil && cfg.Defaults.Limit >= 1 && cfg.Defaults.Limit <= 250 {
 		return cfg.Defaults.Limit
 	}
 	return 20
@@ -1147,8 +1170,9 @@ func firstNonEmptyStr(values ...string) string {
 	return ""
 }
 
-func printUsage(w io.Writer, binaryName string, lang string) {
-	_, _ = fmt.Fprintf(w, "%s - %s\n\n%s\n  %s [flags] <command> [args...]\n\n%s\n  search <query>            %s\n  get <code>                %s\n  metar <code>              %s\n  nearby <lat> <lon> [n]    %s\n  health                    %s\n\n%s\n",
+func printUsage(w io.Writer, binaryName string, lang string) error {
+	var output bytes.Buffer
+	_, _ = fmt.Fprintf(&output, "%s - %s\n\n%s\n  %s [flags] <command> [args...]\n\n%s\n  search <query>            %s\n  get <code>                %s\n  metar <code>              %s\n  nearby <lat> <lon> [n]    %s\n  health                    %s\n\n%s\n",
 		binaryName, i18n.TranslateText(lang, "cli.description"),
 		i18n.TranslateText(lang, "cli.usage"), binaryName,
 		i18n.TranslateText(lang, "cli.commands"),
@@ -1158,41 +1182,57 @@ func printUsage(w io.Writer, binaryName string, lang string) {
 		i18n.TranslateText(lang, "cli.cmd_nearby"),
 		i18n.TranslateText(lang, "cli.cmd_health"),
 		i18n.TranslateText(lang, "cli.flags"))
-	_, _ = fmt.Fprintln(w)
+	_, _ = fmt.Fprintln(&output)
 	serverHelp := i18n.TranslateText(lang, "cli.flag_server")
 	if OfficialSite != "" {
 		serverHelp += " (default: " + OfficialSite + ")"
 	}
-	_, _ = fmt.Fprintf(w, "  --server URL              %s\n", serverHelp)
-	_, _ = fmt.Fprintf(w, "  --token TOKEN              %s\n", i18n.TranslateText(lang, "cli.flag_token"))
-	_, _ = fmt.Fprintf(w, "  --config NAME              %s\n", i18n.TranslateText(lang, "cli.flag_config"))
-	_, _ = fmt.Fprintf(w, "  --api-version VERSION     %s\n", i18n.TranslateFormattedText(lang, "cli.flag_api_version", "default", defaultAPIVersion))
-	_, _ = fmt.Fprintf(w, "  --json                    %s\n", i18n.TranslateText(lang, "cli.flag_json"))
-	_, _ = fmt.Fprintf(w, "  --yaml                    %s\n", i18n.TranslateText(lang, "cli.flag_yaml"))
-	_, _ = fmt.Fprintf(w, "  --format FORMAT           %s\n", i18n.TranslateText(lang, "cli.flag_format"))
-	_, _ = fmt.Fprintf(w, "  --limit N                 %s\n", i18n.TranslateText(lang, "cli.flag_limit"))
-	_, _ = fmt.Fprintln(w, "  --output FORMAT           Alias for --format")
-	_, _ = fmt.Fprintf(w, "  --color {auto|on|off}      %s\n", i18n.TranslateText(lang, "cli.flag_color"))
-	_, _ = fmt.Fprintf(w, "  --lang CODE                %s\n", i18n.TranslateText(lang, "cli.flag_lang"))
-	_, _ = fmt.Fprintf(w, "  --debug                    %s\n", i18n.TranslateText(lang, "cli.flag_debug"))
-	_, _ = fmt.Fprintln(w, "  --update {check|yes|no}     Check or apply a CLI update")
-	_, _ = fmt.Fprintf(w, "  -h, --help                %s\n", i18n.TranslateText(lang, "cli.flag_help"))
-	_, _ = fmt.Fprintf(w, "  -v, --version              %s\n", i18n.TranslateText(lang, "cli.flag_version"))
-	_, _ = fmt.Fprintln(w)
-	_, _ = fmt.Fprintln(w, i18n.TranslateText(lang, "cli.shell_integration"))
-	_, _ = fmt.Fprintf(w, "  --shell completions [SHELL]  %s\n", i18n.TranslateText(lang, "cli.shell_completions_desc"))
-	_, _ = fmt.Fprintf(w, "  --shell init [SHELL]         %s\n", i18n.TranslateText(lang, "cli.shell_init_desc"))
-	_, _ = fmt.Fprintf(w, "  --shell help                 %s\n", i18n.TranslateText(lang, "cli.shell_help_desc"))
-	_, _ = fmt.Fprintln(w)
-	_, _ = fmt.Fprintln(w, i18n.TranslateText(lang, "cli.config_section"))
-	_, _ = fmt.Fprintln(w, i18n.TranslateText(lang, "cli.config_paragraph"))
-	_, _ = fmt.Fprintln(w)
-	_, _ = fmt.Fprintln(w, i18n.TranslateText(lang, "cli.examples"))
-	_, _ = fmt.Fprintf(w, `  %[1]s search "kennedy"
+	_, _ = fmt.Fprintf(&output, "  --server URL              %s\n", serverHelp)
+	_, _ = fmt.Fprintf(&output, "  --token TOKEN              %s\n", i18n.TranslateText(lang, "cli.flag_token"))
+	_, _ = fmt.Fprintf(&output, "  --config NAME              %s\n", i18n.TranslateText(lang, "cli.flag_config"))
+	_, _ = fmt.Fprintf(&output, "  --api-version VERSION     %s\n", i18n.TranslateFormattedText(lang, "cli.flag_api_version", "default", defaultAPIVersion))
+	_, _ = fmt.Fprintf(&output, "  --json                    %s\n", i18n.TranslateText(lang, "cli.flag_json"))
+	_, _ = fmt.Fprintf(&output, "  --yaml                    %s\n", i18n.TranslateText(lang, "cli.flag_yaml"))
+	_, _ = fmt.Fprintf(&output, "  --format FORMAT           %s\n", i18n.TranslateText(lang, "cli.flag_format"))
+	_, _ = fmt.Fprintf(&output, "  --limit N                 %s\n", i18n.TranslateText(lang, "cli.flag_limit"))
+	_, _ = fmt.Fprintln(&output, "  --output FORMAT           Alias for --format")
+	_, _ = fmt.Fprintf(&output, "  --color {auto|on|off}      %s\n", i18n.TranslateText(lang, "cli.flag_color"))
+	_, _ = fmt.Fprintf(&output, "  --lang CODE                %s\n", i18n.TranslateText(lang, "cli.flag_lang"))
+	_, _ = fmt.Fprintf(&output, "  --debug                    %s\n", i18n.TranslateText(lang, "cli.flag_debug"))
+	_, _ = fmt.Fprintln(&output, "  --update {check|yes|no}     Check or apply a CLI update")
+	_, _ = fmt.Fprintf(&output, "  -h, --help                %s\n", i18n.TranslateText(lang, "cli.flag_help"))
+	_, _ = fmt.Fprintf(&output, "  -v, --version              %s\n", i18n.TranslateText(lang, "cli.flag_version"))
+	_, _ = fmt.Fprintln(&output)
+	_, _ = fmt.Fprintln(&output, i18n.TranslateText(lang, "cli.shell_integration"))
+	_, _ = fmt.Fprintf(&output, "  --shell completions [SHELL]  %s\n", i18n.TranslateText(lang, "cli.shell_completions_desc"))
+	_, _ = fmt.Fprintf(&output, "  --shell init [SHELL]         %s\n", i18n.TranslateText(lang, "cli.shell_init_desc"))
+	_, _ = fmt.Fprintf(&output, "  --shell help                 %s\n", i18n.TranslateText(lang, "cli.shell_help_desc"))
+	_, _ = fmt.Fprintln(&output)
+	_, _ = fmt.Fprintln(&output, i18n.TranslateText(lang, "cli.config_section"))
+	_, _ = fmt.Fprintln(&output, i18n.TranslateText(lang, "cli.config_paragraph"))
+	_, _ = fmt.Fprintln(&output)
+	_, _ = fmt.Fprintln(&output, i18n.TranslateText(lang, "cli.examples"))
+	_, _ = fmt.Fprintf(&output, `  %[1]s search "kennedy"
   %[1]s get KJFK
   %[1]s nearby 40.7128 -74.0060 5
   %[1]s --server https://volarisca.example.com health
 `, binaryName)
+	_, _ = fmt.Fprintln(&output)
+	_, _ = fmt.Fprintln(&output, "Exit Codes (0 success, 1 error, 2 usage; the codes above 2 this binary can return):")
+	_, _ = fmt.Fprintln(&output, "65  invalid input data              66  input not found")
+	_, _ = fmt.Fprintln(&output, "69  server unreachable              74  I/O error")
+	_, _ = fmt.Fprintln(&output, "75  temporary failure, retry        77  permission denied or invalid token")
+	_, _ = fmt.Fprintln(&output, "78  configuration cannot be used")
+	return writeStdout(w, output.Bytes())
+}
+
+func exitOnStdoutError(err error) {
+	var outputErr *stdoutWriteError
+	if !errors.As(err, &outputErr) {
+		return
+	}
+	fmt.Fprintln(os.Stderr, "Error:", outputErr.Error())
+	os.Exit(74)
 }
 
 // client wraps the HTTP client with the resolved server URL.
@@ -1229,47 +1269,57 @@ func (c *client) do(req *http.Request) (*http.Response, error) {
 	if delay < 0 {
 		delay = 0
 	}
-	for attempt := 0; ; attempt++ {
+	var response *http.Response
+	var requestErr error
+	var wroteRequest bool
+	err := commonretry.Do(req.Context(), retries, delay, func() error {
 		current := req
-		if attempt > 0 {
+		if response != nil || requestErr != nil {
 			current = req.Clone(req.Context())
 			if req.Body != nil {
 				if req.GetBody == nil {
-					return nil, errors.New("request body cannot be replayed for retry")
+					return errors.New("request body cannot be replayed for retry")
 				}
 				body, err := req.GetBody()
 				if err != nil {
-					return nil, fmt.Errorf("recreate request body: %w", err)
+					return fmt.Errorf("recreate request body: %w", err)
 				}
 				current.Body = body
 			}
-		}
-		response, err := httpClient.Do(current)
-		retryable := err != nil || response != nil && (response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= http.StatusInternalServerError)
-		if !retryable || attempt >= retries {
-			return response, err
-		}
-		if response != nil {
-			if response.Body != nil {
+			if response != nil && response.Body != nil {
 				_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 1<<20))
 				_ = response.Body.Close()
 			}
-			if value := response.Header.Get("Retry-After"); value != "" {
-				if seconds, parseErr := strconv.Atoi(value); parseErr == nil && seconds > 0 {
-					delay = time.Duration(seconds) * time.Second
-				}
-			}
+			response = nil
 		}
-		if delay > 0 {
-			timer := time.NewTimer(delay)
-			select {
-			case <-req.Context().Done():
-				timer.Stop()
-				return nil, req.Context().Err()
-			case <-timer.C:
+		wroteRequest = false
+		trace := &httptrace.ClientTrace{WroteRequest: func(httptrace.WroteRequestInfo) { wroteRequest = true }}
+		current = current.WithContext(httptrace.WithClientTrace(current.Context(), trace))
+		response, requestErr = httpClient.Do(current)
+		if requestErr != nil {
+			if req.Method == http.MethodPost && req.Header.Get("Idempotency-Key") == "" && wroteRequest {
+				return &commonretry.NonRetryableError{Err: requestErr}
 			}
+			return requestErr
 		}
+		if response == nil {
+			return nil
+		}
+		if response.StatusCode < 200 || response.StatusCode > 599 {
+			return nil
+		}
+		statusErr := &commonretry.HTTPStatusError{Status: response.StatusCode, RetryAfter: commonretry.ParseRetryAfter(response.Header.Get("Retry-After"), time.Now())}
+		idempotent := req.Method == http.MethodGet || req.Method == http.MethodHead || req.Method == http.MethodPut || req.Method == http.MethodDelete || req.Header.Get("Idempotency-Key") != ""
+		retryable, _ := commonretry.IsRetryable(statusErr)
+		if !idempotent || !retryable {
+			return nil
+		}
+		return statusErr
+	})
+	if err != nil {
+		return response, err
 	}
+	return response, requestErr
 }
 
 // get performs a GET against the server and decodes JSON into out (if non-nil).
@@ -1291,6 +1341,16 @@ func (c *client) get(ctx context.Context, fullURL string, out any) ([]byte, erro
 
 	resp, err := c.do(req)
 	if err != nil {
+		if resp != nil && resp.Body != nil {
+			defer func() { _ = resp.Body.Close() }()
+			body, readErr := io.ReadAll(io.LimitReader(resp.Body, 16*1024*1024))
+			if readErr != nil {
+				return body, fmt.Errorf("request failed: %w; read response body: %v", err, readErr)
+			}
+			if len(body) > 0 {
+				return body, fmt.Errorf("request failed: %w: %s", err, strings.TrimSpace(string(body)))
+			}
+		}
 		return nil, fmt.Errorf("request failed: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
@@ -1354,8 +1414,7 @@ func dispatch(c *client, cmd string, args []string, format string, lang string) 
 			return err
 		}
 		if len(body) == 0 {
-			_, err = fmt.Fprintln(os.Stdout, i18n.TranslateText(lang, "cli.metar_none"))
-			return err
+			return writeStdout(os.Stdout, []byte(i18n.TranslateText(lang, "cli.metar_none")+"\n"))
 		}
 		return printResult(body, format, lang)
 
@@ -1404,28 +1463,23 @@ func printResult(body []byte, format string, lang string) error {
 		var v any
 		if err := json.Unmarshal(body, &v); err == nil {
 			out, _ := json.MarshalIndent(v, "", "  ")
-			fmt.Println(string(out))
-			return nil
+			return writeStdout(os.Stdout, append(out, '\n'))
 		}
-		fmt.Println(strings.TrimRight(string(body), "\n"))
-		return nil
+		return writeStdout(os.Stdout, []byte(strings.TrimRight(string(body), "\n")+"\n"))
 	case "yaml":
 		// Unmarshal from JSON then re-encode as YAML.
 		var v any
 		if err := json.Unmarshal(body, &v); err != nil {
 			// Fall back to raw text if not valid JSON.
-			fmt.Println(strings.TrimRight(string(body), "\n"))
-			return nil
+			return writeStdout(os.Stdout, []byte(strings.TrimRight(string(body), "\n")+"\n"))
 		}
 		out, err := yaml.Marshal(v)
 		if err != nil {
 			return fmt.Errorf("yaml marshal: %w", err)
 		}
-		fmt.Print(string(out))
-		return nil
+		return writeStdout(os.Stdout, out)
 	case "text", "plain":
-		fmt.Println(strings.TrimRight(string(body), "\n"))
-		return nil
+		return writeStdout(os.Stdout, []byte(strings.TrimRight(string(body), "\n")+"\n"))
 	default:
 		return errors.New(i18n.TranslateFormattedText(lang, "cli.err_unsupported_format", "format", format))
 	}

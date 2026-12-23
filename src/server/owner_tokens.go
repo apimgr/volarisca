@@ -34,12 +34,13 @@ import (
 )
 
 const (
-	ownerTokenCookieName        = "airports_owner_token_qwhzkfta"
-	ownerTokenLegacyCookieName  = "airports_owner_token_6kP9qV2x"
-	ownerTokenViewCookieName    = "airports_token_view"
-	ownerTokenNoticeCookieName  = "airports_token_notice"
-	ownerTokenAlphabet          = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-	encryptionKeyPreviousPrefix = "airports-encryption-key-previous:v1:"
+	ownerTokenCookieName               = "volarisca_owner_token_qwhzkfta"
+	ownerTokenLegacyCookieName         = "airports_owner_token_qwhzkfta"
+	ownerTokenPreviousLegacyCookieName = "airports_owner_token_6kP9qV2x"
+	ownerTokenViewCookieName           = "volarisca_token_view"
+	ownerTokenNoticeCookieName         = "volarisca_token_notice"
+	ownerTokenAlphabet                 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+	encryptionKeyPreviousPrefix        = "airports-encryption-key-previous:v1:"
 )
 
 var (
@@ -1031,6 +1032,9 @@ func (s *Server) revokeLinkedOwnerToken(owner, id string) (string, error) {
 func (s *Server) setOwnerCookie(w http.ResponseWriter, r *http.Request, raw string) {
 	maxAge := ownerCookieMaxAge(s.config.Server.Tokens.CookieMaxAge)
 	replaceOwnerCookie(w, &http.Cookie{Name: ownerTokenCookieName, Value: raw, Path: "/", MaxAge: maxAge, Expires: time.Now().Add(time.Duration(maxAge) * time.Second), HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+	if requestHasLegacyOwnerCookie(r) {
+		s.clearLegacyOwnerCookie(w)
+	}
 }
 
 func (s *Server) clearOwnerCookie(w http.ResponseWriter, r *http.Request) {
@@ -1062,7 +1066,7 @@ func replaceOwnerCookie(w http.ResponseWriter, cookie *http.Cookie) {
 	values := w.Header().Values("Set-Cookie")
 	w.Header().Del("Set-Cookie")
 	for _, value := range values {
-		if !strings.HasPrefix(value, ownerTokenCookieName+"=") && !strings.HasPrefix(value, ownerTokenLegacyCookieName+"=") {
+		if !isOwnerCookieName(strings.SplitN(value, "=", 2)[0]) {
 			w.Header().Add("Set-Cookie", value)
 		}
 	}
@@ -1106,7 +1110,7 @@ func (w *ownerTokenLifecycleWriter) apply(status int) {
 	if valid && (kind == "primary" || kind == "operator") {
 		if status != http.StatusTooManyRequests {
 			w.server.setOwnerCookie(w, w.request, cookie.Value)
-			if cookie.Name == ownerTokenLegacyCookieName || requestHasLegacyOwnerCookie(w.request) {
+			if requestHasLegacyOwnerCookie(w.request) {
 				w.server.clearLegacyOwnerCookie(w)
 			}
 		}
@@ -1119,11 +1123,15 @@ func (s *Server) ownerTokenCookie(r *http.Request) (*http.Cookie, error) {
 	if cookie, err := r.Cookie(ownerTokenCookieName); err == nil {
 		return cookie, nil
 	}
-	cookie, err := r.Cookie(ownerTokenLegacyCookieName)
-	if err != nil || !s.legacyOwnerCookieMigrationActive() {
+	if !s.legacyOwnerCookieMigrationActive() {
 		return nil, http.ErrNoCookie
 	}
-	return cookie, nil
+	for _, name := range legacyOwnerCookieNames() {
+		if cookie, err := r.Cookie(name); err == nil {
+			return cookie, nil
+		}
+	}
+	return nil, http.ErrNoCookie
 }
 
 func (s *Server) legacyOwnerCookieMigrationActive() bool {
@@ -1145,17 +1153,39 @@ func (s *Server) legacyOwnerCookieMigrationActive() bool {
 }
 
 func requestHasLegacyOwnerCookie(r *http.Request) bool {
-	_, err := r.Cookie(ownerTokenLegacyCookieName)
-	return err == nil
+	for _, name := range legacyOwnerCookieNames() {
+		if _, err := r.Cookie(name); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Server) clearLegacyOwnerCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{Name: ownerTokenLegacyCookieName, Value: "", Path: "/", MaxAge: -1, Expires: time.Unix(1, 0), HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+	for _, name := range legacyOwnerCookieNames() {
+		http.SetCookie(w, &http.Cookie{Name: name, Value: "", Path: "/", MaxAge: -1, Expires: time.Unix(1, 0), HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+	}
 }
 
 func hasOwnerCookieResponse(header http.Header) bool {
 	for _, value := range header.Values("Set-Cookie") {
-		if strings.HasPrefix(value, ownerTokenCookieName+"=") || strings.HasPrefix(value, ownerTokenLegacyCookieName+"=") {
+		if isOwnerCookieName(strings.SplitN(value, "=", 2)[0]) {
+			return true
+		}
+	}
+	return false
+}
+
+func legacyOwnerCookieNames() []string {
+	return []string{ownerTokenLegacyCookieName, ownerTokenPreviousLegacyCookieName}
+}
+
+func isOwnerCookieName(name string) bool {
+	if name == ownerTokenCookieName {
+		return true
+	}
+	for _, legacy := range legacyOwnerCookieNames() {
+		if name == legacy {
 			return true
 		}
 	}

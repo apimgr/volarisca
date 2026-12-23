@@ -345,6 +345,51 @@ func TestOwnerCookieNamePrefersCompliantName(t *testing.T) {
 	}
 }
 
+func TestOwnerCookieRenameMigratesBothPriorNames(t *testing.T) {
+	s := newTestServer(t)
+	database, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "renamed-owner-cookie.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = database.Close() }()
+	s.db = database
+	s.config.Server.Security.EncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x51}, 32))
+	if err := s.ensureOwnerTokenSchema(); err != nil {
+		t.Fatal(err)
+	}
+	ownerID, token, err := s.issueOwnerToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ownerID == "" {
+		t.Fatal("owner token did not create an owner")
+	}
+
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.AddCookie(&http.Cookie{Name: ownerTokenPreviousLegacyCookieName, Value: token})
+	response := httptest.NewRecorder()
+	s.ownerTokenCookieLifecycle(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})).ServeHTTP(response, request)
+	if response.Code != http.StatusOK {
+		t.Fatalf("response status = %d, want 200", response.Code)
+	}
+	seen := make(map[string]*http.Cookie)
+	for _, cookie := range response.Result().Cookies() {
+		seen[cookie.Name] = cookie
+	}
+	current := seen[ownerTokenCookieName]
+	if current == nil || current.Value != token || current.MaxAge <= 0 || !current.HttpOnly {
+		t.Fatalf("renamed owner cookie = %#v, want refreshed current cookie", current)
+	}
+	for _, name := range legacyOwnerCookieNames() {
+		cookie := seen[name]
+		if cookie == nil || cookie.Value != "" || cookie.MaxAge >= 0 {
+			t.Fatalf("legacy cookie %q was not cleared: %#v", name, cookie)
+		}
+	}
+}
+
 func TestLegacyOwnerCookieFallbackExpiresAfterConfiguredMaxAge(t *testing.T) {
 	s := newTestServer(t)
 	database, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "expired-legacy-cookie.db"))

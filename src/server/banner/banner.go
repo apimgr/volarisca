@@ -112,6 +112,6 @@ func renderServerStartupBanner(info ServerBannerInfo, size terminal.TerminalSize
 	return commonbanner.RenderFor(makeBanner(info), size, env, os.Getenv("NO_COLOR"))
 }
 
-func PrintServerStartupBanner(info ServerBannerInfo) {
-	commonbanner.Print(makeBanner(info))
+func PrintServerStartupBanner(info ServerBannerInfo) error {
+	return commonbanner.Print(makeBanner(info))
 }

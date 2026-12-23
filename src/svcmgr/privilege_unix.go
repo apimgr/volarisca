@@ -194,8 +194,8 @@ func HandleEscalation(action string) error {
 			"you do not have sudo/admin access, contact your system administrator", action)
 	}
 
-	fmt.Printf("%s requires administrator privileges.\n", action)
-	fmt.Printf("Re-run with %s now? [Y/n] ", method)
+	fmt.Fprintf(os.Stderr, "%s requires administrator privileges.\n", action)
+	fmt.Fprintf(os.Stderr, "Re-run with %s now? [Y/n] ", method)
 
 	var response string
 	_, _ = fmt.Scanln(&response)
@@ -254,7 +254,7 @@ func Daemonize() error {
 		return fmt.Errorf("failed to start daemon child: %w", err)
 	}
 
-	fmt.Printf("Daemonized as PID %d\n", cmd.Process.Pid)
+	serviceStdoutf("Daemonized as PID %d\n", cmd.Process.Pid)
 	os.Exit(0)
 	return nil
 }

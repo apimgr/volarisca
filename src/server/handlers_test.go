@@ -80,6 +80,33 @@ func TestHandleGetAirports(t *testing.T) {
 	}
 }
 
+func TestListRoutesCapLimitAt250(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		handler http.HandlerFunc
+		path    string
+	}{
+		{name: "airport list", handler: newTestServer(t).handleGetAirports, path: "/api/v1/airports?limit=1000"},
+		{name: "airport search", handler: newTestServer(t).handleSearchAirports, path: "/api/v1/airports/search?q=London&limit=1000"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			response := httptest.NewRecorder()
+			test.handler(response, httptest.NewRequest(http.MethodGet, test.path, nil))
+			var body struct {
+				Pagination struct {
+					Limit int `json:"limit"`
+				} `json:"pagination"`
+			}
+			if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+				t.Fatalf("decode list response: %v", err)
+			}
+			if body.Pagination.Limit != 250 {
+				t.Fatalf("pagination.limit = %d, want 250", body.Pagination.Limit)
+			}
+		})
+	}
+}
+
 // TestHandleSearchAirports covers the query-driven search handler.
 func TestHandleSearchAirports(t *testing.T) {
 	tests := []struct {

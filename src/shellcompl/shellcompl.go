@@ -80,28 +80,35 @@ func HandleShellCompletion(w io.Writer, errW io.Writer, subcmd, shell, binaryNam
 		script, err := GenerateCompletions(shell, binaryName, commands, flags)
 		if err != nil {
 			_, _ = fmt.Fprintln(errW, err.Error())
-			return 1
+			return 2
 		}
-		_, _ = fmt.Fprint(w, script)
-		return 0
+		return writeOutput(w, errW, script)
 	case "init":
 		script, err := GenerateInit(shell, binaryName)
 		if err != nil {
 			_, _ = fmt.Fprintln(errW, err.Error())
-			return 1
+			return 2
 		}
-		_, _ = fmt.Fprint(w, script)
-		return 0
+		return writeOutput(w, errW, script)
 	case "help":
-		_, _ = fmt.Fprintf(w, "Shell integration for %s:\n", binaryName)
-		_, _ = fmt.Fprintln(w, "  --shell completions [SHELL]  Print shell completions")
-		_, _ = fmt.Fprintln(w, "  --shell init [SHELL]         Print shell init command")
-		_, _ = fmt.Fprintln(w, "  SHELL: bash, zsh, fish, sh, dash, ksh, powershell, pwsh (auto-detect if omitted)")
-		return 0
+		output := fmt.Sprintf("Shell integration for %s:\n  --shell completions [SHELL]  Print shell completions\n  --shell init [SHELL]         Print shell init command\n  SHELL: bash, zsh, fish, sh, dash, ksh, powershell, pwsh (auto-detect if omitted)\n", binaryName)
+		return writeOutput(w, errW, output)
 	default:
 		_, _ = fmt.Fprintln(errW, "Usage: --shell [completions|init|help] [SHELL]")
-		return 1
+		return 2
 	}
+}
+
+func writeOutput(w io.Writer, errW io.Writer, output string) int {
+	n, err := io.WriteString(w, output)
+	if err == nil && n != len(output) {
+		err = io.ErrShortWrite
+	}
+	if err == nil {
+		return 0
+	}
+	_, _ = fmt.Fprintf(errW, "Error: cannot write to standard output: %v\n", err)
+	return 74
 }
 
 func unsupportedShellErr(shell string) error {
@@ -137,7 +144,7 @@ func GenerateCompletions(shell, binaryName string, commands []string, flags []st
 	case "fish":
 		return generateFish(binaryName, commands, flags), nil
 	case "sh", "dash", "ksh":
-		return generatePosix(binaryName, commands, flags), nil
+		return "", fmt.Errorf("shell %s has no programmable completion", shell)
 	case "powershell", "pwsh":
 		return generatePowershell(binaryName, commands, flags), nil
 	default:
@@ -189,14 +196,6 @@ func generateFish(binaryName string, commands, flags []string) string {
 		name := strings.TrimLeft(f, "-")
 		fmt.Fprintf(&b, "complete -c %s -l '%s'\n", binaryName, name)
 	}
-	return b.String()
-}
-
-func generatePosix(binaryName string, commands, flags []string) string {
-	words := wordList(commands, flags)
-	var b strings.Builder
-	fmt.Fprintf(&b, "# POSIX shell completion for %s (basic)\n", binaryName)
-	fmt.Fprintf(&b, "# Supported words: %s\n", words)
 	return b.String()
 }
 

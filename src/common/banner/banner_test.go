@@ -18,7 +18,9 @@ func TestPrintStartupBannerIncludesApplicationName(t *testing.T) {
 	}
 	original := os.Stdout
 	os.Stdout = writer
-	PrintStartupBanner(BannerConfig{AppName: "Volarisca Client", Version: "1.2.3"})
+	if err := PrintStartupBanner(BannerConfig{AppName: "Volarisca Client", Version: "1.2.3"}); err != nil {
+		t.Fatal(err)
+	}
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}

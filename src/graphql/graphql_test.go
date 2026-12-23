@@ -17,14 +17,16 @@ import (
 // fakeAirportSource is a minimal in-memory AirportSource used to exercise
 // the resolvers without depending on the real airports.AirportDataService.
 type fakeAirportSource struct {
-	byCode    map[string]*airports.Airport
-	nearby    []airports.AirportWithDistance
-	all       []*airports.Airport
-	search    []*airports.Airport
-	bbox      []*airports.Airport
-	countries map[string]int
-	states    map[string]int
-	stats     map[string]interface{}
+	byCode      map[string]*airports.Airport
+	nearby      []airports.AirportWithDistance
+	all         []*airports.Airport
+	search      []*airports.Airport
+	allLimit    int
+	searchLimit int
+	bbox        []*airports.Airport
+	countries   map[string]int
+	states      map[string]int
+	stats       map[string]interface{}
 }
 
 func (f *fakeAirportSource) GetByCode(code string) (*airports.Airport, error) {
@@ -40,10 +42,12 @@ func (f *fakeAirportSource) GetNearbyWithDistance(lat, lon, radiusKm float64, li
 }
 
 func (f *fakeAirportSource) GetAll(limit, offset int) []*airports.Airport {
+	f.allLimit = limit
 	return f.all
 }
 
 func (f *fakeAirportSource) Search(query string, limit, offset int) []*airports.Airport {
+	f.searchLimit = limit
 	return f.search
 }
 
@@ -395,6 +399,38 @@ func TestQueryHandler_SearchQuery(t *testing.T) {
 	}
 	if resp.Data == nil {
 		t.Error("expected data, got nil")
+	}
+}
+
+func TestQueryHandler_ListLimitsFollowPaginationMaximum(t *testing.T) {
+	tests := []struct {
+		name      string
+		query     string
+		wantLimit int
+		search    bool
+	}{
+		{name: "airport list maximum", query: `{"query":"{ airports(limit: 250) { icao } }"}`, wantLimit: 250},
+		{name: "airport list over maximum uses default", query: `{"query":"{ airports(limit: 251) { icao } }"}`, wantLimit: 250},
+		{name: "search maximum", query: `{"query":"{ searchAirports(q: \"jfk\", limit: 250) { icao } }"}`, wantLimit: 250, search: true},
+		{name: "search over maximum uses default", query: `{"query":"{ searchAirports(q: \"jfk\", limit: 251) { icao } }"}`, wantLimit: 50, search: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			source := newFakeSource()
+			recorder := httptest.NewRecorder()
+			request := httptest.NewRequest(http.MethodPost, "/api/graphql", bytes.NewBufferString(test.query))
+			QueryHandler(source, newFakeGeoIPSource()).ServeHTTP(recorder, request)
+			if recorder.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200: %s", recorder.Code, recorder.Body.String())
+			}
+			got := source.allLimit
+			if test.search {
+				got = source.searchLimit
+			}
+			if got != test.wantLimit {
+				t.Fatalf("source limit = %d, want %d", got, test.wantLimit)
+			}
+		})
 	}
 }
 

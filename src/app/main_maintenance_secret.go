@@ -119,7 +119,7 @@ func rotateMetricsServiceToken(cfg *config.ApplicationConfig, configDir, logsDir
 	if err := manager.WriteAudit(logging.AuditCategorySecurity, "security.metrics_token_rotated service="+service); err != nil {
 		return fmt.Errorf("log metrics-token rotation: %w", err)
 	}
-	fmt.Printf("Rotated %s metrics token; the new value is stored in secrets.yml.\n", service)
+	writeStdoutf("Rotated %s metrics token; the new value is stored in secrets.yml.\n", service)
 	return nil
 }
 

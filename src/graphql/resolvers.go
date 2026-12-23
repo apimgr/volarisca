@@ -403,7 +403,7 @@ func serveQuery(w http.ResponseWriter, r *http.Request, src AirportSource, geo G
 	// GET /api/{api_version}/airports.
 	if fieldPresent(q, "airports") {
 		limit, ok := extractIntArg(q, "airports", "limit")
-		if !ok || limit <= 0 || limit > 1000 {
+		if !ok || limit <= 0 || limit > 250 {
 			limit = 250
 		}
 		page, ok := extractIntArg(q, "airports", "page")
@@ -429,7 +429,7 @@ func serveQuery(w http.ResponseWriter, r *http.Request, src AirportSource, geo G
 	// GET /api/{api_version}/airports/search.
 	if term := extractStringArg(q, "searchAirports", "q"); term != "" {
 		limit, ok := extractIntArg(q, "searchAirports", "limit")
-		if !ok || limit <= 0 || limit > 1000 {
+		if !ok || limit <= 0 || limit > 250 {
 			limit = 50
 		}
 		page, ok := extractIntArg(q, "searchAirports", "page")

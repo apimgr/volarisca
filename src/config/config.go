@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/url"
 	"os"
@@ -1437,7 +1438,11 @@ func LoadApplicationConfig(path string) (*ApplicationConfig, error) {
 	previousConfigPath := configPath
 
 	// Migrate .yaml to .yml if needed
-	path = migrateYamlToYml(path)
+	var migrateErr error
+	path, migrateErr = migrateYamlToYml(path)
+	if migrateErr != nil {
+		return nil, migrateErr
+	}
 	previousSources := cloneConfigSources(configSources)
 	if previousConfigPath != path {
 		previousSources = make(map[string]configValueSource)
@@ -4232,7 +4237,7 @@ func NormalizeBaseURL(value string) (string, bool) {
 }
 
 // migrateYamlToYml migrates config from .yaml to .yml extension
-func migrateYamlToYml(path string) string {
+func migrateYamlToYml(path string) (string, error) {
 	// If path ends with .yaml, check if we need to migrate
 	if strings.HasSuffix(path, ".yaml") {
 		ymlPath := strings.TrimSuffix(path, ".yaml") + ".yml"
@@ -4240,11 +4245,13 @@ func migrateYamlToYml(path string) string {
 		if _, err := os.Stat(ymlPath); os.IsNotExist(err) {
 			if _, err := os.Stat(path); err == nil {
 				if err := os.Rename(path, ymlPath); err == nil {
-					fmt.Printf("Migrated config from %s to %s\n", path, ymlPath)
+					if err := writeConfigProgress(fmt.Sprintf("Migrated config from %s to %s\n", path, ymlPath)); err != nil {
+						return ymlPath, err
+					}
 				}
 			}
 		}
-		return ymlPath
+		return ymlPath, nil
 	}
 	// If path ends with .yml, check for .yaml to migrate
 	if strings.HasSuffix(path, ".yml") {
@@ -4252,12 +4259,37 @@ func migrateYamlToYml(path string) string {
 		if _, err := os.Stat(path); os.IsNotExist(err) {
 			if _, err := os.Stat(yamlPath); err == nil {
 				if err := os.Rename(yamlPath, path); err == nil {
-					fmt.Printf("Migrated config from %s to %s\n", yamlPath, path)
+					if err := writeConfigProgress(fmt.Sprintf("Migrated config from %s to %s\n", yamlPath, path)); err != nil {
+						return path, err
+					}
 				}
 			}
 		}
 	}
-	return path
+	return path, nil
+}
+
+type OutputWriteError struct{ Err error }
+
+func (err OutputWriteError) Error() string {
+	return fmt.Sprintf("cannot write to standard output: %v", err.Err)
+}
+
+func (err OutputWriteError) Unwrap() error { return err.Err }
+
+func writeConfigProgress(message string) error {
+	return writeConfigProgressTo(os.Stdout, message)
+}
+
+func writeConfigProgressTo(writer io.Writer, message string) error {
+	n, err := io.WriteString(writer, message)
+	if err == nil && n != len(message) {
+		err = io.ErrShortWrite
+	}
+	if err != nil {
+		return OutputWriteError{Err: err}
+	}
+	return nil
 }
 
 // Get returns the current configuration

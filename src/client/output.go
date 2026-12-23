@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"sort"
 	"strings"
@@ -18,8 +19,7 @@ func printTableResult(body []byte) error {
 	}
 	rows := tableRows(value)
 	if len(rows) == 0 {
-		_, _ = fmt.Fprintln(os.Stdout, "No results.")
-		return nil
+		return writeStdout(os.Stdout, []byte("No results.\n"))
 	}
 	columns := tableColumns(rows)
 	var output bytes.Buffer
@@ -43,8 +43,7 @@ func printTableResult(body []byte) error {
 	if err := writer.Flush(); err != nil {
 		return fmt.Errorf("format table output: %w", err)
 	}
-	fmt.Print(output.String())
-	return nil
+	return writeStdout(os.Stdout, output.Bytes())
 }
 
 func printCSVResult(body []byte) error {
@@ -75,7 +74,24 @@ func printCSVResult(body []byte) error {
 	if err := writer.Error(); err != nil {
 		return fmt.Errorf("format CSV output: %w", err)
 	}
-	fmt.Print(output.String())
+	return writeStdout(os.Stdout, output.Bytes())
+}
+
+type stdoutWriteError struct{ err error }
+
+func (err *stdoutWriteError) Error() string {
+	return fmt.Sprintf("cannot write to standard output: %v", err.err)
+}
+func (err *stdoutWriteError) Unwrap() error { return err.err }
+
+func writeStdout(writer io.Writer, data []byte) error {
+	n, err := writer.Write(data)
+	if err == nil && n != len(data) {
+		err = io.ErrShortWrite
+	}
+	if err != nil {
+		return &stdoutWriteError{err: err}
+	}
 	return nil
 }
 

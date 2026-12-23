@@ -373,7 +373,10 @@ func apiResponseHeaders(apiVersion string, next http.HandlerFunc) http.HandlerFu
 }
 
 func (s *Server) openAPIRouteSuperset() []swaggerpkg.OpenAPIRoute {
-	return s.openAPIRoutes()
+	if s == nil || s.currentRouteRegistry() == nil {
+		return nil
+	}
+	return s.currentRouteRegistry().OpenAPIRouteSuperset(s.APIBasePath())
 }
 
 func OpenAPIRouteSupersetForBuild() []swaggerpkg.OpenAPIRoute {
@@ -390,7 +393,7 @@ func OpenAPIRouteSupersetForBuild() []swaggerpkg.OpenAPIRoute {
 		handler := func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) }
 		server.routeRegistry.Add(Route{
 			Method: http.MethodGet, Path: path, Summary: http.MethodGet + " " + path,
-			Auth: "service", Handler: handler, MountedWhen: "server.metrics.enabled", Mounted: cfg.Server.Metrics.Enabled,
+			Auth: "service", Internal: true, Handler: handler, MountedWhen: "server.metrics.enabled", Mounted: cfg.Server.Metrics.Enabled,
 		})
 	})
 	return server.openAPIRouteSuperset()

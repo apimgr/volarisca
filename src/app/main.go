@@ -193,7 +193,7 @@ func Run(ctx context.Context, cfg config.ServerConfig) error {
 		return nil
 	}
 	if launch.ShowVersion {
-		fmt.Println((commonversion.BuildInfo{Version: Version, CommitID: CommitID, BuildDate: BuildDate}).Format(launch.BinaryName))
+		writeStdoutln((commonversion.BuildInfo{Version: Version, CommitID: CommitID, BuildDate: BuildDate}).Format(launch.BinaryName))
 		return nil
 	}
 	if launch.ShowStatus {
@@ -378,7 +378,7 @@ func handleSchedulerCLIWithDirs(action, taskID, configOverride, dataOverride, lo
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			return 1
 		}
-		fmt.Printf("Task %q executed\n", taskID)
+		writeStdoutf("Task %q executed\n", taskID)
 	case "enable":
 		if taskID == "" {
 			fmt.Fprintln(os.Stderr, "Error: scheduler enable requires a task id")
@@ -388,7 +388,7 @@ func handleSchedulerCLIWithDirs(action, taskID, configOverride, dataOverride, lo
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			return 1
 		}
-		fmt.Printf("Task %q enabled\n", taskID)
+		writeStdoutf("Task %q enabled\n", taskID)
 	case "disable":
 		if taskID == "" {
 			fmt.Fprintln(os.Stderr, "Error: scheduler disable requires a task id")
@@ -398,7 +398,7 @@ func handleSchedulerCLIWithDirs(action, taskID, configOverride, dataOverride, lo
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			return 1
 		}
-		fmt.Printf("Task %q disabled\n", taskID)
+		writeStdoutf("Task %q disabled\n", taskID)
 	case "history":
 		if taskID == "" {
 			fmt.Fprintln(os.Stderr, "Error: scheduler history requires a task id")
@@ -483,9 +483,9 @@ func handleEmailCLI(action, address string, dryRun bool, parseErr error) int {
 		}
 		for index, preview := range previews {
 			if index > 0 {
-				fmt.Println()
+				writeStdoutln()
 			}
-			fmt.Printf("Template: %s\nSubject: %s\n\n%s", preview.Name, preview.Subject, preview.Body)
+			writeStdoutf("Template: %s\nSubject: %s\n\n%s", preview.Name, preview.Subject, preview.Body)
 			for _, warning := range preview.Warnings {
 				fmt.Fprintf(os.Stderr, "Warning: template %s: %s\n", preview.Name, warning)
 			}
@@ -521,7 +521,7 @@ func handleEmailCLI(action, address string, dryRun bool, parseErr error) int {
 	if err := writeDataAudit(logsDir, toLoggingConfig(cfg.Server.Logging), "notification.email_test_sent", "operator", "template=test"); err != nil {
 		log.Printf("Warning: could not audit test email delivery: %v", err)
 	}
-	fmt.Printf("Test email sent to %s\nTemplate: test\nSubject: %s\n", recipient, subject)
+	writeStdoutf("Test email sent to %s\nTemplate: test\nSubject: %s\n", recipient, subject)
 	return 0
 }
 
@@ -604,17 +604,17 @@ func printTorStatusData(data json.RawMessage) {
 
 	switch {
 	case !st.Enabled:
-		fmt.Println("Tor: disabled")
+		writeStdoutln("Tor: disabled")
 	case st.Running:
-		fmt.Println("Tor: running")
+		writeStdoutln("Tor: running")
 		if st.OnionAddress != "" {
-			fmt.Printf("Address: %s.onion\n", st.OnionAddress)
+			writeStdoutf("Address: %s.onion\n", st.OnionAddress)
 		}
 		if st.VirtualPort != 0 {
-			fmt.Printf("Virtual Port: %d\n", st.VirtualPort)
+			writeStdoutf("Virtual Port: %d\n", st.VirtualPort)
 		}
 	default:
-		fmt.Println("Tor: enabled, not running")
+		writeStdoutln("Tor: enabled, not running")
 	}
 }
 
@@ -647,7 +647,7 @@ func handleTorCLI(action, subAction, arg string) int {
 				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 				return 1
 			}
-			fmt.Println("Tor configuration is valid")
+			writeStdoutln("Tor configuration is valid")
 			return 0
 		}
 		return validateTorFromDisk()
@@ -662,7 +662,7 @@ func handleTorCLI(action, subAction, arg string) int {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			return 1
 		}
-		fmt.Println("Tor restarted")
+		writeStdoutln("Tor restarted")
 		printTorStatusData(env.Data)
 		return 0
 
@@ -676,7 +676,7 @@ func handleTorCLI(action, subAction, arg string) int {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			return 1
 		}
-		fmt.Println("Tor address regenerated")
+		writeStdoutln("Tor address regenerated")
 		printTorStatusData(env.Data)
 		return 0
 
@@ -695,7 +695,7 @@ func handleTorCLI(action, subAction, arg string) int {
 				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 				return 1
 			}
-			fmt.Printf("Vanity address search started for prefix %q\n", arg)
+			writeStdoutf("Vanity address search started for prefix %q\n", arg)
 			return 0
 		case "apply":
 			env, err := torControlRequest(http.MethodPost, baseURL, "/server/tor/vanity/apply", nil)
@@ -703,7 +703,7 @@ func handleTorCLI(action, subAction, arg string) int {
 				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 				return 1
 			}
-			fmt.Println("Vanity address applied")
+			writeStdoutln("Vanity address applied")
 			printTorStatusData(env.Data)
 			return 0
 		default:
@@ -730,7 +730,7 @@ func handleTorCLI(action, subAction, arg string) int {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			return 1
 		}
-		fmt.Println("Tor keys imported")
+		writeStdoutln("Tor keys imported")
 		printTorStatusData(env.Data)
 		return 0
 
@@ -747,11 +747,11 @@ func printTorStatusFromDisk() {
 	_, dataDir, _ := paths.GetDefaultDirs(ProjectName)
 	hostname, err := os.ReadFile(filepath.Join(dataDir, "tor", "site", "hostname"))
 	if err != nil {
-		fmt.Println("Tor: disabled or not yet initialized")
+		writeStdoutln("Tor: disabled or not yet initialized")
 		return
 	}
-	fmt.Println("Tor: not running (server stopped)")
-	fmt.Printf("Address: %s\n", strings.TrimSpace(string(hostname)))
+	writeStdoutln("Tor: not running (server stopped)")
+	writeStdoutf("Address: %s\n", strings.TrimSpace(string(hostname)))
 }
 
 // validateTorFromDisk implements the `tor validate` read-only fallback by
@@ -767,13 +767,13 @@ func validateTorFromDisk() int {
 		fmt.Fprintln(os.Stderr, "Error: torrc is empty")
 		return 1
 	}
-	fmt.Println("Tor configuration is valid")
+	writeStdoutln("Tor configuration is valid")
 	return 0
 }
 
 func printSchedulerList(sched *scheduler.Scheduler) {
 	states := sched.List()
-	fmt.Printf("%-20s %-8s %-14s %-20s %-9s\n", "TASK", "ENABLED", "STATUS", "NEXT RUN", "RUNS/FAILS")
+	writeStdoutf("%-20s %-8s %-14s %-20s %-9s\n", "TASK", "ENABLED", "STATUS", "NEXT RUN", "RUNS/FAILS")
 	for _, st := range states {
 		next := "-"
 		if !st.NextRun.IsZero() {
@@ -783,35 +783,35 @@ func printSchedulerList(sched *scheduler.Scheduler) {
 		if status == "" {
 			status = "never run"
 		}
-		fmt.Printf("%-20s %-8t %-14s %-20s %d/%d\n", st.ID, st.Enabled, status, next, st.RunCount, st.FailCount)
+		writeStdoutf("%-20s %-8t %-14s %-20s %d/%d\n", st.ID, st.Enabled, status, next, st.RunCount, st.FailCount)
 	}
 }
 
 func printSchedulerTask(st scheduler.TaskState) {
-	fmt.Printf("Task:        %s\n", st.ID)
-	fmt.Printf("Name:        %s\n", st.Name)
-	fmt.Printf("Schedule:    %s\n", st.Schedule)
-	fmt.Printf("Enabled:     %t\n", st.Enabled)
+	writeStdoutf("Task:        %s\n", st.ID)
+	writeStdoutf("Name:        %s\n", st.Name)
+	writeStdoutf("Schedule:    %s\n", st.Schedule)
+	writeStdoutf("Enabled:     %t\n", st.Enabled)
 	if !st.LastRun.IsZero() {
-		fmt.Printf("Last run:    %s\n", st.LastRun.Format(time.RFC3339))
+		writeStdoutf("Last run:    %s\n", st.LastRun.Format(time.RFC3339))
 	} else {
-		fmt.Println("Last run:    never")
+		writeStdoutln("Last run:    never")
 	}
-	fmt.Printf("Last status: %s\n", st.LastStatus)
+	writeStdoutf("Last status: %s\n", st.LastStatus)
 	if st.LastError != "" {
-		fmt.Printf("Last error:  %s\n", st.LastError)
+		writeStdoutf("Last error:  %s\n", st.LastError)
 	}
 	if !st.NextRun.IsZero() {
-		fmt.Printf("Next run:    %s\n", st.NextRun.Format(time.RFC3339))
+		writeStdoutf("Next run:    %s\n", st.NextRun.Format(time.RFC3339))
 	}
-	fmt.Printf("Run count:   %d\n", st.RunCount)
-	fmt.Printf("Fail count:  %d\n", st.FailCount)
+	writeStdoutf("Run count:   %d\n", st.RunCount)
+	writeStdoutf("Fail count:  %d\n", st.FailCount)
 }
 
 func printSchedulerHistory(taskID string, entries []scheduler.HistoryEntry) {
-	fmt.Printf("History for %q:\n", taskID)
+	writeStdoutf("History for %q:\n", taskID)
 	if len(entries) == 0 {
-		fmt.Println("  (no history)")
+		writeStdoutln("  (no history)")
 		return
 	}
 	for _, h := range entries {
@@ -819,7 +819,7 @@ func printSchedulerHistory(taskID string, entries []scheduler.HistoryEntry) {
 		if h.Error != "" {
 			line += "  error: " + h.Error
 		}
-		fmt.Println(line)
+		writeStdoutln(line)
 	}
 }
 
@@ -1574,7 +1574,10 @@ func run(ctx context.Context, options runConfig) error {
 	if sigs := appsignal.StatusDumpSignals(); len(sigs) > 0 {
 		ossignal.Notify(statusDump, sigs...)
 	}
-	appbanner.PrintServerStartupBanner(startupBannerInfo)
+	if err := appbanner.PrintServerStartupBanner(startupBannerInfo); err != nil {
+		_, _ = fmt.Fprintf(os.Stderr, "Error: cannot write to standard output: %v\n", err)
+		return ExitError{Code: 74}
+	}
 	if options.Ready != nil {
 		close(options.Ready)
 	}
@@ -1834,127 +1837,127 @@ func restartRequiredSettings(oldCfg, newCfg *config.ApplicationConfig) []string 
 }
 
 func printHelp(binaryName string) {
-	fmt.Printf("%s - Airport location information API server\n", binaryName)
-	fmt.Println()
-	fmt.Printf("Usage: %s [OPTIONS]\n", binaryName)
-	fmt.Println()
-	fmt.Println("Options:")
-	fmt.Println("  --help, -h            Show this help message")
-	fmt.Println("  --version, -v         Show version information")
-	fmt.Println("  --status              Show server status and exit with code")
-	fmt.Println("  --mode MODE           Run in production, development, or debug mode")
-	fmt.Println("  --port PORT           Set port (default: random 64xxx)")
-	fmt.Println("  --address ADDR        Listen address (default: 0.0.0.0)")
-	fmt.Println("  --config DIR          Configuration directory")
-	fmt.Println("  --data DIR            Data directory")
-	fmt.Println("  --cache DIR           Cache directory")
-	fmt.Println("  --log DIR             Log directory")
-	fmt.Println("  --backup DIR          Backup directory")
-	fmt.Println("  --pid FILE            PID file path")
-	fmt.Println("  --baseurl PATH        URL path prefix (default: /)")
-	fmt.Println("  --daemon              Daemonize (detach from terminal)")
-	fmt.Println("  --debug               Enable debug mode")
-	fmt.Println("  --color {auto|on|off} Color output (default: auto)")
-	fmt.Println("  --lang CODE           Language code (e.g. en, es, zh, fr, ar, de, ja)")
-	fmt.Println()
-	fmt.Println("Shell Integration:")
-	fmt.Println("  --shell completions [SHELL]  Print shell completions")
-	fmt.Println("  --shell init [SHELL]         Print shell init command")
-	fmt.Println("  --shell help                 Show shell help")
-	fmt.Println()
-	fmt.Println("Update Commands:")
-	fmt.Println("  --update check        Check for updates")
-	fmt.Println("  --update yes          Install available updates")
-	fmt.Println("  --update branch NAME  Set update branch (stable, beta, devel)")
-	fmt.Println()
-	fmt.Println("Service Commands:")
-	fmt.Println("  --service start       Start the service")
-	fmt.Println("  --service stop        Stop the service")
-	fmt.Println("  --service restart     Restart the service")
-	fmt.Println("  --service reload      Reload configuration")
-	fmt.Println("  --service --disable   Stop and disable the service")
-	fmt.Println("  --service --install   Install as system service")
-	fmt.Println("  --service --uninstall Remove system service")
-	fmt.Println("  --service --help      Show service help")
-	fmt.Println()
-	fmt.Println("Scheduler Commands:")
-	fmt.Println("  scheduler list                List all scheduled tasks")
-	fmt.Println("  scheduler show <id>           Show a task's detailed status")
-	fmt.Println("  scheduler run <id>            Run a task immediately")
-	fmt.Println("  scheduler enable <id>         Enable a task")
-	fmt.Println("  scheduler disable <id>        Disable a task")
-	fmt.Println("  scheduler history <id>        Show a task's execution history")
-	fmt.Println()
-	fmt.Println("Email Commands:")
-	fmt.Println("  --maintenance email test [--to ADDRESS]  Send a test email")
-	fmt.Println("  --maintenance email test --dry-run       Preview and validate all email templates")
-	fmt.Println()
-	fmt.Println("Tor Commands:")
-	fmt.Println("  --maintenance tor status                 Show Tor hidden service status")
-	fmt.Println("  --maintenance tor validate               Validate the Tor configuration")
-	fmt.Println("  --maintenance tor restart                Restart the Tor process")
-	fmt.Println("  --maintenance tor regenerate             Generate a new onion address")
-	fmt.Println("  --maintenance tor vanity start <prefix>  Search for a vanity onion address")
-	fmt.Println("  --maintenance tor vanity apply           Apply the completed vanity search result")
-	fmt.Println("  --maintenance tor import-keys <path>     Import an existing onion service key file")
-	fmt.Println()
-	fmt.Println("Maintenance / Admin:")
-	fmt.Println("  --maintenance                 Start in maintenance mode (read-only)")
-	fmt.Println("  --maintenance backup [path] [--include-ssl] [--include-data]   Create a backup now")
-	fmt.Println("  --maintenance backup test [path]  Verify a backup and its incremental base")
-	fmt.Println("  --maintenance restore <path>  Restore from backup archive")
-	fmt.Println("  --maintenance update          Check for and install a server update")
-	fmt.Println("  --maintenance help            Show maintenance command help")
-	fmt.Println()
-	fmt.Println("Environment Variables:")
-	fmt.Println("  CONFIG_DIR            Configuration directory path")
-	fmt.Println("  DATA_DIR              Data directory path")
-	fmt.Println("  CACHE_DIR             Cache directory path")
-	fmt.Println("  LOG_DIR               Logs directory path")
-	fmt.Println("  BACKUP_DIR            Backup directory path")
-	fmt.Println("  DATABASE_DIR          SQLite database directory path")
-	fmt.Println("  PID_FILE              PID file path")
-	fmt.Println("  PORT                  Server port")
-	fmt.Println("  LISTEN                Listen address")
-	fmt.Println("  MODE                  Application mode (production, development, debug)")
-	fmt.Println("  DOMAIN                FQDN override (comma-separated, first entry wins)")
-	fmt.Println("  TZ                    Server timezone (IANA name, e.g. America/New_York)")
-	fmt.Println()
-	fmt.Println("Configuration:")
-	fmt.Printf("  Root: /etc/%s/%s/server.yml\n", paths.OrgName, ProjectName)
-	fmt.Printf("  User: ~/.config/%s/%s/server.yml\n", paths.OrgName, ProjectName)
-	fmt.Println()
-	fmt.Println("Examples:")
-	fmt.Printf("  %s                          # Start with defaults\n", binaryName)
-	fmt.Printf("  %s --port 8080              # Start on port 8080\n", binaryName)
-	fmt.Printf("  %s --maintenance            # Start in maintenance mode\n", binaryName)
-	fmt.Printf("  %s --maintenance backup           # Create backup now\n", binaryName)
-	fmt.Printf("  %s --maintenance backup test      # Verify the newest backup\n", binaryName)
-	fmt.Printf("  %s --service --install      # Install as service\n", binaryName)
+	writeStdoutf("%s - Airport location information API server\n", binaryName)
+	writeStdoutln()
+	writeStdoutf("Usage: %s [OPTIONS]\n", binaryName)
+	writeStdoutln()
+	writeStdoutln("Options:")
+	writeStdoutln("  --help, -h            Show this help message")
+	writeStdoutln("  --version, -v         Show version information")
+	writeStdoutln("  --status              Show server status and exit with code")
+	writeStdoutln("  --mode MODE           Run in production, development, or debug mode")
+	writeStdoutln("  --port PORT           Set port (default: random 64xxx)")
+	writeStdoutln("  --address ADDR        Listen address (default: 0.0.0.0)")
+	writeStdoutln("  --config DIR          Configuration directory")
+	writeStdoutln("  --data DIR            Data directory")
+	writeStdoutln("  --cache DIR           Cache directory")
+	writeStdoutln("  --log DIR             Log directory")
+	writeStdoutln("  --backup DIR          Backup directory")
+	writeStdoutln("  --pid FILE            PID file path")
+	writeStdoutln("  --baseurl PATH        URL path prefix (default: /)")
+	writeStdoutln("  --daemon              Daemonize (detach from terminal)")
+	writeStdoutln("  --debug               Enable debug mode")
+	writeStdoutln("  --color {auto|on|off} Color output (default: auto)")
+	writeStdoutln("  --lang CODE           Language code (e.g. en, es, zh, fr, ar, de, ja)")
+	writeStdoutln()
+	writeStdoutln("Shell Integration:")
+	writeStdoutln("  --shell completions [SHELL]  Print shell completions")
+	writeStdoutln("  --shell init [SHELL]         Print shell init command")
+	writeStdoutln("  --shell help                 Show shell help")
+	writeStdoutln()
+	writeStdoutln("Update Commands:")
+	writeStdoutln("  --update check        Check for updates")
+	writeStdoutln("  --update yes          Install available updates")
+	writeStdoutln("  --update branch NAME  Set update branch (stable, beta, devel)")
+	writeStdoutln()
+	writeStdoutln("Service Commands:")
+	writeStdoutln("  --service start       Start the service")
+	writeStdoutln("  --service stop        Stop the service")
+	writeStdoutln("  --service restart     Restart the service")
+	writeStdoutln("  --service reload      Reload configuration")
+	writeStdoutln("  --service --disable   Stop and disable the service")
+	writeStdoutln("  --service --install   Install as system service")
+	writeStdoutln("  --service --uninstall Remove system service")
+	writeStdoutln("  --service --help      Show service help")
+	writeStdoutln()
+	writeStdoutln("Scheduler Commands:")
+	writeStdoutln("  scheduler list                List all scheduled tasks")
+	writeStdoutln("  scheduler show <id>           Show a task's detailed status")
+	writeStdoutln("  scheduler run <id>            Run a task immediately")
+	writeStdoutln("  scheduler enable <id>         Enable a task")
+	writeStdoutln("  scheduler disable <id>        Disable a task")
+	writeStdoutln("  scheduler history <id>        Show a task's execution history")
+	writeStdoutln()
+	writeStdoutln("Email Commands:")
+	writeStdoutln("  --maintenance email test [--to ADDRESS]  Send a test email")
+	writeStdoutln("  --maintenance email test --dry-run       Preview and validate all email templates")
+	writeStdoutln()
+	writeStdoutln("Tor Commands:")
+	writeStdoutln("  --maintenance tor status                 Show Tor hidden service status")
+	writeStdoutln("  --maintenance tor validate               Validate the Tor configuration")
+	writeStdoutln("  --maintenance tor restart                Restart the Tor process")
+	writeStdoutln("  --maintenance tor regenerate             Generate a new onion address")
+	writeStdoutln("  --maintenance tor vanity start <prefix>  Search for a vanity onion address")
+	writeStdoutln("  --maintenance tor vanity apply           Apply the completed vanity search result")
+	writeStdoutln("  --maintenance tor import-keys <path>     Import an existing onion service key file")
+	writeStdoutln()
+	writeStdoutln("Maintenance / Admin:")
+	writeStdoutln("  --maintenance                 Start in maintenance mode (read-only)")
+	writeStdoutln("  --maintenance backup [path] [--include-ssl] [--include-data]   Create a backup now")
+	writeStdoutln("  --maintenance backup test [path]  Verify a backup and its incremental base")
+	writeStdoutln("  --maintenance restore <path>  Restore from backup archive")
+	writeStdoutln("  --maintenance update          Check for and install a server update")
+	writeStdoutln("  --maintenance help            Show maintenance command help")
+	writeStdoutln()
+	writeStdoutln("Environment Variables:")
+	writeStdoutln("  CONFIG_DIR            Configuration directory path")
+	writeStdoutln("  DATA_DIR              Data directory path")
+	writeStdoutln("  CACHE_DIR             Cache directory path")
+	writeStdoutln("  LOG_DIR               Logs directory path")
+	writeStdoutln("  BACKUP_DIR            Backup directory path")
+	writeStdoutln("  DATABASE_DIR          SQLite database directory path")
+	writeStdoutln("  PID_FILE              PID file path")
+	writeStdoutln("  PORT                  Server port")
+	writeStdoutln("  LISTEN                Listen address")
+	writeStdoutln("  MODE                  Application mode (production, development, debug)")
+	writeStdoutln("  DOMAIN                FQDN override (comma-separated, first entry wins)")
+	writeStdoutln("  TZ                    Server timezone (IANA name, e.g. America/New_York)")
+	writeStdoutln()
+	writeStdoutln("Configuration:")
+	writeStdoutf("  Root: /etc/%s/%s/server.yml\n", paths.OrgName, ProjectName)
+	writeStdoutf("  User: ~/.config/%s/%s/server.yml\n", paths.OrgName, ProjectName)
+	writeStdoutln()
+	writeStdoutln("Examples:")
+	writeStdoutf("  %s                          # Start with defaults\n", binaryName)
+	writeStdoutf("  %s --port 8080              # Start on port 8080\n", binaryName)
+	writeStdoutf("  %s --maintenance            # Start in maintenance mode\n", binaryName)
+	writeStdoutf("  %s --maintenance backup           # Create backup now\n", binaryName)
+	writeStdoutf("  %s --maintenance backup test      # Verify the newest backup\n", binaryName)
+	writeStdoutf("  %s --service --install      # Install as service\n", binaryName)
 }
 
 func printMaintenanceHelp(binaryName string) {
-	fmt.Printf("%s maintenance operations\n", binaryName)
-	fmt.Println()
-	fmt.Println("Usage:")
-	fmt.Printf("  %s --maintenance {backup,restore,update,mode,setup,pgp,security,secret,token,data,compliance,scheduler,--help} [arguments]\n", binaryName)
-	fmt.Println()
-	fmt.Println("Commands:")
-	fmt.Println("  backup [path] [--include-ssl] [--include-data]  Create a backup")
-	fmt.Println("  restore <path>                 Restore a backup archive")
-	fmt.Println("  update                         Check for and install a server update")
-	fmt.Println("  mode {production|development|debug}  Set the application mode")
-	fmt.Println("  security {list|show|export|update}  Manage coordinated-disclosure reports")
-	fmt.Println("  setup                          Initialize first-run state or perform privileged recovery")
-	fmt.Println("  pgp {generate|rotate|publish|export|import|delete} Manage the security keypair")
-	fmt.Println("  secret rotate {name}           Rotate installation_secret, encryption_key, or metrics.{prometheus|grafana|loki}")
-	fmt.Println("  token {list|revoke <prefix>}   List or revoke API tokens; list masks server.token")
-	fmt.Println("  data {export|delete}           Export or delete stored user data")
-	fmt.Println("  compliance report              Print the compliance summary")
-	fmt.Println("  scheduler history <task>       Show a task's execution history")
-	fmt.Println("  help                           Show this help")
-	fmt.Println()
-	fmt.Println("Sensitive commands require administrator authorization. Destructive operations may require typed confirmation.")
+	writeStdoutf("%s maintenance operations\n", binaryName)
+	writeStdoutln()
+	writeStdoutln("Usage:")
+	writeStdoutf("  %s --maintenance {backup,restore,update,mode,setup,pgp,security,secret,token,data,compliance,scheduler,--help} [arguments]\n", binaryName)
+	writeStdoutln()
+	writeStdoutln("Commands:")
+	writeStdoutln("  backup [path] [--include-ssl] [--include-data]  Create a backup")
+	writeStdoutln("  restore <path>                 Restore a backup archive")
+	writeStdoutln("  update                         Check for and install a server update")
+	writeStdoutln("  mode {production|development|debug}  Set the application mode")
+	writeStdoutln("  security {list|show|export|update}  Manage coordinated-disclosure reports")
+	writeStdoutln("  setup                          Initialize first-run state or perform privileged recovery")
+	writeStdoutln("  pgp {generate|rotate|publish|export|import|delete} Manage the security keypair")
+	writeStdoutln("  secret rotate {name}           Rotate installation_secret, encryption_key, or metrics.{prometheus|grafana|loki}")
+	writeStdoutln("  token {list|revoke <prefix>}   List or revoke API tokens; list masks server.token")
+	writeStdoutln("  data {export|delete}           Export or delete stored user data")
+	writeStdoutln("  compliance report              Print the compliance summary")
+	writeStdoutln("  scheduler history <task>       Show a task's execution history")
+	writeStdoutln("  help                           Show this help")
+	writeStdoutln()
+	writeStdoutln("Sensitive commands require administrator authorization. Destructive operations may require typed confirmation.")
 }
 
 func modeChangeAuthorization(elevated, serviceUser bool) (requiresToken bool, err error) {
@@ -2103,7 +2106,7 @@ func runMaintenanceSetup(configDir string) error {
 	if _, err := config.LoadApplicationConfig(configPath); err != nil {
 		return fmt.Errorf("initialize default server secrets: %w", err)
 	}
-	fmt.Printf("Server configuration reset to defaults: %s\n", configPath)
+	writeStdoutf("Server configuration reset to defaults: %s\n", configPath)
 	return nil
 }
 
@@ -2185,27 +2188,27 @@ func runComplianceReport(configDir, logsDir string) error {
 		}
 	}()
 	auditIntegrity := auditManager.AuditIntegrity()
-	fmt.Println("Volarisca compliance summary")
-	fmt.Printf("Generated at: %s\n", generatedAt.Format(time.RFC3339))
-	fmt.Printf("Compliance mode: %s\n", complianceMode)
+	writeStdoutln("Volarisca compliance summary")
+	writeStdoutf("Generated at: %s\n", generatedAt.Format(time.RFC3339))
+	writeStdoutf("Compliance mode: %s\n", complianceMode)
 	if len(standards) == 0 {
-		fmt.Println("Enabled standards: none")
+		writeStdoutln("Enabled standards: none")
 	} else {
-		fmt.Printf("Enabled standards: %s\n", strings.Join(standards, ", "))
+		writeStdoutf("Enabled standards: %s\n", strings.Join(standards, ", "))
 	}
-	fmt.Println("Consent state: client-side only")
+	writeStdoutln("Consent state: client-side only")
 	effectiveRequirements := compliancerequirements.Resolve(cfg.Server.Compliance)
 	if effectiveRequirements.AuditRetentionYears > 0 {
-		fmt.Printf("Minimum audit retention: %d years\n", effectiveRequirements.AuditRetentionYears)
+		writeStdoutf("Minimum audit retention: %d years\n", effectiveRequirements.AuditRetentionYears)
 	}
 	if effectiveRequirements.BreachNotification {
 		if effectiveRequirements.BreachNotificationHours > 0 {
-			fmt.Printf("Breach notification: required; shortest specified deadline=%d hours\n", effectiveRequirements.BreachNotificationHours)
+			writeStdoutf("Breach notification: required; shortest specified deadline=%d hours\n", effectiveRequirements.BreachNotificationHours)
 		} else {
-			fmt.Println("Breach notification: required; enabled standards define no common numeric deadline")
+			writeStdoutln("Breach notification: required; enabled standards define no common numeric deadline")
 		}
 	}
-	fmt.Printf("Matrix requirements: encrypt_at_rest=%t encrypt_in_transit=%t erasure=%t portability=%t consent=%t access_logging=%t data_residency=%t strong_auth=%t token_policy=%t session_timeout=%t vulnerability_scanning=%t\n",
+	writeStdoutf("Matrix requirements: encrypt_at_rest=%t encrypt_in_transit=%t erasure=%t portability=%t consent=%t access_logging=%t data_residency=%t strong_auth=%t token_policy=%t session_timeout=%t vulnerability_scanning=%t\n",
 		effectiveRequirements.EncryptAtRest,
 		effectiveRequirements.EncryptInTransit,
 		effectiveRequirements.RightToErasure,
@@ -2218,17 +2221,17 @@ func runComplianceReport(configDir, logsDir string) error {
 		effectiveRequirements.SessionTimeoutRequired,
 		effectiveRequirements.VulnerabilityScanning,
 	)
-	fmt.Printf("Data retention: %s\n", firstNonEmpty(cfg.Server.Privacy.Retention.Period, "not configured"))
+	writeStdoutf("Data retention: %s\n", firstNonEmpty(cfg.Server.Privacy.Retention.Period, "not configured"))
 	if cfg.Server.Compliance.GDPR {
 		regions := "not configured"
 		if len(cfg.Server.Compliance.GDPRAllowedRegions) > 0 {
 			regions = strings.Join(cfg.Server.Compliance.GDPRAllowedRegions, ", ")
 		}
-		fmt.Printf("GDPR allowed data regions: %s\n", regions)
+		writeStdoutf("GDPR allowed data regions: %s\n", regions)
 	}
 	if cfg.Server.Compliance.FedRAMP {
-		fmt.Printf("FedRAMP impact level: %s\n", firstNonEmpty(cfg.Server.Compliance.FedRAMPImpactLevel, "not configured"))
-		fmt.Println("FedRAMP data residency: US-only required; deployment location is not verified by this report")
+		writeStdoutf("FedRAMP impact level: %s\n", firstNonEmpty(cfg.Server.Compliance.FedRAMPImpactLevel, "not configured"))
+		writeStdoutln("FedRAMP data residency: US-only required; deployment location is not verified by this report")
 	}
 	dpoContact := strings.TrimSpace(cfg.Server.Contact.DPO.Email)
 	if dpoContact == "" {
@@ -2238,10 +2241,10 @@ func runComplianceReport(configDir, logsDir string) error {
 	if dpoContact != "" {
 		dpoStatus = "configured"
 	}
-	fmt.Printf("DPO contact: %s\n", dpoStatus)
-	fmt.Printf("CCPA opt-out applicable: %t\n", cfg.Server.Privacy.Data.Sold)
-	fmt.Printf("Backup retention: daily=%d weekly=%d monthly=%d yearly=%d\n", cfg.Server.Backup.Retention.MaxBackups, cfg.Server.Backup.Retention.KeepWeekly, cfg.Server.Backup.Retention.KeepMonthly, cfg.Server.Backup.Retention.KeepYearly)
-	fmt.Printf("Audit logging: enabled=%t retention=%s categories=configuration:%t,security:%t,backup:%t,server:%t\n",
+	writeStdoutf("DPO contact: %s\n", dpoStatus)
+	writeStdoutf("CCPA opt-out applicable: %t\n", cfg.Server.Privacy.Data.Sold)
+	writeStdoutf("Backup retention: daily=%d weekly=%d monthly=%d yearly=%d\n", cfg.Server.Backup.Retention.MaxBackups, cfg.Server.Backup.Retention.KeepWeekly, cfg.Server.Backup.Retention.KeepMonthly, cfg.Server.Backup.Retention.KeepYearly)
+	writeStdoutf("Audit logging: enabled=%t retention=%s categories=configuration:%t,security:%t,backup:%t,server:%t\n",
 		cfg.Server.Logging.Audit.Enabled,
 		firstNonEmpty(cfg.Server.Logging.Audit.Keep, "none"),
 		cfg.Server.Logging.Audit.Events.Configuration,
@@ -2250,16 +2253,16 @@ func runComplianceReport(configDir, logsDir string) error {
 		cfg.Server.Logging.Audit.Events.Server,
 	)
 	if auditIntegrity.Intact {
-		fmt.Printf("Audit log integrity: intact (%d entries)\n", auditIntegrity.Entries)
+		writeStdoutf("Audit log integrity: intact (%d entries)\n", auditIntegrity.Entries)
 	} else {
-		fmt.Printf("Audit log integrity: broken at %s:%d\n", auditIntegrity.File, auditIntegrity.Line)
+		writeStdoutf("Audit log integrity: broken at %s:%d\n", auditIntegrity.File, auditIntegrity.Line)
 	}
-	fmt.Printf("Security report retention: %d days\n", cfg.Server.Security.Reports.RetentionDays)
-	fmt.Printf("Counts: owners=%d resources=%d active_tokens=%d open_security_reports=%d\n", owners, resources, activeTokens, openReports)
-	fmt.Printf("Compliance events in last 30 days: %d\n", recentEvents)
-	fmt.Printf("Last backup: %s\n", lastBackup)
-	fmt.Printf("Backup encryption: %s\n", backupEncryption)
-	fmt.Printf("TLS configuration: %s\n", transportEncryption)
+	writeStdoutf("Security report retention: %d days\n", cfg.Server.Security.Reports.RetentionDays)
+	writeStdoutf("Counts: owners=%d resources=%d active_tokens=%d open_security_reports=%d\n", owners, resources, activeTokens, openReports)
+	writeStdoutf("Compliance events in last 30 days: %d\n", recentEvents)
+	writeStdoutf("Last backup: %s\n", lastBackup)
+	writeStdoutf("Backup encryption: %s\n", backupEncryption)
+	writeStdoutf("TLS configuration: %s\n", transportEncryption)
 
 	generatedBy := "unknown"
 	if currentUser, userErr := user.Current(); userErr == nil && currentUser.Username != "" {
@@ -2325,12 +2328,12 @@ func checkStatus() int {
 		return 1
 	}
 	if resp.StatusCode == http.StatusOK {
-		fmt.Printf("Status: Running on port %s\n", port)
+		writeStdoutf("Status: Running on port %s\n", port)
 		if health.Status != "" {
-			fmt.Printf("Health: %s\n", health.Status)
+			writeStdoutf("Health: %s\n", health.Status)
 		}
 		if health.Features.I2P.Enabled {
-			fmt.Printf("I2P: enabled=%t running=%t provider=%s hostname=%s\n", health.Features.I2P.Enabled, health.Features.I2P.Running, health.Features.I2P.Provider, health.Features.I2P.Hostname)
+			writeStdoutf("I2P: enabled=%t running=%t provider=%s hostname=%s\n", health.Features.I2P.Enabled, health.Features.I2P.Running, health.Features.I2P.Provider, health.Features.I2P.Hostname)
 		}
 		return 0
 	}
@@ -2383,7 +2386,7 @@ func handleServiceCommand(cmd string) error {
 	if action, needsEscalation := serviceEscalationActions[cmd]; needsEscalation {
 		if err := svcmgr.HandleEscalation(action); err != nil {
 			if cmd == "install" && !svcmgr.IsElevated() {
-				fmt.Println("Installing user service instead...")
+				writeStdoutln("Installing user service instead...")
 				return svcmgr.InstallUserService()
 			}
 			return err
@@ -3412,35 +3415,35 @@ func humanBytes(value uint64) string {
 }
 
 func printServiceHelp() {
-	fmt.Println("Service Commands:")
-	fmt.Println()
-	fmt.Println("  --install   Install, enable, and start the system service")
-	fmt.Println("  --uninstall Stop and remove the service and all server data after confirmation")
-	fmt.Println("  start       Start the service")
-	fmt.Println("  stop        Stop the service")
-	fmt.Println("  restart     Restart the service")
-	fmt.Println("  reload      Reload configuration")
-	fmt.Println("  --disable   Stop and disable the service")
-	fmt.Println("  --help      Show this help")
-	fmt.Println()
-	fmt.Println("Supported service managers:")
-	fmt.Println("  Linux:   systemd, OpenRC, runit")
-	fmt.Println("  macOS:   launchd")
-	fmt.Println("  Windows: Windows Service Manager")
-	fmt.Println("  BSD:     rc.d")
+	writeStdoutln("Service Commands:")
+	writeStdoutln()
+	writeStdoutln("  --install   Install, enable, and start the system service")
+	writeStdoutln("  --uninstall Stop and remove the service and all server data after confirmation")
+	writeStdoutln("  start       Start the service")
+	writeStdoutln("  stop        Stop the service")
+	writeStdoutln("  restart     Restart the service")
+	writeStdoutln("  reload      Reload configuration")
+	writeStdoutln("  --disable   Stop and disable the service")
+	writeStdoutln("  --help      Show this help")
+	writeStdoutln()
+	writeStdoutln("Supported service managers:")
+	writeStdoutln("  Linux:   systemd, OpenRC, runit")
+	writeStdoutln("  macOS:   launchd")
+	writeStdoutln("  Windows: Windows Service Manager")
+	writeStdoutln("  BSD:     rc.d")
 }
 
 func printUpdateHelp(binaryName string) {
-	fmt.Printf("%s update commands\n", binaryName)
-	fmt.Println()
-	fmt.Println("Usage:")
-	fmt.Printf("  %s --update [check|yes|branch {stable|beta|devel}|--help]\n", binaryName)
-	fmt.Println()
-	fmt.Println("Commands:")
-	fmt.Println("  check                 Check for an available update")
-	fmt.Println("  yes                   Download and install an available update")
-	fmt.Println("  branch {stable|beta|devel}  Select the update channel (daily/rolling/dev/development alias devel)")
-	fmt.Println("  --help                Show this help")
+	writeStdoutf("%s update commands\n", binaryName)
+	writeStdoutln()
+	writeStdoutln("Usage:")
+	writeStdoutf("  %s --update [check|yes|branch {stable|beta|devel}|--help]\n", binaryName)
+	writeStdoutln()
+	writeStdoutln("Commands:")
+	writeStdoutln("  check                 Check for an available update")
+	writeStdoutln("  yes                   Download and install an available update")
+	writeStdoutln("  branch {stable|beta|devel}  Select the update channel (daily/rolling/dev/development alias devel)")
+	writeStdoutln("  --help                Show this help")
 }
 
 // promptBackupPassword interactively reads a password from the terminal via
@@ -3906,7 +3909,7 @@ func createBackupContext(ctx context.Context, fileLocation string, interactive, 
 		}
 	}
 
-	fmt.Printf("Creating backup: %s\n", fileLocation)
+	writeStdoutf("Creating backup: %s\n", fileLocation)
 	if backupDatabaseSnapshot(cfg.Server.Database, dataDir) == nil {
 		log.Printf("INFO backup.remote driver=%s database=provider-managed", cfg.Server.Database.Driver)
 	}
@@ -3991,7 +3994,7 @@ func createBackupContext(ctx context.Context, fileLocation string, interactive, 
 		log.Printf("Warning: failed to send backup_complete notification email: %v", sendErr)
 	}
 
-	fmt.Printf("Backup created successfully: %s\n", fileLocation)
+	writeStdoutf("Backup created successfully: %s\n", fileLocation)
 	return nil
 }
 
@@ -4346,7 +4349,7 @@ func createIncrementalBackupAtContext(ctx context.Context, kind string, snapshot
 		log.Printf("Warning: failed to send backup_complete notification email: %v", sendErr)
 	}
 
-	fmt.Printf("%s incremental backup created successfully: %s\n", kind, fileLocation)
+	writeStdoutf("%s incremental backup created successfully: %s\n", kind, fileLocation)
 	return nil
 }
 
@@ -4595,7 +4598,7 @@ func restoreBackupWithAuthorizer(fileLocation string, interactive bool, authoriz
 		return err
 	}
 
-	fmt.Printf("Restoring from: %s\n", fileLocation)
+	writeStdoutf("Restoring from: %s\n", fileLocation)
 
 	password := ""
 	if strings.HasSuffix(fileLocation, ".enc") && interactive {
@@ -4630,13 +4633,13 @@ func restoreBackupWithAuthorizer(fileLocation string, interactive bool, authoriz
 	if err != nil {
 		if errors.As(err, &mismatch) {
 			log.Printf("Warning: %v", mismatch)
-			fmt.Println("Restore completed successfully")
+			writeStdoutln("Restore completed successfully")
 			return nil
 		}
 		return err
 	}
 
-	fmt.Println("Restore completed successfully")
+	writeStdoutln("Restore completed successfully")
 	return nil
 }
 
@@ -4663,7 +4666,7 @@ func testBackup(fileLocation string, interactive bool) error {
 	if err := backup.VerifyWithLimits(fileLocation, password, configuredRestoreLimits(config.GetApplicationConfig())); err != nil {
 		return fmt.Errorf("backup test failed: %w", err)
 	}
-	fmt.Printf("Backup verified successfully: %s\n", fileLocation)
+	writeStdoutf("Backup verified successfully: %s\n", fileLocation)
 	return nil
 }
 
@@ -5023,7 +5026,7 @@ func loadUpdateBranch() string {
 // defer_days window applies only to the scheduled update_check task, never
 // to an explicit manual operator action (PART 22 "Defer Semantics").
 func checkForUpdate() error {
-	fmt.Println("Checking for updates...")
+	writeStdoutln("Checking for updates...")
 
 	branch := loadUpdateBranch()
 	httpClient := &http.Client{Timeout: 30 * time.Second}
@@ -5033,13 +5036,13 @@ func checkForUpdate() error {
 		return err
 	}
 	if release == nil {
-		fmt.Printf("Already running latest version: %s\n", Version)
+		writeStdoutf("Already running latest version: %s\n", Version)
 		return nil
 	}
 
 	latestVersion := normalizedReleaseVersion(release.TagName)
-	fmt.Printf("New version available: %s (current: %s)\n", latestVersion, Version)
-	fmt.Println("Run `--update yes` to install.")
+	writeStdoutf("New version available: %s (current: %s)\n", latestVersion, Version)
+	writeStdoutln("Run `--update yes` to install.")
 	return nil
 }
 
@@ -5172,12 +5175,12 @@ func setUpdateBranch(branch string) error {
 		return fmt.Errorf("failed to save config: %w", err)
 	}
 
-	fmt.Printf("Update branch set to: %s\n", branch)
+	writeStdoutf("Update branch set to: %s\n", branch)
 	return nil
 }
 
 func checkAndUpdate() error {
-	fmt.Println("Checking for updates...")
+	writeStdoutln("Checking for updates...")
 
 	// Refuse to self-update inside a Docker container — the image itself must be
 	// replaced via `docker pull` / a new image build (PART 22).
@@ -5196,13 +5199,13 @@ func checkAndUpdate() error {
 		return err
 	}
 	if release == nil {
-		fmt.Printf("Already running latest version: %s\n", Version)
+		writeStdoutf("Already running latest version: %s\n", Version)
 		return nil
 	}
 
 	latestVersion := normalizedReleaseVersion(release.TagName)
 
-	fmt.Printf("New version available: %s (current: %s)\n", latestVersion, Version)
+	writeStdoutf("New version available: %s (current: %s)\n", latestVersion, Version)
 
 	currentPath, err := os.Executable()
 	if err == nil {
@@ -5224,13 +5227,13 @@ func checkAndUpdate() error {
 		if err := applyWindowsManualUpdate(dataDir, latestVersion); err != nil {
 			return err
 		}
-		fmt.Printf("Updated to version %s\n", latestVersion)
+		writeStdoutf("Updated to version %s\n", latestVersion)
 		return nil
 	}
 	if failure := applyStagedUpdateMode(dataDir, startedElevated, true); failure != nil {
 		return fmt.Errorf("update %s failed: %w", failure.version, failure.cause)
 	}
-	fmt.Printf("Updated to version %s\n", latestVersion)
+	writeStdoutf("Updated to version %s\n", latestVersion)
 	return nil
 }
 

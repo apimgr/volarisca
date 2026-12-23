@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	commonretry "github.com/apimgr/volarisca/src/common/retry"
 	"github.com/google/uuid"
 )
 
@@ -120,13 +121,19 @@ func DeliverWebhookWithRetry(ctx context.Context, target WebhookTarget, message 
 			}
 			return deliveryID.String(), err
 		}
+		if !isWebhookRetryable(err) {
+			if onPermanentFailure != nil {
+				onPermanentFailure(err)
+			}
+			return deliveryID.String(), err
+		}
 		if attempt == len(webhookRetryDelays) {
 			if onPermanentFailure != nil {
 				onPermanentFailure(err)
 			}
 			return deliveryID.String(), err
 		}
-		timer := time.NewTimer(webhookRetryDelays[attempt])
+		timer := time.NewTimer(webhookRetryWait(err, attempt))
 		select {
 		case <-ctx.Done():
 			if !timer.Stop() {
@@ -186,14 +193,34 @@ func deliverWebhookAttempt(ctx context.Context, target WebhookTarget, message We
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return fmt.Errorf("notify: %s webhook request failed", transport)
+		return fmt.Errorf("notify: %s webhook request failed: %w", transport, err)
 	}
 	defer func() { _ = response.Body.Close() }()
 	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 8<<10))
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("notify: %s webhook returned HTTP %d", transport, response.StatusCode)
+		return fmt.Errorf("notify: %s webhook returned HTTP %d: %w", transport, response.StatusCode, &commonretry.HTTPStatusError{
+			Status: response.StatusCode, RetryAfter: commonretry.ParseRetryAfter(response.Header.Get("Retry-After"), time.Now()),
+		})
 	}
 	return nil
+}
+
+func isWebhookRetryable(err error) bool {
+	var status *commonretry.HTTPStatusError
+	if errors.As(err, &status) && status.Status >= http.StatusInternalServerError && status.Status <= 599 {
+		return true
+	}
+	retryable, _ := commonretry.IsRetryable(err)
+	return retryable
+}
+
+func webhookRetryWait(err error, attempt int) time.Duration {
+	wait := webhookRetryDelays[attempt]
+	var status *commonretry.HTTPStatusError
+	if errors.As(err, &status) && status.RetryAfter > wait {
+		return status.RetryAfter
+	}
+	return wait
 }
 
 func buildWebhookRequest(target WebhookTarget, message WebhookMessage) (endpoint string, body []byte, contentType string, err error) {

@@ -2570,7 +2570,7 @@
             }
           },
           {
-            "description": "Results per page (default: 250, max: 1000)",
+            "description": "Results per page (default: 250, max: 250)",
             "in": "query",
             "name": "limit",
             "schema": {

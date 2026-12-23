@@ -501,6 +501,9 @@ func BuildSpecWithRoutes(version, apiVersion, lang string, routes []OpenAPIRoute
 		if route.Auth {
 			operation["security"] = []map[string][]string{{"BearerAuth": {}}}
 		}
+		if !route.Listed || route.AuthType == "operator" || route.AuthType == "service" {
+			operation["x-listed"] = false
+		}
 		if route.MountedWhen != "" {
 			operation["x-mounted-when"] = route.MountedWhen
 		}
@@ -1055,6 +1058,15 @@ func FilterMountedRoutes(spec map[string]interface{}, routes []OpenAPIRoute) {
 		}
 	}
 	for _, route := range routes {
+		if !route.Listed || route.AuthType == "operator" || route.AuthType == "service" {
+			if pathItem, ok := paths[route.Path].(map[string]interface{}); ok {
+				delete(pathItem, strings.ToLower(route.Method))
+				if len(pathItem) == 0 {
+					delete(paths, route.Path)
+				}
+			}
+			continue
+		}
 		if route.MountedWhen == "" {
 			continue
 		}

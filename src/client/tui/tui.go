@@ -399,8 +399,8 @@ func (m model) submitRequest() (tea.Model, tea.Cmd) {
 		}
 		if request.Limit != "" {
 			limit, err := strconv.Atoi(request.Limit)
-			if err != nil || limit < 1 || limit > 1000 {
-				m.setError(m.tr("err_result_limit", "Result limit must be between 1 and 1000."))
+			if err != nil || limit < 1 || limit > 250 {
+				m.setError(m.tr("err_result_limit", "Result limit must be between 1 and 250."))
 				return m, nil
 			}
 		}

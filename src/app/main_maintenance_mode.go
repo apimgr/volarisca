@@ -59,7 +59,7 @@ func runMaintenanceMode(configDir, requestedMode string) error {
 	if err := persistConfiguredServerMode(configPath, cfg, appMode); err != nil {
 		return fmt.Errorf("failed to save server mode: %w", err)
 	}
-	fmt.Printf("Application mode set to %s. Restart the server for the change to take effect.\n", appMode.String())
+	writeStdoutf("Application mode set to %s. Restart the server for the change to take effect.\n", appMode.String())
 	return nil
 }
 

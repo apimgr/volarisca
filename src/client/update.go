@@ -239,16 +239,17 @@ func checkAndMaybeUpdateCLI(c *client, cfg *cliConfig, action string) error {
 		}
 	}
 	if action == "check" {
+		var output string
 		if newer {
-			_, _ = fmt.Fprintf(os.Stdout, "CLI update available: %s\n", release.Version)
+			output = fmt.Sprintf("CLI update available: %s\n", release.Version)
 		} else if minRequired {
-			_, _ = fmt.Fprintf(os.Stdout, "CLI update required: server minimum is %s\n", metadata.MinVersion)
+			output = fmt.Sprintf("CLI update required: server minimum is %s\n", metadata.MinVersion)
 		} else if release.Version == "" {
-			_, _ = fmt.Fprintf(os.Stdout, "No CLI release is available for %s-%s.\n", runtime.GOOS, runtime.GOARCH)
+			output = fmt.Sprintf("No CLI release is available for %s-%s.\n", runtime.GOOS, runtime.GOARCH)
 		} else {
-			_, _ = fmt.Fprintln(os.Stdout, "CLI is up to date.")
+			output = "CLI is up to date.\n"
 		}
-		return nil
+		return writeStdout(os.Stdout, []byte(output))
 	}
 	if minRequired && action != "yes" {
 		writeCLIAudit("cli.update_forced", "current_version="+strconv.Quote(Version)+" minimum="+strconv.Quote(metadata.MinVersion))

@@ -7,6 +7,7 @@ import (
 
 	"github.com/apimgr/volarisca/src/config"
 	"github.com/apimgr/volarisca/src/mode"
+	swaggerpkg "github.com/apimgr/volarisca/src/swagger"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -85,6 +86,46 @@ func TestRouteRegistryMountsAndSeparatesPublicAndMCPSurfaces(t *testing.T) {
 	for _, path := range []string{"/service", "/internal"} {
 		if mcpPaths[path] {
 			t.Errorf("MCP candidates included %s", path)
+		}
+	}
+}
+
+func TestOpenAPIRouteSupersetKeepsHiddenOperationsOutOfServedSpec(t *testing.T) {
+	registry := &routeRegistry{router: chi.NewRouter()}
+	registry.Add(Route{Method: http.MethodGet, Path: "/api/v1/public", Auth: "none", Listed: true})
+	registry.Add(Route{Method: http.MethodGet, Path: "/api/v1/operator", Auth: "operator", Listed: false})
+	registry.Add(Route{Method: http.MethodGet, Path: "/api/v1/service", Auth: "service", Listed: false})
+	registry.Add(Route{Method: http.MethodGet, Path: "/api/v1/internal", Auth: "operator", Listed: true, Internal: true})
+
+	routes := registry.OpenAPIRouteSuperset("/api/v1")
+	seen := make(map[string]swaggerpkg.OpenAPIRoute, len(routes))
+	for _, route := range routes {
+		seen[route.Path] = route
+	}
+	for _, path := range []string{"/public", "/operator", "/service"} {
+		if _, ok := seen[path]; !ok {
+			t.Errorf("OpenAPI superset omitted %s", path)
+		}
+	}
+	if _, ok := seen["/internal"]; ok {
+		t.Fatal("OpenAPI superset included an internal route")
+	}
+
+	spec := swaggerpkg.BuildSpecWithRoutes("dev", "v1", "en", routes)
+	paths := spec["paths"].(map[string]interface{})
+	for _, path := range []string{"/operator", "/service"} {
+		operation := paths[path].(map[string]interface{})["get"].(map[string]interface{})
+		if operation["x-listed"] != false {
+			t.Errorf("%s x-listed = %#v, want false", path, operation["x-listed"])
+		}
+	}
+	swaggerpkg.FilterMountedRoutes(spec, routes)
+	if _, ok := paths["/public"]; !ok {
+		t.Fatal("served OpenAPI removed the public operation")
+	}
+	for _, path := range []string{"/operator", "/service", "/internal"} {
+		if _, ok := paths[path]; ok {
+			t.Errorf("served OpenAPI contains hidden path %s", path)
 		}
 	}
 }

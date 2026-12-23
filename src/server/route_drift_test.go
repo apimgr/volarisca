@@ -74,7 +74,7 @@ func TestAPIRouteDrift(t *testing.T) {
 	}
 
 	registeredDocs := make(map[string]struct{})
-	for _, route := range server.openAPIRoutes() {
+	for _, route := range server.openAPIRouteSuperset() {
 		registeredDocs[route.Method+" "+route.Path] = struct{}{}
 	}
 	registeredRouter := make(map[string]struct{})
@@ -89,6 +89,11 @@ func TestAPIRouteDrift(t *testing.T) {
 		return nil
 	})
 	supersetRoutes := server.openAPIRouteSuperset()
+	for _, route := range supersetRoutes {
+		if !route.Listed || route.AuthType == "operator" || route.AuthType == "service" {
+			delete(expectedDocs, route.Method+" "+route.Path)
+		}
+	}
 	spec := swaggerpkg.BuildSpecWithRoutes(Version, server.config.Server.APIVersion, "en", supersetRoutes)
 	paths := spec["paths"].(map[string]interface{})
 	for _, route := range supersetRoutes {

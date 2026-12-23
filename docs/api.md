@@ -217,7 +217,7 @@ GET /api/{api_version}/airports/search
 
 **Query Parameters:**
 - `q` (string) - Search query (name, city, code)
-- `limit` (int, optional) - Max results (default: 50, max: 250)
+- `limit` (int, optional) - Max results (default: 250, max: 250)
 - `page` (int, optional) - Page number, 1-indexed (default: 1)
 
 **Response:**
